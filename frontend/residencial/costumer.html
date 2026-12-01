@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -6,30 +6,9 @@
   <title>Clientes y ventas · Residencial</title>
   <link rel="icon" type="image/png" href="/images/favicon.png">
   <!-- Guard: redirigir usuarios de Líneas a su sección -->
-  <script>
-    (function guardLineas(){
-      try{
-        var u = JSON.parse(localStorage.getItem('user')||sessionStorage.getItem('user')||'{}');
-        var _n = function(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); };
-        var role = _n(u.role), team = _n(u.team), uname = _n(u.username||'');
-        var _lineasUsers = ['dennis vasquez','dennisvasquez','melany hurtado','melanyhurtado'];
-        var displayName = _n(u.name || u.displayName || '');
-        var isLineas = role==='lineas-agentes' || role==='lineas agentes' || role==='teamlineas' ||
-                       role==='supervisor team lineas' || role==='supervisor lineas' ||
-                       (role==='supervisor' && team.includes('lineas')) ||
-                       team.includes('lineas') || uname.startsWith('lineas-') ||
-                       _lineasUsers.some(function(n){ return displayName.includes(n) || uname.includes(n.replace(' ','')); });
-        if(isLineas){ window.location.replace('/lineas/costumer.html'); }
-      }catch(e){}
-    })();
-  </script>
+  <script src="/js/inline/residencial-costumer-1.js"></script>
   <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
-  <script>
-    window.__sesion = fetch('/api/auth/verify-server', { credentials: 'include' })
-      .then(function (r) { return r.ok ? r.json() : { authenticated: false }; })
-      .then(function (d) { if (!d.authenticated) { location.replace('/login.html'); } return d; })
-      .catch(function () { location.replace('/login.html'); return {}; });
-  </script>
+  <script src="/js/inline/residencial-costumer-2.js"></script>
 
   <!-- Hojas antiguas: SÓLO para las ventanas (editar cliente, status masivo, cuadratura),
        que todavía no se han rediseñado. La página y la tabla usan las hojas nuevas de abajo. -->
@@ -253,7 +232,7 @@
           <div class="modal-subtitle">Modifica los datos del cliente</div>
         </div>
       </div>
-      <button class="modal-close" onclick="cerrarModal()" aria-label="Cerrar modal">✕</button>
+      <button data-ev="residencial-costumer-1" class="modal-close" aria-label="Cerrar modal">✕</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="edit-lead-id"/>
@@ -385,7 +364,7 @@
                   <option value="">-- Selecciona agente --</option>
                 </select>
               </div>
-              <button type="button" class="btn" onclick="liberarDeReservaConAsignacion()"
+              <button data-ev="residencial-costumer-2" type="button" class="btn"
                 style="background:var(--warn);color:#fff;font-weight:700;padding:10px 18px;white-space:nowrap;box-shadow:0 2px 8px rgba(255,152,0,.3);">
                 🔓 Liberar y Asignar
               </button>
@@ -396,8 +375,8 @@
 
     </div>
     <div class="modal-footer">
-      <button class="btn-cancel" type="button" onclick="cerrarModal()">Cancelar</button>
-      <button class="btn-save"   type="button" onclick="guardarCambiosLead()">💾 Guardar cambios</button>
+      <button data-ev="residencial-costumer-3" class="btn-cancel" type="button">Cancelar</button>
+      <button data-ev="residencial-costumer-4" class="btn-save"   type="button">💾 Guardar cambios</button>
     </div>
   </div>
 </div>
@@ -414,16 +393,16 @@
           <div class="modal-subtitle">Actualiza el status de múltiples leads usando números telefónicos</div>
         </div>
       </div>
-      <button class="modal-close" onclick="closeBulkStatusPhoneModal()" aria-label="Cerrar">✕</button>
+      <button data-ev="residencial-costumer-5" class="modal-close" aria-label="Cerrar">✕</button>
     </div>
     <div class="modal-body">
       <div class="form-section">
         <div style="display:flex;gap:0;border:1px solid var(--line-1);border-radius:var(--r2);overflow:hidden;margin-bottom:16px;">
-          <button id="bulkTabPhone" type="button" onclick="switchBulkTab('phone')"
+          <button data-ev="residencial-costumer-6" id="bulkTabPhone" type="button"
             style="flex:1;padding:9px 0;font-family:var(--f);font-size:.78rem;font-weight:700;border:none;cursor:pointer;background:var(--a);color:#fff;transition:all .12s;border-right:1px solid var(--line-1);">
             📞 Por Teléfono
           </button>
-          <button id="bulkTabName" type="button" onclick="switchBulkTab('name')"
+          <button data-ev="residencial-costumer-7" id="bulkTabName" type="button"
             style="flex:1;padding:9px 0;font-family:var(--f);font-size:.78rem;font-weight:700;border:none;cursor:pointer;background:var(--sheet);color:var(--ink-2);transition:all .12s;">
             👤 Por Nombre
           </button>
@@ -475,8 +454,8 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn-cancel" type="button" onclick="closeBulkStatusPhoneModal()">Cancelar</button>
-      <button class="btn-save" id="btnExecuteBulkStatus" type="button" onclick="executeBulkStatus()" disabled>
+      <button data-ev="residencial-costumer-8" class="btn-cancel" type="button">Cancelar</button>
+      <button data-ev="residencial-costumer-9" class="btn-save" id="btnExecuteBulkStatus" type="button" disabled>
         🔄 Actualizar status
       </button>
     </div>
@@ -494,14 +473,14 @@
           <div class="modal-subtitle" id="cuadratura-subtitle">Compara tu lista manual contra los leads filtrados en pantalla</div>
         </div>
       </div>
-      <button class="modal-close" onclick="closeCuadraturaModal()" aria-label="Cerrar">✕</button>
+      <button data-ev="residencial-costumer-10" class="modal-close" aria-label="Cerrar">✕</button>
     </div>
     <div class="modal-body">
       <div class="form-section">
         <!-- Tab buttons -->
         <div style="display:flex;gap:0;border:1px solid var(--line-1);border-radius:var(--r2);overflow:hidden;margin-bottom:12px;">
-          <button id="cuad-tab-puntaje" class="cuad-mode-tab is-active" onclick="switchCuadMode('puntaje')" style="flex:1;padding:10px;background:var(--sheet);border-right:1px solid var(--line-1);cursor:pointer;font-weight:600;font-size:.78rem;color:var(--ink-2);">⚖️ Cuadratura Puntaje</button>
-          <button id="cuad-tab-telefonos" class="cuad-mode-tab" onclick="switchCuadMode('telefonos')" style="flex:1;padding:10px;background:transparent;cursor:pointer;font-weight:600;font-size:.78rem;color:var(--ink-2);">📞 Validación Teléfonos</button>
+          <button data-ev="residencial-costumer-11" id="cuad-tab-puntaje" class="cuad-mode-tab is-active" style="flex:1;padding:10px;background:var(--sheet);border-right:1px solid var(--line-1);cursor:pointer;font-weight:600;font-size:.78rem;color:var(--ink-2);">⚖️ Cuadratura Puntaje</button>
+          <button data-ev="residencial-costumer-12" id="cuad-tab-telefonos" class="cuad-mode-tab" style="flex:1;padding:10px;background:transparent;cursor:pointer;font-weight:600;font-size:.78rem;color:var(--ink-2);">📞 Validación Teléfonos</button>
         </div>
 
         <!-- Puntaje Mode -->
@@ -527,10 +506,10 @@
           <div id="cuadratura-result" style="display:none;">
             <div id="cuadratura-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;"></div>
             <div style="display:flex;gap:0;border:1px solid var(--line-1);border-radius:var(--r2);overflow:hidden;margin-bottom:12px;">
-              <button class="cuad-tab is-active" data-tab="diff" onclick="switchCuadTab(this)">⚠️ Diferencias</button>
-              <button class="cuad-tab" data-tab="ok"   onclick="switchCuadTab(this)">✅ Coinciden</button>
-              <button class="cuad-tab" data-tab="miss" onclick="switchCuadTab(this)">❌ No en CRM</button>
-              <button class="cuad-tab" data-tab="extra" onclick="switchCuadTab(this)">🔍 Sobrantes</button>
+              <button data-ev="residencial-costumer-13" class="cuad-tab is-active" data-tab="diff">⚠️ Diferencias</button>
+              <button data-ev="residencial-costumer-14" class="cuad-tab" data-tab="ok"  >✅ Coinciden</button>
+              <button data-ev="residencial-costumer-15" class="cuad-tab" data-tab="miss">❌ No en CRM</button>
+              <button data-ev="residencial-costumer-16" class="cuad-tab" data-tab="extra">🔍 Sobrantes</button>
             </div>
             <div id="cuadratura-table-wrap" style="max-height:320px;overflow-y:auto;border:1px solid var(--line-1);border-radius:var(--r2);">
               <table style="width:100%;border-collapse:collapse;font-size:.76rem;">
@@ -628,16 +607,16 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn-cancel" type="button" onclick="closeCuadraturaModal()">Cerrar</button>
-      <button id="btn-cuadratura-limpiar" class="btn" type="button" onclick="limpiarCuadratura()" style="display:none;">↺ Nueva comparación</button>
-      <button id="btn-cuadratura-limpiar-phones" class="btn" type="button" onclick="limpiarCuadraturaTelefonos()" style="display:none;">↺ Nueva búsqueda</button>
-      <button class="btn-save" id="btnEjecutarCuadratura" type="button" onclick="ejecutarCuadratura()" disabled>⚖️ Comparar puntajes</button>
-      <button class="btn-save" id="btnEjecutarCuadraturaTelefonos" type="button" onclick="ejecutarCuadraturaTelefonos()" disabled style="display:none;">📞 Validar teléfonos</button>
+      <button data-ev="residencial-costumer-17" class="btn-cancel" type="button">Cerrar</button>
+      <button data-ev="residencial-costumer-18" id="btn-cuadratura-limpiar" class="btn" type="button" style="display:none;">↺ Nueva comparación</button>
+      <button data-ev="residencial-costumer-19" id="btn-cuadratura-limpiar-phones" class="btn" type="button" style="display:none;">↺ Nueva búsqueda</button>
+      <button data-ev="residencial-costumer-20" class="btn-save" id="btnEjecutarCuadratura" type="button" disabled>⚖️ Comparar puntajes</button>
+      <button data-ev="residencial-costumer-21" class="btn-save" id="btnEjecutarCuadraturaTelefonos" type="button" disabled style="display:none;">📞 Validar teléfonos</button>
     </div>
   </div>
 </div>
 
-<script src="/socket.io/socket.io.js" onerror="void 0" defer></script>
+<script data-ev="residencial-costumer-22" src="/socket.io/socket.io.js" defer></script>
 <script src="/js/layout/topnav.js?v=20261119g" defer></script>
 <script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
 <script src="/js/componentes/llamadas-bloqueo.js" defer></script>
@@ -645,35 +624,18 @@
 <!-- CRM CORE SCRIPT -->
 <script src="/js/componentes/auditoria-cliente.js?v=20261112e" defer></script>
 <script src="/js/residencial/costumer-main.js?v=20261124m" defer></script>
-<script>
-  document.addEventListener('DOMContentLoaded', function () {
-    // Listas desplegables con estilo propio en los filtros y la paginación. Las de la
-    // tabla son nativas con estilo (hay cientos y se repintan con cada filtro).
-    if (window.Selector) { Selector.auto(document.querySelector('.cl-filtros')); Selector.auto(document.querySelector('.cl-pag')); }
-  });
-</script>
+<script src="/js/inline/residencial-costumer-3.js"></script>
 
 <!-- Modal edición cliente -->
-<div id="editClienteModal"
+<div data-ev="residencial-costumer-23" id="editClienteModal"
      style="display:none;position:fixed;inset:0;z-index:500;background:rgba(12,14,20,.42);backdrop-filter:blur(6px) saturate(1.4);align-items:center;justify-content:center;padding:20px;overflow-y:auto;"
-     onclick="if(event.target===this)window.closeEditModal()">
+    >
   <div id="editClienteDialog"
        style="background:var(--sheet);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.35),0 0 0 1px var(--line-1);width:100%;max-width:1080px;margin:auto;animation:mIn .2s cubic-bezier(.16,1,.3,1);">
     <div id="editClienteContent"></div>
   </div>
 </div>
-<script>document.addEventListener('DOMContentLoaded',function(){
-  if(!window.Productos) return;
-  // Cargar productos + catálogos, y LUEGO llenar (evita listas vacías por timing).
-  Promise.all([
-    window.Productos.load(),
-    window.Catalogos ? window.Catalogos.load() : Promise.resolve()
-  ]).then(function(){
-    window.Productos.fillSelect(document.getElementById('serviceFilter'),'','Todos');
-    window.Productos.fillSelect(document.getElementById('edit-servicios'),'','Elige');
-    window.Productos.fillEnum(document.getElementById('edit-tipo-servicio'),window.Productos.tiposConExtra(),'','Elige');
-    window.Productos.fillEnum(document.getElementById('edit-sistema'),window.Productos.sistemas(),'','Elige');
-  });
-});</script>
+<script src="/js/inline/residencial-costumer-4.js"></script>
+  <script src="/js/inline/residencial-costumer-ev.js"></script>
 </body>
 </html>

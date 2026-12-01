@@ -24,6 +24,7 @@
   var nota = document.getElementById('mo-nota');
   var lista = document.getElementById('mo-dlg-lista');
   var abierta = null;         // casilla del recuadro abierto
+  var ref = '';               // lunes de la semana que se ve ('' = la en curso)
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -199,11 +200,38 @@
   // Al cerrar (también con Esc) el foco vuelve a la casilla.
   dlg.addEventListener('close', function () { if (abierta) abierta.focus(); abierta = null; });
 
+  // "2026-11-24" + 7 → "2026-12-01" (al mediodía para no cruzar de día por la zona horaria)
+  function sumarDias(f, n) {
+    var d = new Date(f + 'T12:00:00');
+    d.setDate(d.getDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function pintarSemana() {
+    var d = semana.dias;
+    document.getElementById('mo-semana').textContent = d.length
+      ? corta(d[0]) + ' – ' + corta(d[6]) + (semana.actual ? ' · Esta semana' : '')
+      : '—';
+    document.getElementById('mo-prev').disabled = !d.length;
+    document.getElementById('mo-next').disabled = !d.length || !!semana.actual;
+  }
+
+  document.getElementById('mo-prev').addEventListener('click', function () {
+    ref = sumarDias(semana.dias[0], -7);
+    cargar();
+  });
+  document.getElementById('mo-next').addEventListener('click', function () {
+    if (semana.actual) return;
+    ref = sumarDias(semana.dias[0], 7);
+    cargar();
+  });
+
   function cargar() {
-    fetch('/api/monitoreo/teams', { credentials: 'include' })
+    fetch('/api/monitoreo/teams' + (ref ? '?semana=' + ref : ''), { credentials: 'include' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
         semana = d.semana || semana;
+        pintarSemana();
         var teams = d.teams || [];
         agentes = {};
         teams.forEach(function (t) { t.agentes.forEach(function (a) { agentes[a.id] = a; }); });

@@ -1025,13 +1025,17 @@ async def _seed_team_renames():
 # En producción no exponemos la documentación interactiva ni el esquema OpenAPI
 # (evita filtrar el mapa completo de la API a usuarios no autenticados).
 _IS_PROD = os.getenv("NODE_ENV") == "production"
+# La documentación de la API (Swagger/OpenAPI) revela TODOS los endpoints a cualquiera.
+# Apagada por defecto en todos los entornos; solo se enciende con CRM_DOCS=1, y nunca en
+# producción. Antes se exponía salvo en producción, lo que la dejaba abierta en dev/local.
+_DOCS_ON = os.getenv("CRM_DOCS") == "1" and not _IS_PROD
 
 app = FastAPI(
     title="CRM Connecting — Python",
     description="FastAPI — migración completa desde Node.js",
-    docs_url=None if _IS_PROD else "/py-docs",
-    redoc_url=None if _IS_PROD else "/py-redoc",
-    openapi_url=None if _IS_PROD else "/openapi.json",
+    docs_url="/py-docs" if _DOCS_ON else None,
+    redoc_url="/py-redoc" if _DOCS_ON else None,
+    openapi_url="/openapi.json" if _DOCS_ON else None,
     lifespan=lifespan,
 )
 

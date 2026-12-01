@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Prototipo · Dona 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/prototipos/dona-3d.css?v=1">
+</head>
+<body>
+  <header class="pt-cab">
+    <h1>Prototipo · Distribución de registros en 3D</h1>
+    <p>Dos versiones para comparar. Datos de ejemplo; cambia los números abajo para ver cómo reacciona.</p>
+    <div class="pt-datos" id="pt-datos" aria-label="Datos de ejemplo"></div>
+  </header>
+
+  <main class="pt-grid">
+    <!-- A · SVG hecho a mano: grosor por capas, inclinación, giro con arrastre -->
+    <section class="pt-card" aria-labelledby="a-tit">
+      <div class="pt-card-cab">
+        <div><span class="pt-eti">A · Hecha a mano (SVG)</span><h2 id="a-tit">Distribución de registros</h2></div>
+        <label class="pt-chk"><input type="checkbox" id="a-girar"> Girar solo</label>
+      </div>
+      <div class="pt-dist">
+        <div class="pt-dona-box">
+          <svg id="a-svg" class="pt-svg" viewBox="0 0 260 190" role="img" aria-label="Dona 3D de registros por status"></svg>
+          <div class="pt-centro" aria-hidden="true"><b id="a-total">0</b><span>registros</span></div>
+        </div>
+        <ul class="pt-ley" id="a-ley"></ul>
+      </div>
+      <p class="pt-nota">Arrastra la dona para girarla. Pasa el mouse por una porción o por la leyenda.</p>
+    </section>
+
+    <!-- B · Highcharts 3D (ya está en /vendor, lo usan las páginas de Líneas) -->
+    <section class="pt-card" aria-labelledby="b-tit">
+      <div class="pt-card-cab">
+        <div><span class="pt-eti">B · Highcharts 3D</span><h2 id="b-tit">Distribución de registros</h2></div>
+      </div>
+      <div class="pt-dist">
+        <div id="b-chart" class="pt-hc"></div>
+        <ul class="pt-ley" id="b-ley"></ul>
+      </div>
+      <p class="pt-nota">Librería de gráficas del CRM con su módulo 3D.</p>
+    </section>
+  </main>
+
+  <div id="pt-tip" class="pt-tip" role="tooltip" hidden></div>
+
+  <script src="/vendor/highcharts/highcharts.min.js"></script>
+  <script src="/vendor/highcharts/highcharts-3d.min.js"></script>
+  <script src="/js/prototipos/dona-3d.js?v=2"></script>
+</body>
+</html>

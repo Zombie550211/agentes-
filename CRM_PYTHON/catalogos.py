@@ -58,8 +58,7 @@ async def ensure_catalogos(session) -> None:
                 """), {"t": tipo, "v": valor, "l": label, "o": i})
         await session.commit()
         return
-
-    # Tabla ya sembrada: garantizar 'tipo_extra' (p. ej. DOUBLE PLAY) para BDs
+# Tabla ya sembrada: garantizar 'tipo_extra' (p. ej. DOUBLE PLAY) para BDs
     # existentes que se sembraron antes de agregar esta categoría. Solo si no hay
     # ninguna fila 'tipo_extra' (respeta ediciones/borrados posteriores del admin).
     r2 = await session.execute(text("SELECT COUNT(*) FROM catalogos WHERE tipo = 'tipo_extra'"))
@@ -69,5 +68,7 @@ async def ensure_catalogos(session) -> None:
                 INSERT INTO catalogos (tipo, valor, label, orden)
                 VALUES ('tipo_extra', :v, :l, :o)
                 ON DUPLICATE KEY UPDATE label = VALUES(label)
+    
+            
             """), {"v": valor, "l": label, "o": i})
         await session.commit()

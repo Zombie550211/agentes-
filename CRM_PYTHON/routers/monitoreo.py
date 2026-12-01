@@ -75,16 +75,20 @@ async def _avisar(user_id) -> None:
     await realtime.publish(realtime.CANAL_ADMIN, {"type": "faltas"})
 
 
-def _semana() -> tuple[date, date, date]:
-    """(lunes, domingo, hoy) de la semana en curso, hora de El Salvador."""
+def _semana(ref: Optional[date] = None) -> tuple[date, date, date]:
+    """(lunes, domingo, hoy) de la semana de `ref` (por defecto la en curso), hora de El Salvador."""
     hoy = ahora_sv().date()
-    lunes = hoy - timedelta(days=hoy.weekday())
+    base = ref or hoy
+    lunes = base - timedelta(days=base.weekday())
     return lunes, lunes + timedelta(days=6), hoy
 
 
 @router.get("/teams")
-async def teams_residencial(user: dict = Depends(current_user)):
-    lunes, domingo, hoy = _semana()
+async def teams_residencial(semana: Optional[date] = None, user: dict = Depends(current_user)):
+    lunes, domingo, hoy = _semana(semana)
+    if lunes > hoy:  # semanas futuras: se muestra la en curso
+        lunes, domingo, hoy = _semana()
+    actual = lunes <= hoy <= domingo
     async with AsyncSessionLocal() as s:
         r = await s.execute(text("""
             SELECT id, username, role, TRIM(team) AS team, avatar_url
@@ -139,11 +143,11 @@ async def teams_residencial(user: dict = Depends(current_user)):
 
     lista = sorted((t for t in teams.values() if t["supervisores"]), key=lambda t: t["team"])
     for t in lista:
-        t["puede_marcar"] = puede
+        t["puede_marcar"] = puede and actual  # semanas pasadas: solo lectura
     return {
         "success": True,
         "semana": {"dias": [(lunes + timedelta(days=i)).isoformat() for i in range(7)],
-                   "hoy": hoy.isoformat()},
+                   "hoy": hoy.isoformat(), "actual": actual},
         "teams": lista,
     }
 

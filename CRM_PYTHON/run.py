@@ -17,6 +17,7 @@ if __name__ == "__main__":
     # 'local123', y con el túnel a la RDS lo expuesto serían datos reales.
     # Para probar desde otro dispositivo: CRM_HOST=0.0.0.0 ./iniciar-local.sh
     host = os.getenv("CRM_HOST", "127.0.0.1")
-    config = uvicorn.Config("main:app", host=host, port=8001, loop="none")
+    # server_header=False: no enviar la cabecera «Server: uvicorn» (no revelar el software).
+    config = uvicorn.Config("main:app", host=host, port=8001, loop="none", server_header=False)
     server = uvicorn.Server(config)
     asyncio.get_event_loop().run_until_complete(server.serve())

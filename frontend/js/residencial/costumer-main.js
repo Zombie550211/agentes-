@@ -637,7 +637,7 @@
     const opts=allOpts.map(function(o){return'<option value="'+o.value+'"'+(o.value===_cur?' selected':'')+'>'+o.label+'</option>';}).join('');
     const colchonAttr=isColchon?' data-is-colchon="1"':'';
     const colchonChip=isColchon?'<span class="cl-colchon">Colchón</span>':'';
-    return'<select class="cl-sel '+cfg.cls+(isColchon?' colchon-select':'')+'" data-lead-id="'+escHTML(lidStr)+'"'+colchonAttr+' onchange="inlineStatusChange(this)" aria-label="Cambiar status">'+opts+'</select>'+colchonChip;
+    return'<select class="cl-sel '+cfg.cls+(isColchon?' colchon-select':'')+'" data-lead-id="'+escHTML(lidStr)+'"'+colchonAttr+' data-act="inline-status" aria-label="Cambiar status">'+opts+'</select>'+colchonChip;
   }
 
   /* ── STATUS COMISIÓN: el status que mueve el CRM (KPIs, comisión, semáforo, llamadas) ── */
@@ -648,7 +648,7 @@
     if(!isAdminOrBackoffice(role))return'<span class="cl-badge '+comisionCls(v)+'">'+(v?escHTML(v):'—')+'</span>'+colchonChip;
     const opts=(v?'':'<option value="" selected disabled>—</option>')+
       LISTA_COMISION.map(function(o){return'<option class="'+comisionCls(o)+'" value="'+o+'"'+(o===v?' selected':'')+'>'+o+'</option>';}).join('');
-    return'<select class="cl-sel cl-sel-sis '+comisionCls(v)+(isColchon?' colchon-select':'')+'" data-lead-id="'+escHTML(String(leadId))+'" onchange="inlineStatusComisionChange(this)" aria-label="Cambiar status de comisión">'+opts+'</select>'+colchonChip;
+    return'<select class="cl-sel cl-sel-sis '+comisionCls(v)+(isColchon?' colchon-select':'')+'" data-lead-id="'+escHTML(String(leadId))+'" data-act="inline-stcom" aria-label="Cambiar status de comisión">'+opts+'</select>'+colchonChip;
   }
 
   /* ── RIESGO CX ──
@@ -666,7 +666,7 @@
     let opts=(r?'':'<option value="" selected>—</option>')+
       ['bajo','medio','alto'].map(function(v){return'<option value="'+v+'"'+(v===r?' selected':'')+'>'+RIESGO_CX[v]+'</option>';}).join('');
     if(r&&manual)opts+='<option value="auto">Automático</option>';
-    return'<select class="cl-sel rcx-'+(r||'nada')+'" data-lead-id="'+escHTML(String(leadId))+'" onchange="inlineRiesgoCxChange(this)" aria-label="Cambiar Riesgo CX">'+opts+'</select>'+auto;
+    return'<select class="cl-sel rcx-'+(r||'nada')+'" data-lead-id="'+escHTML(String(leadId))+'" data-act="inline-riesgo" aria-label="Cambiar Riesgo CX">'+opts+'</select>'+auto;
   }
   window.inlineRiesgoCxChange=async function(selectEl){
     const leadId=selectEl.dataset.leadId,v=selectEl.value;
@@ -710,7 +710,7 @@
     const a=window.AudCliente&&window.AudCliente.tiene(lid);
     if(!a)return'';
     const t='Llamadas auditadas: '+a.llamadas+(a.faltas?' · '+a.faltas+(a.faltas===1?' falta':' faltas'):' · sin faltas');
-    return'<button type="button" class="cl-accion cl-accion-aud'+(a.faltas?' cl-aud-falta':'')+'" onclick="event.stopPropagation();abrirAuditoriaCliente(\''+lid+'\')" title="'+escHTML(t)+'" aria-label="'+escHTML(t)+'"><svg class="aud-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></button>';
+    return'<button type="button" class="cl-accion cl-accion-aud'+(a.faltas?' cl-aud-falta':'')+'" data-act="auditoria" data-lid="'+lid+'" title="'+escHTML(t)+'" aria-label="'+escHTML(t)+'"><svg class="aud-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></button>';
   }
   window.abrirAuditoriaCliente=function(lid){
     const lead=(__allLeadsData||[]).find(function(l){return String(l._id)===String(lid);});
@@ -866,8 +866,8 @@
         '<div class="cl-det-acc">'+
           _badgeComision(lead.status_comision)+
           audBoton(lead,lid)+
-          '<button type="button" class="cl-btn-sec cl-btn-editar" onclick="toggleRowExpand(\''+lid+'\')"><i class="ph ph-pencil-simple" aria-hidden="true"></i><span>Editar</span></button>'+
-          '<button type="button" class="cl-btn-icono cl-btn-borrar" onclick="deleteLead(\''+lid+'\')" title="Eliminar cliente" aria-label="Eliminar cliente"><i class="ph ph-trash" aria-hidden="true"></i></button>'+
+          '<button type="button" class="cl-btn-sec cl-btn-editar" data-act="toggle-row" data-lid="'+lid+'"><i class="ph ph-pencil-simple" aria-hidden="true"></i><span>Editar</span></button>'+
+          '<button type="button" class="cl-btn-icono cl-btn-borrar" data-act="del-lead" data-lid="'+lid+'" title="Eliminar cliente" aria-label="Eliminar cliente"><i class="ph ph-trash" aria-hidden="true"></i></button>'+
           BTN_ACTUALIZAR+
         '</div>'+
       '</header>'+
@@ -899,7 +899,7 @@
           '<div class="cl-resumen-pts"><span class="cl-pts-grande">'+(pts!==null?escHTML(pts.toFixed(2)):'—')+'</span><small>pts</small></div>'+
           '<div class="cl-barra" role="img" aria-label="'+nivel+'"><span class="'+_ptsCls(pts)+'" style="width:'+(pts===null?0:Math.min(100,Math.round(pts/1.5*100)))+'%"></span></div>'+
           '<dl class="cl-datos">'+dato('Nivel',nivel)+dato('Notas',notas?notas+(notas===1?' nota':' notas')+(_hasUnreadNotes(lead)?' · <span class="cl-nueva">nueva</span>':''):'Sin notas')+'</dl>'+
-          (img?'<button type="button" class="cl-comprobante" onclick="_openCostumerImgLightbox(this.dataset.src)" data-src="'+escHTML(img)+'"><img src="'+escHTML(img)+'" alt="Imagen del cliente" loading="lazy"><span><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Ver imagen</span></button>':''))+
+          (img?'<button type="button" class="cl-comprobante" data-act="lb-src" data-src="'+escHTML(img)+'"><img src="'+escHTML(img)+'" alt="Imagen del cliente" loading="lazy"><span><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Ver imagen</span></button>':''))+
       '</div>';
   }
 
@@ -1451,15 +1451,15 @@
 
     var imgSrc=_safeImgUrl(lead.imagen_url);
     var imgZoneHtml=
-      '<div id="ile-img-zone-'+lid+'" class="em-drop" style="border:1.5px dashed var(--line-2);border-radius:10px;background:var(--sheet-2);height:180px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;" onclick="document.getElementById(\'ile-file-'+lid+'\').click()">'+
+      '<div id="ile-img-zone-'+lid+'" class="em-drop" style="border:1.5px dashed var(--line-2);border-radius:10px;background:var(--sheet-2);height:180px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;" data-act="ile-click" data-lid="'+lid+'">'+
         (imgSrc
-          ?'<img id="ile-img-preview-'+lid+'" src="'+escHTML(imgSrc)+'" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;" onclick="event.stopPropagation();_openCostumerImgLightbox(\''+escHTML(imgSrc)+'\')" title="Click para ampliar">'+
+          ?'<img id="ile-img-preview-'+lid+'" src="'+escHTML(imgSrc)+'" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;" data-act="lb-img" data-img="'+escHTML(imgSrc)+'" title="Click para ampliar">'+
            '<div style="position:absolute;bottom:3px;right:5px;background:rgba(0,0,0,.4);color:#fff;font-size:.6rem;padding:1px 5px;border-radius:2px;pointer-events:none;">🔍 Ver</div>'+
-           (canEdit?'<button type="button" onclick="event.stopPropagation();_ileRemoveImg(\''+lid+'\')" style="position:absolute;top:3px;right:4px;background:rgba(239,68,68,.85);border:none;border-radius:3px;color:#fff;font-size:.6rem;padding:1px 5px;cursor:pointer;font-weight:700;">✕</button>':'')
+           (canEdit?'<button type="button" data-act="ile-remove" data-lid="'+lid+'" style="position:absolute;top:3px;right:4px;background:rgba(239,68,68,.85);border:none;border-radius:3px;color:#fff;font-size:.6rem;padding:1px 5px;cursor:pointer;font-weight:700;">✕</button>':'')
           :'<div style="display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span style="font-size:.6rem;color:#5a7a8a;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Subir imagen</span></div>'
         )+
       '</div>'+
-      '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" onchange="_ileFileSelect(event,\''+lid+'\')">';
+      '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" data-act="ile-file-sel" data-lid="'+lid+'">';
 
 
     function _fieldIcon(ic){if(ic==='person')return'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';if(ic==='phone')return'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.77 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.5a16 16 0 0 0 5.59 5.59l1.06-1.06a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 16.92z"/></svg>';if(ic==='card')return'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>';if(ic==='location')return'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';if(ic==='calendar')return'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';if(ic==='tag')return'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>';return'';}
@@ -1484,15 +1484,15 @@
       imgDisplayHtml=
         '<div class="em-file" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line-1);border-radius:8px;background:var(--sheet-2);">'+
           '<div style="width:46px;height:46px;border-radius:6px;overflow:hidden;flex-shrink:0;border:1px solid var(--line-1);display:flex;align-items:center;justify-content:center;background:var(--sheet);">'+
-            '<img src="'+escHTML(imgSrc)+'" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in;" onclick="event.stopPropagation();_openCostumerImgLightbox(\''+escHTML(imgSrc)+'\')" title="Ver imagen">'+
+            '<img src="'+escHTML(imgSrc)+'" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in;" data-act="lb-img" data-img="'+escHTML(imgSrc)+'" title="Ver imagen">'+
           '</div>'+
           '<div style="flex:1;min-width:0;">'+
             '<div style="font-size:.82rem;font-weight:600;color:var(--ink-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+_fn+'</div>'+
-            '<div style="font-size:.72rem;color:var(--a);cursor:pointer;margin-top:2px;" onclick="event.stopPropagation();_openCostumerImgLightbox(\''+escHTML(imgSrc)+'\')">Click para ampliar</div>'+
+            '<div style="font-size:.72rem;color:var(--a);cursor:pointer;margin-top:2px;" data-act="lb-img" data-img="'+escHTML(imgSrc)+'">Click para ampliar</div>'+
           '</div>'+
-          (canEdit?'<button class="em-btn em-btn-ghost em-btn-sm" type="button" onclick="document.getElementById(\'ile-file-'+lid+'\').click()" style="padding:6px 14px;border:1px solid var(--line-1);border-radius:6px;background:var(--sheet);font-size:.78rem;font-weight:600;cursor:pointer;color:var(--ink-2);flex-shrink:0;white-space:nowrap;">Cambiar</button>':'')+
+          (canEdit?'<button class="em-btn em-btn-ghost em-btn-sm" type="button" data-act="ile-click" data-lid="'+lid+'" style="padding:6px 14px;border:1px solid var(--line-1);border-radius:6px;background:var(--sheet);font-size:.78rem;font-weight:600;cursor:pointer;color:var(--ink-2);flex-shrink:0;white-space:nowrap;">Cambiar</button>':'')+
         '</div>'+
-        '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" onchange="_ileFileSelect(event,\''+lid+'\')">';
+        '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" data-act="ile-file-sel" data-lid="'+lid+'">';
     } else {
       imgDisplayHtml=imgZoneHtml;
     }
@@ -1558,7 +1558,7 @@
               '<div class="ep-eyebrow">Ficha del cliente</div>'+
               '<h2 class="ep-title">Editar información</h2>'+
             '</div>'+
-            '<button type="button" class="ep-close" onclick="window.closeEditModal()" aria-label="Cerrar">'+
+            '<button type="button" class="ep-close" data-act="close-edit" aria-label="Cerrar">'+
               '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'+
             '</button>'+
           '</header>'+
@@ -1594,14 +1594,14 @@
             '<section class="ep-group">'+
               '<div class="ep-group-bar">'+
                 '<h3 class="ep-group-title">Notas <span id="notes-count-badge" class="em-count">0</span></h3>'+
-                '<button type="button" class="ep-link" onclick="(function(){var w=document.getElementById(\'ile-note-wrap-'+lid+'\');if(w)w.style.display=w.style.display===\'none\'?\'block\':\'none\';})()">+ Agregar nota</button>'+
+                '<button type="button" class="ep-link" data-act="toggle-note" data-lid="'+lid+'">+ Agregar nota</button>'+
               '</div>'+
               '<div id="ile-note-wrap-'+lid+'" class="em-note-wrap" style="display:none;">'+
                 '<input type="hidden" id="edit-lead-id" value="'+escHTML(String(lid))+'">'+
                 '<textarea class="em-input" id="new-note-input" rows="3" placeholder="Escribe una nota… (Ctrl+Enter para guardar)"></textarea>'+
                 '<div class="ep-note-actions">'+
                   '<select class="em-input" id="note-type-select"><option value="general">💬 General</option><option value="llamada">📞 Llamada</option><option value="visita">🏠 Visita</option><option value="alerta">⚠️ Alerta</option><option value="seguimiento">📌 Seguimiento</option></select>'+
-                  '<button id="btn-add-note" class="em-btn em-btn-primary em-btn-sm" type="button" onclick="addNoteToLead()">Guardar nota</button>'+
+                  '<button id="btn-add-note" class="em-btn em-btn-primary em-btn-sm" type="button" data-act="add-note">Guardar nota</button>'+
                 '</div>'+
               '</div>'+
               '<div id="notes-list" class="ep-notes"></div>'+
@@ -1609,11 +1609,11 @@
           '</div>'+
 
           '<footer class="ep-foot">'+
-            '<button class="em-btn em-btn-ghost" type="button" onclick="window.closeEditModal()">Cancelar</button>'+
+            '<button class="em-btn em-btn-ghost" type="button" data-act="close-edit">Cancelar</button>'+
             (canEdit
-              ?'<button class="em-btn em-btn-primary" type="button" onclick="guardarInlineEdit(\''+lid+'\')" id="ile-save-'+lid+'">'+
+              ?'<button class="em-btn em-btn-primary" type="button" data-act="guardar-inline" data-lid="'+lid+'" id="ile-save-'+lid+'">'+
                  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar cambios</button>'
-              :'<button class="em-btn em-btn-primary" type="button" onclick="_guardarSoloImagen(\''+lid+'\',\'leads\')" id="ile-save-img-'+lid+'">📷 Subir imagen</button>')+
+              :'<button class="em-btn em-btn-primary" type="button" data-act="guardar-img" data-lid="'+lid+'" id="ile-save-img-'+lid+'">📷 Subir imagen</button>')+
           '</footer>'+
         '</div>'+
       '</div>';
@@ -1708,10 +1708,10 @@
       var zone=document.getElementById('ile-img-zone-'+lid);
       if(!zone)return;
       zone.innerHTML=
-        '<img id="ile-img-preview-'+lid+'" src="'+ev.target.result+'" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;" onclick="event.stopPropagation();_openCostumerImgLightbox(\''+ev.target.result+'\')" title="Click para ampliar">'+
+        '<img id="ile-img-preview-'+lid+'" src="'+ev.target.result+'" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;" data-act="lb-img" data-img="'+ev.target.result+'" title="Click para ampliar">'+
         '<div style="position:absolute;bottom:3px;right:5px;background:rgba(0,0,0,.4);color:#fff;font-size:.6rem;padding:1px 5px;border-radius:2px;pointer-events:none;">🔍 Ver</div>'+
-        '<button type="button" onclick="event.stopPropagation();_ileRemoveImg(\''+lid+'\')" style="position:absolute;top:3px;right:4px;background:rgba(239,68,68,.85);border:none;border-radius:3px;color:#fff;font-size:.6rem;padding:1px 5px;cursor:pointer;font-weight:700;">✕</button>'+
-        '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" onchange="_ileFileSelect(event,\''+lid+'\')">';
+        '<button type="button" data-act="ile-remove" data-lid="'+lid+'" style="position:absolute;top:3px;right:4px;background:rgba(239,68,68,.85);border:none;border-radius:3px;color:#fff;font-size:.6rem;padding:1px 5px;cursor:pointer;font-weight:700;">✕</button>'+
+        '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" data-act="ile-file-sel" data-lid="'+lid+'">';
     };
     reader.readAsDataURL(file);
   };
@@ -1723,7 +1723,7 @@
     if(!zone)return;
     zone.innerHTML=
       '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span style="font-size:.6rem;color:#5a7a8a;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Subir imagen</span></div>'+
-      '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" onchange="_ileFileSelect(event,\''+lid+'\')">';
+      '<input type="file" id="ile-file-'+lid+'" accept="image/*" style="display:none" data-act="ile-file-sel" data-lid="'+lid+'">';
     zone.onclick=function(){var fi=document.getElementById('ile-file-'+lid);if(fi)fi.click();};
   };
 
@@ -2085,7 +2085,7 @@
         var tipo=c.tipo==='seguimiento'?'Seguimiento':'Verificación';
         var capUrl=_safeImgUrl(c.imagen_url);
         return '<div style="flex-shrink:0;width:84px;">'+
-          '<div style="width:84px;height:64px;border:1px solid var(--line-1);border-radius:8px;overflow:hidden;cursor:zoom-in;background:var(--sheet-2);" onclick="_openCostumerImgLightbox(\''+capUrl+'\')" title="Llamada '+Number(c.numero_llamada||0)+'/2 — click para ampliar">'+
+          '<div style="width:84px;height:64px;border:1px solid var(--line-1);border-radius:8px;overflow:hidden;cursor:zoom-in;background:var(--sheet-2);" data-act="lb-cap" data-img="'+capUrl+'" title="Llamada '+Number(c.numero_llamada||0)+'/2 — click para ampliar">'+
             '<img src="'+capUrl+'" style="width:100%;height:100%;object-fit:cover;">'+
           '</div>'+
           '<div style="font-size:.58rem;font-weight:700;color:var(--ink-3);text-align:center;margin-top:3px;white-space:nowrap;">📞 '+c.numero_llamada+'/2 · '+tipo+'</div>'+
@@ -2104,11 +2104,11 @@
           '<div style="font-size:.72rem;font-weight:800;color:#ef4444;margin-bottom:8px;">📞 Llamada '+nNext+'/2 ('+tipoNext+') pendiente — sube la captura de Xencall y la nota</div>'+
           '<div id="ile-ll-imgname-'+lid+'" style="font-size:.7rem;color:var(--ink-3);margin-bottom:6px;display:none;"></div>'+
           '<div style="display:flex;gap:7px;margin-bottom:8px;">'+
-            '<button type="button" onclick="document.getElementById(\'ile-ll-file-'+lid+'\').click()" style="flex-shrink:0;padding:7px 12px;border:1px solid var(--line-1);border-radius:7px;background:var(--sheet);font-size:.74rem;font-weight:700;cursor:pointer;color:var(--ink-2);">📷 Captura</button>'+
-            '<input type="file" id="ile-ll-file-'+lid+'" accept="image/*" style="display:none" onchange="_llamadaFileSelect(event,\''+lid+'\')">'+
+            '<button type="button" data-act="ile-ll-click" data-lid="'+lid+'" style="flex-shrink:0;padding:7px 12px;border:1px solid var(--line-1);border-radius:7px;background:var(--sheet);font-size:.74rem;font-weight:700;cursor:pointer;color:var(--ink-2);">📷 Captura</button>'+
+            '<input type="file" id="ile-ll-file-'+lid+'" accept="image/*" style="display:none" data-act="llam-file-sel" data-lid="'+lid+'">'+
             '<textarea id="ile-ll-nota-'+lid+'" rows="2" placeholder="La llamada se realizó. Respuesta del cliente…" style="flex:1;padding:7px 9px;border:1px solid var(--line-1);border-radius:7px;font-size:.76rem;resize:none;font-family:var(--f);color:var(--ink-1);background:var(--sheet-2);"></textarea>'+
           '</div>'+
-          '<button type="button" id="ile-ll-btn-'+lid+'" onclick="_registrarLlamada(\''+lid+'\')" style="width:100%;padding:9px;border:none;border-radius:8px;background:#ef4444;color:#fff;font-size:.78rem;font-weight:800;cursor:pointer;">Registrar llamada '+nNext+'/2</button>'+
+          '<button type="button" id="ile-ll-btn-'+lid+'" data-act="reg-llamada" data-lid="'+lid+'" style="width:100%;padding:9px;border:none;border-radius:8px;background:#ef4444;color:#fff;font-size:.78rem;font-weight:800;cursor:pointer;">Registrar llamada '+nNext+'/2</button>'+
         '</div>';
     } else if(regWrap){
       regWrap.innerHTML='';
@@ -2226,7 +2226,7 @@
       const canDelete=(n.author&&n.author===currentUser)&&(noteAge<_NOTE_DELETE_WINDOW_MS);
       const minsLeft=canDelete?Math.ceil((_NOTE_DELETE_WINDOW_MS-noteAge)/60000):0;
       const deleteBtn=canDelete
-        ?'<button class="note-card-delete" onclick="deleteNote(\''+key+'\',\''+escHTML(n.id)+'\')" title="Puedes eliminar por '+minsLeft+' min más" aria-label="Eliminar nota">✕</button>'
+        ?'<button class="note-card-delete" data-act="del-note" data-key="'+key+'" data-nid="'+escHTML(n.id)+'" title="Puedes eliminar por '+minsLeft+' min más" aria-label="Eliminar nota">✕</button>'
         :'';
       return'<div class="note-card" data-note-id="'+escHTML(n.id)+'" role="listitem">'+
         '<div class="note-card-avatar">'+escHTML(initials)+'</div>'+
@@ -2642,7 +2642,7 @@
             (detalle ? '<div style="font-size:.76rem;color:#9ca3af;margin-top:2px;">'+escHTML(detalle)+'</div>' : ''),
             (extra   ? '<div style="font-size:.74rem;color:'+cfg.color+';font-weight:600;margin-top:4px;padding:3px 8px;background:'+cfg.bg+';border-radius:6px;display:inline-block;">'+escHTML(extra)+'</div>' : ''),
           '</div>',
-          '<button style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:1rem;padding:0;line-height:1;flex-shrink:0;" onclick="this.closest(\'.crm-notif-card\').remove()">✕</button>',
+          '<button style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:1rem;padding:0;line-height:1;flex-shrink:0;" data-act="notif-remove">✕</button>',
         '</div>',
         '<div class="crm-notif-bar" style="height:3px;background:'+cfg.color+';transform-origin:left;animation:crm-shrink 6s linear forwards;"></div>'
       ].join('');
@@ -2916,3 +2916,35 @@
   });
 
 })();
+
+// === Delegacion de los on*= migrados (CSP sin unsafe-inline) ===
+document.addEventListener('click', _cmDelegKey.bind(null, 'click'));
+document.addEventListener('change', _cmDelegKey.bind(null, 'change'));
+function _cmDelegKey(_tipo, event) {
+  var el = event.target.closest ? event.target.closest('[data-act]') : null;
+  if (!el) return;
+  switch (el.getAttribute('data-act')) {
+    case 'inline-status': { inlineStatusChange(el); break; }
+    case 'inline-stcom': { inlineStatusComisionChange(el); break; }
+    case 'inline-riesgo': { inlineRiesgoCxChange(el); break; }
+    case 'auditoria': { event.stopPropagation();abrirAuditoriaCliente(el.dataset.lid); break; }
+    case 'toggle-row': { toggleRowExpand(el.dataset.lid); break; }
+    case 'del-lead': { deleteLead(el.dataset.lid); break; }
+    case 'lb-src': { _openCostumerImgLightbox(el.dataset.src); break; }
+    case 'ile-click': { var f=document.getElementById('ile-file-'+el.dataset.lid);if(f)f.click(); break; }
+    case 'lb-img': { event.stopPropagation();_openCostumerImgLightbox(el.dataset.img); break; }
+    case 'ile-remove': { event.stopPropagation();_ileRemoveImg(el.dataset.lid); break; }
+    case 'ile-file-sel': { _ileFileSelect(event, el.dataset.lid); break; }
+    case 'close-edit': { window.closeEditModal(); break; }
+    case 'toggle-note': { var w=document.getElementById('ile-note-wrap-'+el.dataset.lid);if(w)w.style.display=w.style.display==='none'?'block':'none';; break; }
+    case 'add-note': { addNoteToLead(); break; }
+    case 'guardar-inline': { guardarInlineEdit(el.dataset.lid); break; }
+    case 'guardar-img': { _guardarSoloImagen(el.dataset.lid,'leads'); break; }
+    case 'lb-cap': { _openCostumerImgLightbox(el.dataset.img); break; }
+    case 'ile-ll-click': { var f=document.getElementById('ile-ll-file-'+el.dataset.lid);if(f)f.click(); break; }
+    case 'llam-file-sel': { _llamadaFileSelect(event, el.dataset.lid); break; }
+    case 'reg-llamada': { _registrarLlamada(el.dataset.lid); break; }
+    case 'del-note': { deleteNote(el.dataset.key, el.dataset.nid); break; }
+    case 'notif-remove': { var c=el.closest('.crm-notif-card');if(c)c.remove(); break; }
+  }
+}

@@ -1,0 +1,45 @@
+/* Prototipo de la dona 3D (frontend/prototipos/dona-3d.html). Mismo aspecto que las tarjetas
+   de la lista de clientes (css/residencial/clientes.css). */
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:32px clamp(16px,4vw,56px);font-family:"Inter",system-ui,sans-serif;color:#0f1d26;
+  background:radial-gradient(40vw 40vw at 8% 10%,rgb(48 160 200 / .14),transparent 70%),radial-gradient(40vw 40vw at 92% 90%,rgb(0 112 152 / .10),transparent 70%),#f4f7f9}
+.pt-cab h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.pt-cab p{margin:6px 0 14px;font-size:14px;color:#5b6b76}
+.pt-datos{display:flex;flex-wrap:wrap;gap:8px}
+.pt-datos label{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid rgb(20 33 42 / .12);border-radius:9px;background:#fff;font-size:12px;color:#334}
+.pt-datos i{width:9px;height:9px;border-radius:50%}
+.pt-datos input{width:52px;height:24px;border:1px solid rgb(20 33 42 / .15);border-radius:6px;padding:0 6px;font:inherit;font-variant-numeric:tabular-nums}
+
+.pt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+@media (max-width:1000px){.pt-grid{grid-template-columns:minmax(0,1fr)}}
+.pt-card{padding:18px 20px;background:#fff;border:1px solid rgb(20 33 42 / .09);border-radius:14px;box-shadow:0 1px 3px rgb(20 33 42 / .05),0 12px 32px rgb(20 33 42 / .06)}
+.pt-card-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.pt-eti{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#007098}
+.pt-card h2{margin:2px 0 0;font-size:16px;font-weight:600}
+.pt-chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#5b6b76;cursor:pointer}
+.pt-nota{margin:10px 0 0;font-size:12px;color:#8a979f}
+
+.pt-dist{display:grid;grid-template-columns:minmax(0,1fr) 170px;align-items:center;gap:16px;margin-top:8px}
+.pt-dona-box{position:relative;min-width:0}
+.pt-svg{display:block;width:100%;height:auto;max-height:320px;cursor:grab;touch-action:none;user-select:none}
+.pt-svg.is-arrastrando{cursor:grabbing}
+.pt-svg .pt-seg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.pt-centro{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.pt-centro b{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.pt-centro span{margin-top:2px;font-size:11px;color:#5b6b76}
+.pt-hc{min-width:0;height:300px}
+
+.pt-ley{list-style:none;display:grid;gap:6px;margin:0;padding:0;font-size:13px}
+.pt-ley li{display:grid;grid-template-columns:10px 1fr auto auto;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;cursor:default;transition:background .15s}
+.pt-ley li:hover,.pt-ley li.is-activo{background:rgb(20 33 42 / .05)}
+.pt-ley i{width:10px;height:10px;border-radius:50%}
+.pt-ley b{font-variant-numeric:tabular-nums}
+.pt-ley small{min-width:42px;text-align:right;color:#5b6b76;font-variant-numeric:tabular-nums}
+
+.pt-tip{position:fixed;z-index:10;min-width:150px;padding:8px 10px;border-radius:8px;pointer-events:none;background:#fff;
+  border:1px solid rgb(20 33 42 / .12);box-shadow:0 8px 24px rgb(20 33 42 / .16);font-size:12px}
+.pt-tip[hidden]{display:none}
+.pt-tip-fila{display:flex;align-items:center;gap:7px}
+.pt-tip-fila i{width:8px;height:8px;border-radius:50%}
+.pt-tip-fila b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.pt-svg .pt-seg,.pt-ley li{transition:none}}

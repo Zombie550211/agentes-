@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -6,12 +6,7 @@
   <title>Auditoría de llamadas · Residencial</title>
   <link rel="icon" type="image/png" href="/images/favicon.png">
   <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
-  <script>
-    window.__sesion = fetch('/api/auth/verify-server', { credentials: 'include' })
-      .then(function (r) { return r.ok ? r.json() : { authenticated: false }; })
-      .then(function (d) { if (!d.authenticated) { location.replace('/login.html'); } return d; })
-      .catch(function () { location.replace('/login.html'); return {}; });
-  </script>
+  <script src="/js/inline/residencial-auditoria-1.js"></script>
   <link rel="stylesheet" href="/css/base/scroll.css?v=20261008a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
