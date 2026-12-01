@@ -1,0 +1,195 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premios · Residencial</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
+  <script src="/js/inline/residencial-premios-1.js"></script>
+  <link rel="stylesheet" href="/css/base/scroll.css?v=20261008a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/phosphor/phosphor-inicio.css?v=20261008h">
+  <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
+  <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
+  <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
+  <link rel="stylesheet" href="/css/componentes/pagina.css?v=20261009a">
+  <link rel="stylesheet" href="/css/ranking/premios.css?v=20261009a">
+  <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
+  <script src="/js/layout/transicion.js?v=20261105a"></script>
+</head>
+<body>
+<div class="in-marco in-marco-amplio">
+<div class="in-hoja">
+
+  <header class="in-head">
+    <nav id="topnav" class="tn" aria-label="Menú principal"></nav>
+    <!-- Ajustes, chat, notificaciones y usuario: js/layout/topbar-acciones.js -->
+    <div id="topbar-acciones" class="in-iconos"></div>
+  </header>
+
+  <!-- ══ Título y periodo ══ -->
+  <section class="pg-barra in-glass" aria-label="Premios">
+    <div class="pg-titulo">
+      <span class="pg-ico"><i class="ph ph-gift" aria-hidden="true"></i></span>
+      <div>
+        <h1>Premios y reconocimientos</h1>
+        <p>Premios del periodo para el equipo de ventas y sus ganadores</p>
+      </div>
+    </div>
+    <div class="pg-acciones">
+      <span class="pg-periodo-lbl"><i class="ph ph-calendar-blank" aria-hidden="true"></i>&nbsp;<span id="periodText">—</span></span>
+    </div>
+  </section>
+
+  <!-- ══ Indicadores ══ -->
+  <div class="pg-tiles" style="--pg-cols:3">
+    <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-gift"></i></span><div class="pg-tile-val" id="statActivos">0</div><div class="pg-tile-lbl">Premios activos este periodo</div></div>
+    <div class="pg-tile in-glass"><span class="pg-tico pg-tico-verde"><i class="ph ph-trophy"></i></span><div class="pg-tile-val" id="statGanadores">0</div><div class="pg-tile-lbl">Ganadores asignados</div></div>
+    <div class="pg-tile pg-tile-dest in-glass"><span class="pg-tico"><i class="ph ph-currency-dollar"></i></span><div class="pg-tile-val" id="statTotal">$0</div><div class="pg-tile-lbl">Total en premios entregados</div></div>
+  </div>
+
+  <!-- ══ Premios activos ══ -->
+  <section class="pg-card in-glass" aria-labelledby="pr-activos-t">
+    <div class="pg-card-head">
+      <div>
+        <h2 id="pr-activos-t">Premios activos</h2>
+        <p>Premios disponibles para este periodo</p>
+      </div>
+      <button type="button" class="pg-boton pg-boton-pri" id="btnAddActivo"><i class="ph ph-plus" aria-hidden="true"></i>Agregar premio</button>
+    </div>
+    <div class="pr-grid" id="activosGrid"></div>
+  </section>
+
+  <!-- ══ Ganadores ══ -->
+  <section class="pg-card in-glass" aria-labelledby="pr-ganadores-t">
+    <div class="pg-card-head">
+      <div>
+        <h2 id="pr-ganadores-t">Tabla de premios</h2>
+        <p><strong id="ganadoresCount">0</strong> ganadores registrados en el periodo</p>
+      </div>
+      <button type="button" class="pg-boton pg-boton-pri" id="btnAddGanador"><i class="ph ph-user-check" aria-hidden="true"></i>Agregar ganador</button>
+    </div>
+    <div class="pg-scroll">
+      <table class="pg-tbl pr-tbl">
+        <thead>
+          <tr>
+            <th scope="col" class="pg-izq">Colaborador</th>
+            <th scope="col" class="pg-izq">Premio</th>
+            <th scope="col">Monto</th>
+            <th scope="col" class="pg-izq">Categoría</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="pr-sr">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody id="ganadoresBody"></tbody>
+      </table>
+      <div class="pg-vacio" id="ganadoresEmpty" style="display:none;"><i class="ph ph-trophy" aria-hidden="true"></i>No hay ganadores registrados aún. Agrega el primero.</div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- MODAL: Agregar premio activo -->
+<div class="modal-backdrop" id="modalActivo">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalActivo-t">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalActivo-t">Nuevo premio activo</h2>
+      <button type="button" class="modal-close" data-close="modalActivo" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </div>
+    <form id="formActivo">
+      <div class="modal-body">
+        <div class="field">
+          <label for="aTipo">Tipo</label>
+          <select id="aTipo" name="tipo" required>
+            <option value="first">1.er lugar</option>
+            <option value="second">2.º lugar</option>
+            <option value="third">3.er lugar</option>
+            <option value="special">Reconocimiento especial</option>
+            <option value="team">Premio de equipo</option>
+            <option value="bonus">Bono</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="aMonto">Monto (USD)</label>
+          <input id="aMonto" name="monto" type="number" step="0.01" min="0" value="0" required>
+        </div>
+        <div class="field full">
+          <label for="aTitulo">Título del premio</label>
+          <input id="aTitulo" name="titulo" type="text" placeholder="Ej: Mayor número de ventas" required>
+        </div>
+        <div class="field full">
+          <label for="aDesc">Descripción / criterio</label>
+          <input id="aDesc" name="descripcion" type="text" placeholder="Ej: Agente con más cierres del mes" required>
+        </div>
+        <div class="field full">
+          <label for="aCategoria">Categoría</label>
+          <input id="aCategoria" name="categoria" type="text" value="Viáticos" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="pg-boton" type="button" data-close="modalActivo">Cancelar</button>
+        <button class="pg-boton pg-boton-pri" type="submit">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Agregar ganador -->
+<div class="modal-backdrop" id="modalGanador">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalGanador-t">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalGanador-t">Registrar ganador</h2>
+      <button type="button" class="modal-close" data-close="modalGanador" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </div>
+    <form id="formGanador">
+      <div class="modal-body">
+        <div class="field full">
+          <label for="gPremio">Premio</label>
+          <select id="gPremio" name="premioId" required>
+            <option value="">— Seleccionar premio activo —</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="gNombre">Nombre del ganador</label>
+          <input id="gNombre" name="nombre" type="text" placeholder="Roberto Velásquez" required>
+        </div>
+        <div class="field">
+          <label for="gIniciales">Iniciales</label>
+          <input id="gIniciales" name="iniciales" type="text" maxlength="4" placeholder="RV" required>
+        </div>
+        <div class="field">
+          <label for="gFecha">Fecha</label>
+          <input id="gFecha" name="fecha" type="date" required>
+        </div>
+        <div class="field">
+          <label for="gStatus">Estado</label>
+          <select id="gStatus" name="status">
+            <option value="asignado">Asignado</option>
+            <option value="pendiente">Pendiente</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="pg-boton" type="button" data-close="modalGanador">Cancelar</button>
+        <button class="pg-boton pg-boton-pri" type="submit">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+<script src="/js/core/logout-handler.js"></script>
+<script src="/js/core/fetch-interceptor.js"></script>
+<script src="/js/core/user-info.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/layout/topnav.js?v=20261119g" defer></script>
+<script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
+<script src="/js/componentes/llamadas-bloqueo.js" defer></script>
+<script src="/js/inline/residencial-premios-2.js"></script>
+</body>
+</html>

@@ -29,7 +29,7 @@ class Clasico:
     def __init__(self, frontend_dir: Path):
         self.base = (frontend_dir / "_clasico").resolve()
         self.frontend = frontend_dir.resolve()
-        # rutas relativas con '/' (p. ej. "residencial/costumer.html")
+        # rutas relativas con '/' (p. ej. "ventas/costumer.html")
         self.rutas = set()
         if self.base.is_dir():
             self.rutas = {p.relative_to(self.base).as_posix() for p in self.base.rglob("*")

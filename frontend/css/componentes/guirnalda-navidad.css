@@ -1,7 +1,7 @@
 /* Decoración navideña común a todo el CRM (18-nov-2026): bolas, luces y la guirnalda
    enroscada en la barra del menú. La dibuja js/componentes/guirnalda-navidad.js, que
    carga js/layout/topnav.js en todas las páginas (Inicio añade además las guirnaldas de
-   las tarjetas, el árbol y los regalos, con sus medidas en css/paginas/inicio.css). */
+   las tarjetas, el árbol y los regalos, con sus medidas en css/comun/inicio.css). */
 /* Guirnalda colgada de la esquina de una tarjeta (con position:relative): «izq» de la
    esquina superior izquierda y «der» de la derecha. */
 .gn{position:absolute;top:-18px;z-index:3;width:var(--gn-ancho,300px);height:var(--gn-alto,170px);

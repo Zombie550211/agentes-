@@ -112,7 +112,7 @@
         '<button id="crm-install-close" style="background:rgba(255,255,255,0.08);border:none;color:#e5e7eb;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem;line-height:1;">✕</button>',
       '</div>',
       '<div style="padding:4px 20px 16px;overflow-y:auto;">',
-        sectionHTML('Residencial', '🏠', data.residencial, 'residencial', '/residencial/costumer.html'),
+        sectionHTML('Residencial', '🏠', data.residencial, 'residencial', '/ventas/costumer.html'),
         sectionHTML('Líneas', '📱', data.lineas, 'lineas', '/lineas/costumer.html'),
       '</div>',
       '<div style="padding:12px 20px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:flex-end;">',

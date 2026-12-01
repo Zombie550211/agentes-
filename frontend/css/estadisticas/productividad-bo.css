@@ -1,0 +1,114 @@
+/* Productividad B.O (estadisticas/productividad-bo.html).
+   Sistema común en css/base/sistema.css. Misma línea que Llamadas y ventas: barra de
+   vidrio con el día, indicadores en fila y una tarjeta con la tabla por team.
+   La versión anterior de esta hoja sigue en _clasico/ para quien no es administrador. */
+
+.in-hoja{display:flex;flex-direction:column;gap:var(--space-3)}
+.in-head{margin-bottom:calc(var(--space-3) * -1)}
+:root{--pb-num:"Inter",system-ui,"Segoe UI",sans-serif}
+
+/* ═══ Barra: título y día ═══ */
+.pb-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);padding:12px var(--space-4)}
+.pb-titulo{display:flex;align-items:center;gap:12px;min-width:0}
+.pb-ico{flex:none;width:36px;height:36px;display:grid;place-items:center;font-size:19px;color:#fff;background:var(--color-accent-2-500)}
+.pb-titulo h1{margin:0;font-size:20px;line-height:1.2;color:var(--color-text)}
+.pb-titulo p{margin:2px 0 0;font-size:11px;color:var(--color-neutral-600)}
+.pb-dia{display:flex;align-items:center;gap:6px}
+.pb-paso,.pb-hoy{height:36px;border:1px solid rgb(0 112 152 / .18);border-radius:0;background:rgb(255 255 255 / .8);color:var(--color-accent-2-600);
+  font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.pb-paso{width:36px;display:grid;place-items:center;font-size:15px}
+.pb-hoy{padding:0 14px;font-family:var(--pb-num);font-size:12px;font-weight:600}
+.pb-paso:hover:not(:disabled),.pb-hoy:hover:not(:disabled){background:#fff;border-color:var(--color-accent-2-500)}
+.pb-paso:disabled,.pb-hoy:disabled{opacity:.4;cursor:default}
+.pb-paso:focus-visible,.pb-hoy:focus-visible{outline:2px solid var(--color-accent-2-500);outline-offset:2px}
+.pb-filtro{display:flex;align-items:center;height:36px;border:1px solid rgb(0 112 152 / .18);background:rgb(255 255 255 / .8)}
+.pb-filtro:focus-within{border-color:var(--color-accent-2-500)}
+.pb-filtro > span{padding:0 4px 0 11px;font-size:11px;color:var(--color-neutral-600)}
+.pb-filtro input{height:34px;margin:0;padding:0 8px;border:0;background:transparent;font-family:var(--pb-num);font-size:12px;font-weight:600;
+  color:var(--color-text);outline:none}
+.pb-filtro input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.5}
+
+/* ═══ Indicadores ═══ */
+.pb-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-2)}
+@media (max-width:1000px){ .pb-tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:560px){ .pb-tiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.pb-tile{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:var(--space-3);--glass-fondo:rgb(255 255 255 / .85)}
+.pb-tico{width:28px;height:28px;display:grid;place-items:center;font-size:15px;color:var(--color-accent-2-500);border:1px solid rgb(0 112 152 / .22)}
+.pb-tico-rojo{color:var(--color-sem-rojo);border-color:rgb(220 38 38 / .3)}
+.pb-tico-verde{color:#15803d;border-color:rgb(22 163 74 / .3)}
+.pb-tile-val{margin-top:14px;height:22px;font-family:var(--pb-num);font-size:22px;font-weight:600;line-height:22px;letter-spacing:-.01em;
+  color:var(--color-neutral-900);font-variant-numeric:lining-nums tabular-nums}
+.pb-tile-lbl{margin-top:8px;font-size:11px;color:var(--color-neutral-600)}
+.pb-tile-dest .pb-tile-val{color:var(--color-accent-2-600)}
+.pb-barrita{width:100%;height:3px;margin-top:8px;background:rgb(0 112 152 / .1)}
+.pb-barrita span{display:block;width:0;height:100%;background:#16a34a;transition:width .4s ease}
+
+/* ═══ Tabla por team ═══ */
+.pb-card{display:flex;flex-direction:column;min-width:0}
+.pb-card-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--space-2);padding:var(--space-3) var(--space-4);
+  border-bottom:1px solid rgb(0 112 152 / .12)}
+.pb-card-head h2{margin:0;font-size:16px;color:var(--color-text)}
+.pb-card-head p{margin:2px 0 0;max-width:720px;font-size:11px;color:var(--color-neutral-600)}
+.pb-chip{flex:none;padding:4px 10px;font-family:var(--pb-num);font-size:11px;font-weight:600;color:var(--color-accent-2-600);background:rgb(0 112 152 / .08)}
+.pb-scroll{overflow:auto;max-height:calc(100vh - 330px);min-height:220px;overscroll-behavior:contain}
+
+.pb-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+.pb-tbl thead th{position:sticky;top:0;z-index:2;padding:9px 10px;background:#eef4f7;border-bottom:1px solid rgb(0 112 152 / .12);
+  font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;text-align:center;white-space:nowrap;color:var(--color-neutral-700)}
+.pb-tbl th.pb-ag,.pb-tbl td.pb-ag{text-align:left;padding-left:var(--space-4)}
+.pb-tbl tbody th,.pb-tbl tbody td{padding:6px 10px;border-bottom:1px solid rgb(0 112 152 / .06);font-weight:400}
+.pb-tbl tbody tr:not(.pb-band):hover>*{background:rgb(0 112 152 / .03)}
+.pb-n{text-align:center;font-family:var(--pb-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pb-tot{font-weight:700;color:var(--color-neutral-900)}
+
+/* Banda del team */
+.pb-band th{padding:9px var(--space-4);text-align:left;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--color-accent-2-700);background:rgb(0 112 152 / .07);border-bottom:1px solid rgb(0 112 152 / .12)}
+.pb-band-in{position:sticky;left:var(--space-4);display:inline-flex;align-items:center}   /* no se va al desplazar a los lados */
+.pb-band i{margin-right:7px;font-size:14px}
+.pb-band span{margin-left:10px;font-family:var(--pb-num);font-size:10px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--color-neutral-600)}
+
+/* Agente */
+.pb-ag-wrap{display:flex;align-items:center;gap:9px;min-width:190px}
+.pb-avatar{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--pb-num);font-size:10px;font-weight:700;
+  color:var(--color-accent-2-700);background:var(--color-accent-100);border:1px solid rgb(0 112 152 / .15)}
+.pb-ag-txt{display:flex;flex-direction:column;min-width:0}
+.pb-ag-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:var(--color-text)}
+.pb-ag-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--color-neutral-600)}
+
+/* Celdas de status: colores del semáforo de sistema.css */
+.pb-pill{display:inline-block;min-width:32px;padding:3px 8px;font-size:12px;font-weight:600}
+.pb-pill.cero{color:var(--color-neutral-400)}
+.pb-pill.completed{color:#15803d;background:rgb(22 163 74 / .12)}
+.pb-pill.cancelled{color:#b91c1c;background:rgb(220 38 38 / .1)}
+.pb-pill.hold{color:#a16207;background:rgb(234 179 8 / .16)}
+.pb-pill.pending,.pb-pill.otro{color:var(--color-accent-2-600);background:rgb(0 112 152 / .08)}
+.pb-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;vertical-align:1px;background:var(--color-accent-2-500)}
+.pb-dot.completed{background:var(--color-sem-verde)}
+.pb-dot.cancelled{background:var(--color-sem-rojo)}
+.pb-dot.hold{background:var(--color-sem-amarillo)}
+
+/* Subtotal y totales */
+.pb-tbl tr.pb-sub>*{font-size:11px;font-weight:600;color:var(--color-neutral-700);background:rgb(0 112 152 / .03)}
+.pb-tbl tfoot th,.pb-tbl tfoot td{position:sticky;bottom:0;z-index:1;padding:10px;background:#e3edf2;border-top:1px solid rgb(0 112 152 / .2);
+  font-weight:700;color:var(--color-neutral-900)}
+.pb-tbl tfoot th{text-align:left;padding-left:var(--space-4);text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+
+.pb-vacio{display:flex;align-items:center;justify-content:center;gap:6px;padding:40px var(--space-3);font-size:12px;font-style:italic;color:var(--color-neutral-600)}
+.pb-vacio i{font-size:16px;font-style:normal;color:var(--color-sem-rojo)}
+
+@media (max-width:760px){
+  .pb-barra{padding:10px var(--space-2)}
+  .pb-dia{width:100%}
+  .pb-filtro{flex:1}
+  .pb-filtro input{flex:1;min-width:0}
+  .pb-scroll{max-height:none}
+  /* La columna del agente queda fija al desplazar los números hacia los lados */
+  .pb-tbl .pb-ag{position:sticky;left:0;z-index:1;background:#f6f9fb;box-shadow:1px 0 0 rgb(0 112 152 / .1)}
+  .pb-tbl thead th.pb-ag{z-index:3;background:#eef4f7}
+  .pb-tbl tfoot th.pb-ag{z-index:2;background:#e3edf2}
+  .pb-tbl tr.pb-sub>.pb-ag{background:#f1f6f8}
+  .pb-ag-wrap{min-width:150px}
+}
+@media (max-width:560px){ .pb-tiles>.pb-tile:last-child{grid-column:1 / -1} }
+@media (prefers-reduced-motion:reduce){ .pb-barrita span{transition:none} }

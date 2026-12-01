@@ -12,7 +12,7 @@
         const isBackoffice = role === 'backoffice' || role === 'back office' || role === 'back_office' || role === 'bo' || role === 'b.o' || role === 'b:o' || role === 'b-o';
         const isRolIcon = role === 'rol_icon' || role === 'rol-icon' || role === 'rolicon';
         const ok = isTeamLineas || isAdmin || isBackoffice || isRolIcon;
-        if(!ok){ window.location.replace('/residencial/inicio.html'); }   // con sesión pero sin acceso: a su inicio, no al login
+        if(!ok){ window.location.replace('/ventas/inicio.html'); }   // con sesión pero sin acceso: a su inicio, no al login
       }catch(e){ window.location.replace('/login.html'); }
     })();
 

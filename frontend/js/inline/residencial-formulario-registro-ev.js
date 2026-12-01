@@ -1,4 +1,4 @@
-// residencial-formulario-registro-ev.js — manejadores migrados de on*= del HTML residencial/formulario-registro.html.
+// residencial-formulario-registro-ev.js — manejadores migrados de on*= del HTML ventas/formulario-registro.html.
 // Externalizado para quitar 'unsafe-inline' de la CSP. Preserva EXPR, this y event.
 document.addEventListener('DOMContentLoaded', function () {
   function _ev(marker, tipo, fn) {

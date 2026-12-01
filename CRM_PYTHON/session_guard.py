@@ -11,7 +11,7 @@ Aquí viven las dos comprobaciones que faltaban:
 
   - `forceLogoutBefore`: corte global por timestamp, comparado contra el `iat`
     del token. Es el mismo patrón que ya usaba el modo mantenimiento en
-    routers/auth.py, que sí compara `iat < activeSince`.
+    routers/comun/auth.py, que sí compara `iat < activeSince`.
   - `users.active`: un usuario suspendido pierde el acceso aunque su token siga
     vivo.
 

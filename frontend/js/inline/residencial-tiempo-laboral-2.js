@@ -1,4 +1,4 @@
-// residencial-tiempo-laboral-2.js — extraído del <script> en línea de residencial/tiempo-laboral.html.
+// residencial-tiempo-laboral-2.js — extraído del <script> en línea de admin/tiempo-laboral.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 (function(){
   'use strict';

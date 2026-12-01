@@ -2,7 +2,7 @@
  * Inicio del portal de facturación (portal/inicio.html) — resumen general del mes.
  *
  * Lee lo mismo que la página de Facturación y reparte con sus mismas reglas
- * (residencial/facturacion.html):
+ * (facturacion/facturacion.html):
  *   · Residencial = Alexis + Alexis 2 + Tito, y Garay desde octubre de 2026.
  *   · Líneas móviles = Tito Líneas (+ Garay hasta septiembre de 2026) + la tabla de
  *     Líneas (Garay / Connecting).

@@ -26,7 +26,7 @@
   var path = (window.location.pathname || '').toLowerCase();
   if (path.indexOf('login') !== -1 || path.indexOf('register') !== -1 || path.indexOf('crear-cuenta') !== -1) return;
 
-  var URL_LISTA = '/residencial/costumer.html?casos=1';
+  var URL_LISTA = '/ventas/costumer.html?casos=1';
   var COLOR = {
     verde:    { t: 'Verde',    bg: '#0f766e', dot: '#34d399' },
     amarillo: { t: 'Amarillo', bg: '#a16207', dot: '#facc15' },

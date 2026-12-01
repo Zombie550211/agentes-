@@ -2,7 +2,7 @@
  * Portal de facturación (connecting.lat/portal) — sesión y cabecera.
  *
  * Facturación y Recibos de Google Ads son las MISMAS páginas que en el CRM
- * (residencial/facturacion.html y residencial/recibos-google.html), servidas también en
+ * (facturacion/facturacion.html y facturacion/recibos-google.html), servidas también en
  * /portal/facturacion.html y /portal/recibos-google.html. Este script va el primero en su
  * <head>: si la dirección empieza por /portal/, la página funciona en modo portal:
  *   · window.PORTAL = true; los scripts del CRM que dependen de su sesión (menú, iconos,
@@ -12,7 +12,7 @@
  *   · Pinta la cabecera del portal en #topnav y #topbar-acciones.
  *   · Usuario de solo lectura: clase .pt-solo-lectura en <html> (portal.css oculta
  *     Guardar / Subir) y ninguna celda queda editable. El backend lo impone igual.
- * Fuera de /portal/ no hace nada. API: CRM_PYTHON/routers/portal.py.
+ * Fuera de /portal/ no hace nada. API: CRM_PYTHON/routers/facturacion/portal.py.
  */
 (function () {
   'use strict';

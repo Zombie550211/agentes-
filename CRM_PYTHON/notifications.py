@@ -3,7 +3,7 @@
 Cuando un usuario autorizado cambia el status de un cliente (residencial o
 líneas), se guarda un registro en `status_notifications` con el agente dueño
 y su supervisor como destinatarios. El frontend las pide al entrar al CRM
-(GET /api/notificaciones/status en routers/misc.py) y las muestra como
+(GET /api/notificaciones/status en routers/comun/misc.py) y las muestra como
 notificación emergente, aunque el destinatario no estuviera conectado cuando
 ocurrió el cambio.
 

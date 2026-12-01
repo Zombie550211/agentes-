@@ -1,0 +1,233 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Facturación · Residencial</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <!-- Misma página en el CRM y en el portal de facturación (/portal/…): portal.js va
+       primero y, dentro del portal, pone su propia sesión y cabecera. -->
+  <script src="/js/portal/portal.js?v=20261022a"></script>
+  <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
+  <script src="/js/inline/residencial-facturacion-1.js"></script>
+  <link rel="stylesheet" href="/css/base/scroll.css?v=20261008a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/phosphor/phosphor-inicio.css?v=20261008h">
+  <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
+  <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
+  <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
+  <link rel="stylesheet" href="/css/componentes/pagina.css?v=20261009a">
+  <link rel="stylesheet" href="/css/facturacion/facturacion.css?v=20261112a">
+  <link rel="stylesheet" href="/css/portal/portal.css?v=20261022a">
+  <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
+  <script src="/js/layout/transicion.js?v=20261105a"></script>
+  <script src="/vendor/chartjs/chart.umd.min.js"></script>
+  <script src="/vendor/chartjs-plugin/chartjs-plugin-datalabels.min.js"></script>
+</head>
+<body>
+<div class="in-marco in-marco-amplio">
+<div class="in-hoja">
+
+  <header class="in-head">
+    <nav id="topnav" class="tn" aria-label="Menú principal"></nav>
+    <!-- Ajustes, chat, notificaciones y usuario: js/layout/topbar-acciones.js -->
+    <div id="topbar-acciones" class="in-iconos"></div>
+  </header>
+
+  <!-- ══ Título, mes y guardar ══ -->
+  <section class="pg-barra in-glass" aria-label="Mes de facturación">
+    <div class="pg-titulo">
+      <span class="pg-ico"><i class="ph ph-currency-dollar" aria-hidden="true"></i></span>
+      <div>
+        <h1>Facturación</h1>
+        <p>Inversión por publicista y día · las celdas en blanco se escriben y se guardan con el botón</p>
+      </div>
+    </div>
+    <div class="pg-acciones">
+      <label class="pg-campo"><span>Mes</span><select id="filtroMes"><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></label>
+      <label class="pg-campo"><span>Año</span><select id="filtroAno"></select></label>
+      <button type="button" class="pg-boton pg-boton-pri" id="btnGuardarFacturacion"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Guardar</button>
+      <!-- Vista Líneas (pendiente de rediseño): el botón sigue oculto, como antes -->
+      <button type="button" class="pg-boton btn-mode" id="btnModo" title="Cambiar de vista" style="display:none">
+        <i class="ph ph-device-mobile" aria-hidden="true"></i> <span id="btnModoLabel">Líneas</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ════════ VISTA RESIDENCIAL ════════ -->
+  <div id="view-residencial" class="fc-vista">
+
+    <h2 class="fc-titulo-seccion"><i class="ph ph-house-line" aria-hidden="true"></i>Residencial</h2>
+    <div class="pg-tiles" style="--pg-cols:5">
+      <div class="pg-tile in-glass pg-tile-dest"><span class="pg-tico"><i class="ph ph-currency-dollar"></i></span><div class="pg-tile-val" id="kpi-facturado">$0.00</div><div class="pg-tile-lbl">Total facturado</div><div class="pg-tile-sub kpi-sub" id="kpi-facturado-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-shopping-cart"></i></span><div class="pg-tile-val" id="kpi-ventas">0</div><div class="pg-tile-lbl">Total ventas</div><div class="pg-tile-sub kpi-sub" id="kpi-ventas-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico pg-tico-verde"><i class="ph ph-trend-up"></i></span><div class="pg-tile-val" id="kpi-valor">$0.00</div><div class="pg-tile-lbl">Valor promedio por venta</div><div class="pg-tile-sub kpi-sub" id="kpi-valor-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico pg-tico-amarillo"><i class="ph ph-trophy"></i></span><div class="pg-tile-val" id="kpi-mejor">—</div><div class="pg-tile-lbl">Mejor asesor</div><div class="pg-tile-sub kpi-sub" id="kpi-mejor-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-users"></i></span><div class="pg-tile-val" id="kpi-activos">0</div><div class="pg-tile-lbl">Asesores activos</div><div class="pg-tile-sub kpi-sub" id="kpi-activos-sub">de 4 totales</div></div>
+    </div>
+
+    <h2 class="fc-titulo-seccion"><i class="ph ph-device-mobile" aria-hidden="true"></i>Líneas móviles</h2>
+    <div class="pg-tiles" style="--pg-cols:5">
+      <div class="pg-tile in-glass pg-tile-dest"><span class="pg-tico"><i class="ph ph-currency-dollar"></i></span><div class="pg-tile-val" id="lkpi-facturado">$0.00</div><div class="pg-tile-lbl">Total facturado</div><div class="pg-tile-sub kpi-sub" id="lkpi-facturado-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-shopping-cart"></i></span><div class="pg-tile-val" id="lkpi-ventas">0</div><div class="pg-tile-lbl">Total ventas</div><div class="pg-tile-sub kpi-sub" id="lkpi-ventas-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-device-mobile"></i></span><div class="pg-tile-val" id="lkpi-lineas">0</div><div class="pg-tile-lbl">Total líneas</div><div class="pg-tile-sub kpi-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico pg-tico-verde"><i class="ph ph-trend-up"></i></span><div class="pg-tile-val" id="lkpi-vventa">$0.00</div><div class="pg-tile-lbl">Valor por venta</div><div class="pg-tile-sub kpi-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-coins"></i></span><div class="pg-tile-val" id="lkpi-vlinea">$0.00</div><div class="pg-tile-lbl">Valor por línea</div><div class="pg-tile-sub kpi-sub"></div></div>
+    </div>
+
+    <h2 class="fc-titulo-seccion"><i class="ph ph-calculator" aria-hidden="true"></i>Total · Residencial + Líneas</h2>
+    <div class="pg-tiles" style="--pg-cols:4">
+      <div class="pg-tile in-glass pg-tile-dest"><span class="pg-tico"><i class="ph ph-currency-dollar"></i></span><div class="pg-tile-val" id="gkpi-facturado">$0.00</div><div class="pg-tile-lbl">Total facturado</div><div class="pg-tile-sub kpi-sub" id="gkpi-facturado-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-shopping-cart"></i></span><div class="pg-tile-val" id="gkpi-ventas">0</div><div class="pg-tile-lbl">Total ventas</div><div class="pg-tile-sub kpi-sub" id="gkpi-ventas-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico pg-tico-verde"><i class="ph ph-trend-up"></i></span><div class="pg-tile-val" id="gkpi-valor">$0.00</div><div class="pg-tile-lbl">Valor promedio por venta</div><div class="pg-tile-sub kpi-sub" id="gkpi-valor-sub"></div></div>
+      <div class="pg-tile in-glass"><span class="pg-tico pg-tico-amarillo"><i class="ph ph-target"></i></span><div class="pg-tile-val" id="gkpi-cpa">$0.00</div><div class="pg-tile-lbl">CPA promedio</div><div class="pg-tile-sub kpi-sub">total día ÷ puntos</div></div>
+    </div>
+
+    <!-- Tabla del mes -->
+    <section class="pg-card in-glass table-section" aria-labelledby="fc-tabla-t">
+      <div class="pg-card-head">
+        <div>
+          <h2 id="fc-tabla-t">Inversión diaria por publicista</h2>
+          <p>Ventas y monto por día; el valor de venta, los totales y el CPA se calculan solos</p>
+        </div>
+        <!-- En móvil: la tabla a pantalla completa (ver «TABLA A PANTALLA COMPLETA» abajo) -->
+        <div class="fc-exp-acciones">
+          <button type="button" class="pg-boton pg-boton-pri fc-solo-exp" id="fcGuardarExp"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Guardar</button>
+          <button type="button" class="pg-boton fc-expandir" id="fcExpandir" aria-expanded="false" aria-controls="tablaExcel">
+            <svg class="fc-ico-exp" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <i class="ph ph-x fc-ico-cerrar" aria-hidden="true"></i>
+            <span id="fcExpandirTxt">Expandir</span>
+          </button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="tablaExcel" class="fact-table">
+          <thead>
+            <tr class="group-header-row">
+              <th></th>
+              <th colspan="3" class="gh-alexis">Alexis</th>
+              <th colspan="3" class="gh-alexis2">Alexis 2</th>
+              <th colspan="3" class="gh-alejandro">Garay Residencial</th>
+              <th colspan="3" class="gh-tito">Tito</th>
+              <th colspan="3" class="gh-tito-lineas">Tito Líneas</th>
+              <th colspan="5" class="gh-total">Totales</th>
+            </tr>
+            <tr>
+              <th>Fecha</th>
+              <th>Monto</th><th>Ventas</th><th>Valor venta</th>
+              <th>Monto</th><th>Ventas</th><th>Valor venta</th>
+              <th>Monto</th><th>Ventas</th><th>Valor venta</th>
+              <th>Monto</th><th>Ventas</th><th>Valor venta</th>
+              <th>Monto</th><th>Ventas</th><th>Valor venta</th>
+              <th>Total día</th><th>Total ventas</th><th>Valor venta</th><th>Puntos</th><th>CPA puntos</th>
+            </tr>
+          </thead>
+          <tbody id="excelBody"></tbody>
+          <tfoot>
+            <tr class="totals-row" id="filaTotalesFacturacion">
+              <td>TOTALES</td>
+              <td id="total-col-1"></td><td id="total-col-2"></td><td id="total-col-3"></td>
+              <td id="total-col-4"></td><td id="total-col-5"></td><td id="total-col-6"></td>
+              <td id="total-col-7"></td><td id="total-col-8"></td><td id="total-col-9"></td>
+              <td id="total-col-10"></td><td id="total-col-11"></td><td id="total-col-12"></td>
+              <td id="total-col-13"></td><td id="total-col-14"></td><td id="total-col-15"></td>
+              <td id="total-col-16"></td><td id="total-col-17"></td><td id="total-col-18"></td><td id="total-col-19"></td><td id="total-col-20"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <div class="bottom-grid">
+      <section class="pg-card in-glass" aria-labelledby="fc-graf-t">
+        <div class="pg-card-head"><h2 id="fc-graf-t">Total facturado por mes</h2></div>
+        <div class="chart-canvas-wrap"><canvas id="graficaGastosMes" aria-label="Total facturado por mes"></canvas></div>
+      </section>
+      <section class="pg-card in-glass" aria-labelledby="fc-res-t">
+        <div class="pg-card-head"><div><h2 id="fc-res-t">Resumen del mes</h2><p>Residencial + Líneas móviles</p></div></div>
+        <div class="resumen-list">
+          <div class="resumen-item"><span class="pg-tico"><i class="ph ph-currency-dollar"></i></span><div class="resumen-label">Total facturado</div><div class="resumen-val" id="res-facturado">$0.00</div></div>
+          <div class="resumen-item"><span class="pg-tico"><i class="ph ph-shopping-cart"></i></span><div class="resumen-label">Total ventas</div><div class="resumen-val" id="res-ventas">0</div></div>
+          <div class="resumen-item"><span class="pg-tico pg-tico-verde"><i class="ph ph-trend-up"></i></span><div class="resumen-label">Valor promedio venta</div><div class="resumen-val" id="res-valor">$0.00</div></div>
+          <div class="resumen-item"><span class="pg-tico pg-tico-amarillo"><i class="ph ph-target"></i></span><div class="resumen-label">CPA promedio</div><div class="resumen-val" id="res-cpa">$0.00</div></div>
+        </div>
+      </section>
+      <section class="pg-card in-glass" aria-labelledby="fc-pub-t">
+        <div class="pg-card-head"><h2 id="fc-pub-t">Gasto por publicista</h2></div>
+        <div class="top-list" id="topAsesores"></div>
+      </section>
+    </div>
+  </div><!-- /view-residencial -->
+
+  <!-- ════════ VISTA LÍNEAS (tabla + gráficos — pendiente de rediseño; oculta) ════════ -->
+  <div id="view-lineas" class="fc-vista" style="display:none">
+    <section class="pg-card in-glass table-section">
+      <div class="table-scroll">
+        <table id="tablaExcelL" class="fact-table">
+          <thead>
+            <tr class="group-header-row">
+              <th></th>
+              <th colspan="5" class="gh-garay">Líneas Garay</th>
+              <th colspan="5" class="gh-connecting">Líneas Connecting</th>
+              <th colspan="4" class="gh-total">Totales</th>
+            </tr>
+            <tr>
+              <th>Fecha</th>
+              <th>Cant. ventas</th><th>Cant. líneas</th><th>Costo/venta</th><th>Costo/línea</th><th>Monto</th>
+              <th>Cant. ventas</th><th>Cant. líneas</th><th>Costo/venta</th><th>Costo/línea</th><th>Monto</th>
+              <th>Total ventas</th><th>Valor de venta</th><th>Total líneas</th><th>Valor de línea</th>
+            </tr>
+          </thead>
+          <tbody id="excelBodyL"></tbody>
+          <tfoot>
+            <tr class="totals-row">
+              <td>TOTALES</td>
+              <td id="ltotal-col-1"></td><td id="ltotal-col-2"></td><td id="ltotal-col-3"></td><td id="ltotal-col-4"></td><td id="ltotal-col-5"></td><td id="ltotal-col-6"></td><td id="ltotal-col-7"></td><td id="ltotal-col-8"></td><td id="ltotal-col-9"></td><td id="ltotal-col-10"></td><td id="ltotal-col-11"></td><td id="ltotal-col-12"></td><td id="ltotal-col-13"></td><td id="ltotal-col-14"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+    <div class="bottom-grid">
+      <section class="pg-card in-glass">
+        <div class="pg-card-head"><h2>Total facturado por mes</h2></div>
+        <div class="chart-canvas-wrap"><canvas id="graficaGastosMesL"></canvas></div>
+      </section>
+      <section class="pg-card in-glass">
+        <div class="pg-card-head"><h2>Resumen del mes</h2></div>
+        <div class="resumen-list">
+          <div class="resumen-item"><span class="pg-tico"><i class="ph ph-currency-dollar"></i></span><div class="resumen-label">Total facturado</div><div class="resumen-val" id="lres-facturado">$0.00</div></div>
+          <div class="resumen-item"><span class="pg-tico"><i class="ph ph-shopping-cart"></i></span><div class="resumen-label">Total ventas</div><div class="resumen-val" id="lres-ventas">0</div></div>
+          <div class="resumen-item"><span class="pg-tico"><i class="ph ph-device-mobile"></i></span><div class="resumen-label">Total líneas</div><div class="resumen-val" id="lres-lineas">0</div></div>
+          <div class="resumen-item"><span class="pg-tico"><i class="ph ph-coins"></i></span><div class="resumen-label">Valor por línea</div><div class="resumen-val" id="lres-vlinea">$0.00</div></div>
+        </div>
+      </section>
+      <section class="pg-card in-glass">
+        <div class="pg-card-head"><h2>Gasto por publicista</h2></div>
+        <div class="top-list" id="topPublicistas"></div>
+      </section>
+    </div>
+  </div><!-- /view-lineas -->
+
+  <div class="fact-footer">
+    <em>"El éxito es la suma de pequeños esfuerzos repetidos día tras día."</em>
+    <span id="ultimaActualizacion"></span>
+  </div>
+
+</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/js/core/fetch-interceptor.js"></script>
+<script src="/js/core/logout-handler.js"></script>
+<script src="/js/core/user-info.js"></script>
+<script src="/js/layout/topnav.js?v=20261119g" defer></script>
+<script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
+<script src="/js/componentes/llamadas-bloqueo.js" defer></script>
+<script src="/js/componentes/celdas-navegacion.js?v=20261010b"></script>
+<script src="/js/inline/residencial-facturacion-2.js"></script>
+</body>
+</html>

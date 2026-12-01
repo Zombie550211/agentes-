@@ -65,7 +65,7 @@ def avisar_cola() -> None:
 
 
 # Presencia: desde cuándo está conectado cada usuario (canal «usuario:{id}»). La usa la cola
-# de Líneas (routers/transferencias.py): quien se conecta entra al final. Una recarga o un
+# de Líneas (routers/ventas/transferencias.py): quien se conecta entra al final. Una recarga o un
 # corte corto (< GRACIA_RECONEXION s) conserva el «desde» para no perder el lugar.
 GRACIA_RECONEXION = 120
 _presencia: dict[str, dict] = {}   # canal -> {"desde": datetime UTC, "salio": datetime | None}

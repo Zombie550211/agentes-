@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import main
-from routers import facturacion_externa as fe
+from routers.facturacion import facturacion_externa as fe
 from tiempo_sv import ahora_sv
 
 

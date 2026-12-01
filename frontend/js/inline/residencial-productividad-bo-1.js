@@ -1,4 +1,4 @@
-// residencial-productividad-bo-1.js — extraído del <script> en línea de residencial/productividad-bo.html.
+// residencial-productividad-bo-1.js — extraído del <script> en línea de estadisticas/productividad-bo.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 window.__sesion = fetch('/api/auth/verify-server', { credentials: 'include' })
       .then(function (r) { return r.ok ? r.json() : { authenticated: false }; })

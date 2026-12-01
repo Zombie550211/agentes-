@@ -1,4 +1,4 @@
-"""Lectura de recibos PDF de Google Ads (ver routers/recibos_google.py).
+"""Lectura de recibos PDF de Google Ads (ver routers/facturacion/recibos_google.py).
 
 Extrae el texto de todas las páginas y busca los datos generales del pago: fecha,
 Billing ID, método de pago y monto. Está pensado para el recibo de pago de Google Ads

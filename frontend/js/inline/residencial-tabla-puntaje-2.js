@@ -1,4 +1,4 @@
-// residencial-tabla-puntaje-2.js — extraído del <script> en línea de residencial/tabla-puntaje.html.
+// residencial-tabla-puntaje-2.js — extraído del <script> en línea de ranking/tabla-puntaje.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 /* Tabla de puntaje: se arma con el catálogo de Permisos → Servicios y puntajes (GET /api/productos),
    el mismo que usa el CRM para calcular los puntos de cada venta (scoring.score_for). Así, un servicio

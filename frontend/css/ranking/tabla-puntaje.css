@@ -1,0 +1,45 @@
+/* Tabla de puntaje (ranking/tabla-puntaje.html).
+   Piezas comunes en css/componentes/pagina.css; aquí la rejilla de proveedores y el
+   color de los puntos por nivel.
+   Los datos salen del catálogo (/api/productos), no de una lista fija. */
+
+.tp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tp-buscar{width:320px;max-width:100%}
+.tp-buscar input{flex:1}
+
+.tp-leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:0 2px;font-size:11px;color:var(--color-neutral-700)}
+.tp-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.tp-resumen{margin-left:auto;font-family:var(--pg-num);font-weight:600;color:var(--color-accent-2-600)}
+
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:var(--space-3);align-items:start}
+@media (max-width:520px){ .tp-grid{grid-template-columns:minmax(0,1fr)} }
+.tp-card .pg-card-head{padding-top:12px;padding-bottom:12px}
+.tp-card .pg-card-head h2{font-size:15px}
+.tp-tbl{table-layout:auto}
+.tp-tbl thead th{position:static}
+.tp-tbl tbody tr:last-child>*{border-bottom:0}
+.tp-prod{font-weight:600;color:var(--color-text)}
+.tp-prov,.tp-vel{color:var(--color-neutral-700)}
+.tp-guion{color:var(--color-neutral-400)}
+.tp-col-pts{width:80px;text-align:right !important;padding-right:var(--space-4) !important}
+
+/* Puntos por nivel */
+.tp-pts{display:inline-block;min-width:44px;padding:3px 8px;font-family:var(--pg-num);font-size:12px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.tp-alto{color:#fff;background:var(--color-accent-2-500)}
+.tp-medio{color:var(--color-accent-2-700);background:var(--color-accent-200)}
+.tp-bajo{color:var(--color-neutral-800);background:rgb(0 112 152 / .07)}
+.tp-na{color:var(--color-neutral-600);background:rgb(143 156 166 / .16)}
+.tp-leyenda .tp-pts{min-width:0;font-size:10px}
+
+@media (max-width:760px){
+  .tp-buscar{width:100%}
+  .tp-resumen{margin-left:0}
+}
+
+/* Otros nombres con los que llega el servicio (equivalentes) */
+.tp-eq{display:block;margin-top:2px;font-size:10px;font-weight:400;color:var(--color-neutral-600)}
+/* Puntaje según el riesgo del cliente (p. ej. DirecTV) */
+.tp-riesgos{display:inline-grid;grid-template-columns:repeat(2,auto);gap:4px 8px;justify-items:end}
+.tp-riesgo{display:inline-flex;align-items:center;gap:4px}
+.tp-riesgo small{font-family:var(--pg-num);font-size:9px;font-weight:600;color:var(--color-neutral-600)}
+.tp-col-pts{width:auto}

@@ -1,5 +1,5 @@
 /* Listas desplegables con estilo propio (js/componentes/selector.js).
-   Usa los tokens del sistema (css/paginas/inicio.css) con respaldo, para poder cargarse
+   Usa los tokens del sistema (css/comun/inicio.css) con respaldo, para poder cargarse
    en cualquier página. Esquinas rectas, paleta del logo, sin iconos de fuente: la flecha
    y la marca de elegido se dibujan con CSS. */
 

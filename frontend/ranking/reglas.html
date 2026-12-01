@@ -1,0 +1,210 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reglas y políticas · Residencial</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
+  <script src="/js/inline/residencial-reglas-1.js"></script>
+  <link rel="stylesheet" href="/css/base/scroll.css?v=20261008a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/phosphor/phosphor-inicio.css?v=20261008h">
+  <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
+  <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
+  <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
+  <link rel="stylesheet" href="/css/componentes/pagina.css?v=20261009a">
+  <link rel="stylesheet" href="/css/ranking/reglas.css?v=20261009a">
+  <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
+  <script src="/js/layout/transicion.js?v=20261105a"></script>
+  <script src="/js/core/fetch-interceptor.js" defer></script>
+  <script src="/js/core/logout-handler.js" defer></script>
+  <script src="/js/core/user-info.js" defer></script>
+</head>
+<body>
+<div class="in-marco in-marco-amplio">
+<div class="in-hoja">
+
+  <header class="in-head">
+    <nav id="topnav" class="tn" aria-label="Menú principal"></nav>
+    <!-- Ajustes, chat, notificaciones y usuario: js/layout/topbar-acciones.js -->
+    <div id="topbar-acciones" class="in-iconos"></div>
+  </header>
+
+  <section class="pg-barra in-glass" aria-label="Reglas y políticas">
+    <div class="pg-titulo">
+      <span class="pg-ico"><i class="ph ph-clipboard-text" aria-hidden="true"></i></span>
+      <div>
+        <h1>Reglas y políticas</h1>
+        <p>Cómo se reparten las llamadas, las gestiones y las ventas, y qué cuenta para la comisión</p>
+      </div>
+    </div>
+    <div class="rg-leyenda" aria-label="Leyenda">
+      <span><i class="rg-marca"></i>Norma</span>
+      <span><i class="rg-marca rg-importante"></i>Importante</span>
+      <span><i class="rg-marca rg-critica"></i>Prohibido / no aplica</span>
+    </div>
+  </section>
+
+  <div class="rg-layout">
+
+    <!-- ══ Índice ══ -->
+    <nav class="rg-indice in-glass" aria-label="Secciones">
+      <div class="rg-indice-t">Secciones</div>
+      <a href="#rg-otro-servicio">CX ya es venta y quiere otro servicio</a>
+      <a href="#rg-protecciones">Protecciones</a>
+      <a href="#rg-callback">Callback</a>
+      <a href="#rg-calificaciones">Calificaciones</a>
+      <a href="#rg-oficina">Ventas que pasan a oficina</a>
+      <a href="#rg-previos">Parámetros previos</a>
+      <a href="#rg-comision">Parámetros de comisión</a>
+    </nav>
+
+    <div class="rg-contenido">
+
+      <!-- CX YA ES VENTA Y QUIERE OTRO SERVICIO -->
+      <section class="pg-card in-glass" id="rg-otro-servicio" aria-labelledby="rg-otro-servicio-t">
+        <div class="pg-card-head"><h2 id="rg-otro-servicio-t"><i class="ph ph-handshake" aria-hidden="true"></i>CX ya es venta y quiere adquirir otro servicio</h2></div>
+        <div class="pg-card-body">
+          <ul class="rg-lista">
+            <li class="rg-regla rg-importante"><strong>Si un CX ya es venta y llama para adquirir otro servicio, lo trabajará quien tome la llamada.</strong> Si validación dice que es CX de un agente específico, deben pasar esa llamada a ese agente. Si es de inbound, le queda a quien conteste.</li>
+          </ul>
+          <h3 class="rg-sub">Aplica solamente si:</h3>
+          <ul class="rg-lista">
+            <li class="rg-regla">CX quiere adquirir servicio de internet en una nueva dirección <strong>(NO MUDANZA)</strong>.</li>
+            <li class="rg-regla">CX quiere adquirir otro servicio, ya sea servicio de canales o líneas.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- PROTECCIONES -->
+      <section class="pg-card in-glass" id="rg-protecciones" aria-labelledby="rg-protecciones-t">
+        <div class="pg-card-head">
+          <div>
+            <h2 id="rg-protecciones-t"><i class="ph ph-shield-check" aria-hidden="true"></i>Protecciones</h2>
+            <p>Reglas importantes para el manejo de protecciones</p>
+          </div>
+        </div>
+        <div class="pg-card-body">
+          <h3 class="rg-sub rg-sub-ico"><i class="ph ph-note-pencil" aria-hidden="true"></i>Redacción de protecciones</h3>
+          <ul class="rg-lista">
+            <li class="rg-regla rg-importante"><strong>Toda protección debe de ir bien redactada al momento de pasarla a B.O ya que de lo contrario, no se podrá modificar ningún dato de la protección.</strong></li>
+          </ul>
+          <div class="rg-aviso"><i class="ph ph-warning" aria-hidden="true"></i><p><strong>Importante:</strong> Revisa cuidadosamente todos los datos antes de enviar la protección a Back Office. Una vez procesada, los cambios no serán posibles.</p></div>
+        </div>
+      </section>
+
+      <!-- CALLBACK -->
+      <section class="pg-card in-glass" id="rg-callback" aria-labelledby="rg-callback-t">
+        <div class="pg-card-head"><h2 id="rg-callback-t"><i class="ph ph-phone-call" aria-hidden="true"></i>Callback</h2></div>
+        <div class="pg-card-body">
+          <ul class="rg-lista">
+            <li class="rg-regla"><strong>No hay protecciones para callback de ningún tipo.</strong></li>
+            <li class="rg-regla rg-importante"><strong>Callback aplica si se le cortó llamada:</strong> Tienen 3 minutos nada más para contactarlo de nuevo. Luego de eso, lo puede llamar y cerrar quien quiera.</li>
+            <li class="rg-regla"><strong>En caso de bajones de energía:</strong> Si se va del todo y no tipificó, se revisarán los audios y tiempos para saber a quién le queda.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- CALIFICACIONES -->
+      <section class="pg-card in-glass" id="rg-calificaciones" aria-labelledby="rg-calificaciones-t">
+        <div class="pg-card-head"><h2 id="rg-calificaciones-t"><i class="ph ph-list-checks" aria-hidden="true"></i>Calificaciones</h2></div>
+        <div class="pg-card-body">
+          <ul class="rg-lista">
+            <li class="rg-regla rg-importante"><strong>SE RESPETA SIEMPRE LA HORA DE CALI:</strong> Se respetará el tiempo del correo de calificación siempre y cuando tenga tipificación. Caso contrario se pasará gestión. Si el CX no contesta, no aplica enviar o tipificar cali si no hay respaldo.</li>
+            <li class="rg-regla"><strong>BAMO:</strong> Siempre tipificar respuesta de BAMO porque el departamento de procesamiento de ellos no tipifica en XENCALL.</li>
+            <li class="rg-regla">Si no hay tipificación de cali o de callback, si hay gestión se enviará y si no, se indicará que se trabaje con la info de XENCALL.</li>
+            <li class="rg-regla">Si no tipifican que CX ya es venta y ya pasó la hora de cali y soliciten gestión, se brinda y quedará para la persona que lo solicitó.</li>
+          </ul>
+          <h3 class="rg-sub">No se brinda gestión por:</h3>
+          <ul class="rg-lista rg-lista-2">
+            <li class="rg-regla rg-critica">NO HA PASADO TIEMPO DE CALI (1h desde que el depto. de procesamiento ya dio respuesta).</li>
+            <li class="rg-regla rg-critica">NO TIENE RESPUESTA DE CALI (en correo de gestión no aparece respuesta del depto. de procesamiento).</li>
+            <li class="rg-regla rg-critica">SI EL DEPTO DE PROCESAMIENTO (ambos mercados) INDICA QUE HAY PROBLEMAS EN SISTEMA.</li>
+            <li class="rg-regla rg-critica">EN XENCALL YA ESTÁ TIPIFICADA COMO PROTEGIDA (revisen antes de solicitar gestión).</li>
+            <li class="rg-regla rg-critica">SI YA TIENE LOS 3 INTENTOS SOLO CON AUTORIZACIÓN SE BRINDARÁ GESTIÓN.</li>
+            <li class="rg-regla rg-critica">DEALER SUPPORT INDICA QUE HAY CUENTA.</li>
+            <li class="rg-regla rg-critica">YA SOBREPASÓ LÍMITE DE CRÉDITO.</li>
+            <li class="rg-regla rg-critica">ORDER SE CERRÓ CON OTRO DEALER.</li>
+            <li class="rg-regla rg-critica">SI CX YA FUE PROCESADO EN OTRO MERCADO.</li>
+          </ul>
+          <div class="rg-aviso"><i class="ph ph-warning" aria-hidden="true"></i><p><strong>Si después de 5 minutos no recibe gestión, por favor notificar en el grupo de todos.</strong></p></div>
+          <ul class="rg-lista">
+            <li class="rg-regla">Si hay fallas en sistema no se pueden asignar gestiones. Cuando ya se tenga sistema se dará 1H para cerrarlo, después de eso queda libre.</li>
+            <li class="rg-regla"><strong>Las gestiones de LÍNEAS NO SE BRINDAN</strong> (únicamente entre el mismo Team de Líneas).</li>
+            <li class="rg-regla rg-importante"><strong>PUBLICIDAD:</strong> No está autorizado a brindar gestiones del día, y las de 24H debe consultar al área de B.O CONNECTING el porqué no se brindan antes de pasarla.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- VENTAS QUE PASAN A OFICINA -->
+      <section class="pg-card in-glass" id="rg-oficina" aria-labelledby="rg-oficina-t">
+        <div class="pg-card-head"><h2 id="rg-oficina-t"><i class="ph ph-buildings" aria-hidden="true"></i>Ventas que pasan a oficina</h2></div>
+        <div class="pg-card-body">
+          <h3 class="rg-sub">Mudanza:</h3>
+          <ul class="rg-lista">
+            <li class="rg-regla"><strong>AT&amp;T:</strong> Toda cuenta que sea traslado se podrá vender siempre y cuando sea mudanza. OJO: NO ES VENDER CUENTA SOBRE CUENTA Y TENDRÁ UN MENOS PUNTAJE.</li>
+            <li class="rg-regla"><strong>XFINITY:</strong> La dirección debe aparecer libre para mudanza. Si un cliente tiene y lo mudara a una dirección libre sí se podría vender, pero NO se puede si tiene cancelar la orden y hacer una nueva, eso no se activa y es chargeback.</li>
+            <li class="rg-regla rg-critica"><strong>DIRECTV:</strong> NO pueden vender mudanzas, eso no se activa es chargeback.</li>
+            <li class="rg-regla rg-critica"><strong>FRONTIER:</strong> NO pueden vender mudanzas, eso no se activa es chargeback.</li>
+          </ul>
+          <h3 class="rg-sub">Cuenta sobre cuenta:</h3>
+          <ul class="rg-lista rg-lista-2">
+            <li class="rg-regla">Cambio de plan Essential a mayor velocidad.</li>
+            <li class="rg-regla">CX nuevo (misma dirección pero con otro nombre ya sea por fallas en sistema o aumento de bill).</li>
+            <li class="rg-regla">Reactivar cuenta (cuenta suspendida por pago).</li>
+            <li class="rg-regla">Incremento de velocidad.</li>
+            <li class="rg-regla">Si NO hay audio de venta (en XENCALL).</li>
+            <li class="rg-regla rg-importante">Si la venta se completó por OPEN, labor de venta debe realizarse previamente por medio de XENCALL.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- PARÁMETROS PREVIOS -->
+      <section class="pg-card in-glass" id="rg-previos" aria-labelledby="rg-previos-t">
+        <div class="pg-card-head"><h2 id="rg-previos-t"><i class="ph ph-warning" aria-hidden="true"></i>Parámetros previos</h2></div>
+        <div class="pg-card-body">
+          <ul class="rg-lista">
+            <li class="rg-regla rg-critica"><strong>NO COACCIONAR AL CX.</strong></li>
+            <li class="rg-regla">Llamadas de más de 25 minutos (excepciones).</li>
+            <li class="rg-regla rg-critica"><strong>SI OFRECEN ACP:</strong> REPORTARLOS INMEDIATAMENTE porque por regla de la empresa van SUSPENDIDOS 3 DÍAS.</li>
+            <li class="rg-regla rg-importante"><strong>BRINDAR INFORMACIÓN COMPLETA</strong> del servicio ofertado (beneficios, precios, contrato).</li>
+            <li class="rg-regla rg-critica">Mentirle al CX sobre el producto que ofrece y de la compañía por la que llama.</li>
+            <li class="rg-regla rg-critica">Identificarse como "X" compañía.</li>
+            <li class="rg-regla rg-critica">Transferir llamada (a otro compañero o que se la transfieran) - Excepción: Líneas.</li>
+            <li class="rg-regla">Que NO haga la labor de venta y el SUP termine cerrando la venta (con excepción si se identifica que el cliente está renuente de no tomar los servicios).</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- PARÁMETROS DE COMISIÓN -->
+      <section class="pg-card in-glass" id="rg-comision" aria-labelledby="rg-comision-t">
+        <div class="pg-card-head"><h2 id="rg-comision-t"><i class="ph ph-coins" aria-hidden="true"></i>Parámetros de comisión</h2></div>
+        <div class="pg-card-body">
+          <ul class="rg-lista">
+            <li class="rg-regla rg-importante">Para validar <strong>AT&amp;T AIR</strong> el 90% debe ser con audio reciente del cliente (27 o 03 de cada mes).</li>
+            <li class="rg-regla">No se validarán CX's en collection's o en mora, si no está con cuenta al día para el 03 de cada mes.</li>
+            <li class="rg-regla">CX's que estén como alerta de chargeback no se validará si no hay confirmación de audio con el CX y que esté activo con nuestro número de cuenta.</li>
+            <li class="rg-regla">CX's ilocalizables o posible cancelación no se valorarán por sistema si el CX no contesta ningún número o envía a buzón, aunque salga cuenta activa, CX debe confirmar.</li>
+            <li class="rg-regla rg-critica"><strong>NO se validará ningún CX por medio de mensaje de texto,</strong> debe tener audio reciente (27 o 03 de c/mes y siempre se verificará que sea con nuestro número de cuenta). Capturas de pantalla de sistema NO se aceptan como válidas.</li>
+            <li class="rg-regla">Todo <strong>AT&amp;T o DTV</strong> (que no sea AT&amp;T AIR y DTV vía internet) satelital se validará por medio de audio y sistema. Si la dirección aparece libre, esa cuenta ya esté cancel o no es la nuestra, aunque CX valide que es el mismo servicio.</li>
+            <li class="rg-regla">Si el CX se cambia de dirección no se validará servicio como activo, ni cuenta para el mes siguiente porque es mudanza.</li>
+            <li class="rg-regla">Si el CX posee fallas en el servicio de no estar solvente a más tardar el día 03, no se tomará en cuenta para la comisión.</li>
+          </ul>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="/js/layout/topnav.js?v=20261119g" defer></script>
+<script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
+<script src="/js/componentes/llamadas-bloqueo.js" defer></script>
+<script src="/js/inline/residencial-reglas-2.js"></script>
+</body>
+</html>

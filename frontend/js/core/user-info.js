@@ -1,6 +1,6 @@
 /**
  * User Info - Actualiza info del usuario en el sidebar.
- * Ruta rápida: lee window.__homeData (set por residencial/inicio.html).
+ * Ruta rápida: lee window.__homeData (set por ventas/inicio.html).
  * Fallback: verify-server + leads para páginas que no usan dashboard/home.
  */
 

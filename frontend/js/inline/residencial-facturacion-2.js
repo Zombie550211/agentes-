@@ -1,4 +1,4 @@
-// residencial-facturacion-2.js — extraído del <script> en línea de residencial/facturacion.html.
+// residencial-facturacion-2.js — extraído del <script> en línea de facturacion/facturacion.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 // Escapa texto antes de meterlo en innerHTML (nombres de asesores y publicistas).
 function _escHtml(s) {
@@ -22,7 +22,7 @@ function _escHtml(s) {
     const permitido = Array.isArray(acc) ? acc.includes('facturacion.residencial')
       : ['admin','administrador','administrativo','administrador general'].includes(role);
     if (!permitido) {
-      window.location.replace('/residencial/inicio.html');
+      window.location.replace('/ventas/inicio.html');
     }
   } catch (e) {
     window.location.href = '/login.html';

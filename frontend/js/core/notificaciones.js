@@ -3,7 +3,7 @@
  * Todas las páginas reciben sus avisos de aquí, por una sola conexión en vivo por
  * navegador: el SharedWorker js/core/notificaciones.worker.js la mantiene y la reparte a
  * todas las pestañas. El servidor publica en el canal del usuario o en el de su rol
- * (routers/stream.py → /api/stream/notificaciones), así que cada uno recibe lo suyo.
+ * (routers/comun/stream.py → /api/stream/notificaciones), así que cada uno recibe lo suyo.
  *
  * Uso desde un módulo:
  *   CRMNotificaciones.on('faltas', fn)     // fn(evento) cuando llega un evento de ese tipo

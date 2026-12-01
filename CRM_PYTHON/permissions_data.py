@@ -12,7 +12,7 @@ Se siembra con dos grupos de filas:
    no los gestiona.
 2. Permisos nuevos que sí tienen lógica real conectada (enforced=1) — hoy solo
    'market:restrict_view' (ver permissions.py → resolve_market_restriction, usado en
-   routers/leads.py, routers/ranking.py y routers/equipo.py).
+   routers/ventas/leads.py, routers/ranking/ranking.py y routers/estadisticas/equipo.py).
 
 enforced=0 marca permisos que un admin creó desde la UI pero que todavía no tienen
 código que los aplique (el catálogo se lo indica en pantalla).

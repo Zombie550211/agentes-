@@ -58,7 +58,7 @@ def main():
         return
 
     # La BD local sólo trae usuarios de Líneas: se añaden agentes de Residencial para que
-    # el semáforo de teams de residencial/inicio.html tenga datos. Sin acceso al CRM y con
+    # el semáforo de teams de ventas/inicio.html tenga datos. Sin acceso al CRM y con
     # un hash que no corresponde a ninguna contraseña: no se puede entrar con ellos.
     cur.executemany("""
         INSERT INTO users (username, password_hash, name, role, team, active, acceso_crm)

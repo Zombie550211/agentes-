@@ -1,4 +1,4 @@
-// residencial-ranking-2.js — extraído del <script> en línea de residencial/ranking.html.
+// residencial-ranking-2.js — extraído del <script> en línea de ranking/ranking.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 // Copia los nombres y puntos del podio (los scripts rellenan los elementos ocultos).
   document.addEventListener('DOMContentLoaded', function () {

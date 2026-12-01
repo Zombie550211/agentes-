@@ -1,4 +1,4 @@
-// residencial-facturacion-1.js — extraído del <script> en línea de residencial/facturacion.html.
+// residencial-facturacion-1.js — extraído del <script> en línea de facturacion/facturacion.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 if (!window.PORTAL) window.__sesion = fetch('/api/auth/verify-server', { credentials: 'include' })
       .then(function (r) { return r.ok ? r.json() : { authenticated: false }; })

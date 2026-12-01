@@ -619,7 +619,7 @@
     var username    = document.getElementById('username').value.trim();
     var password    = document.getElementById('password').value;
     var remember    = !!(cbRemember && cbRemember.checked);
-    var redirectUrl = getParam('redirect') || '/residencial/inicio.html';
+    var redirectUrl = getParam('redirect') || '/ventas/inicio.html';
 
     if (!username || !password) {
       showAlert('alertLogin', 'alertLoginIcon', 'alertLoginText',
@@ -675,7 +675,7 @@
         var team = String(userInfo.team || '').toLowerCase();
         var isLineas = role.includes('lineas') || team.includes('lineas') ||
                        role === 'supervisor team lineas';
-        redirectUrl = isLineas ? '/lineas/inicio.html' : '/residencial/inicio.html';
+        redirectUrl = isLineas ? '/lineas/inicio.html' : '/ventas/inicio.html';
       }
 
       showAlert('alertLogin', 'alertLoginIcon', 'alertLoginText', '¡Acceso concedido! Redirigiendo…', 'success');

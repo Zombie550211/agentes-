@@ -32,46 +32,58 @@ from deps import decode_token
 from database_mysql import init_mysql, close_mysql, engine
 from sqlalchemy import text as _sa_text
 from estado_comision import SQL_GRUPO as _SQL_GRUPO
-from routers import auth as auth_router
-from routers import dashboard as dashboard_router
-from routers import (
-    teams, premios, facturacion, chat, media, pre_leads, employees_month,
-    facturacion_lineas, facturacion_lineas_pub, facturacion_externa, recibos_google, portal, llamadas_ventas_lineas, bulk_status,
-    users as users_router, lineas as lineas_router,
-    ranking as ranking_router, equipo as equipo_router,
-    leads as leads_router,
-    llamadas_ventas as llamadas_ventas_router,
-    init as init_router,
-    comentarios as comentarios_router,
-    files as files_router,
-    avatars as avatars_router,
-    misc as misc_router,
-    stream as stream_router,
-    productos as productos_router,
-    catalogos as catalogos_router,
-    schedule as schedule_router,
-    ui_config as ui_config_router,
-    productividad_bo as productividad_bo_router,
-    comisiones_stats as comisiones_stats_router,
-    permissions_admin as permissions_admin_router,
-    ai_chat as ai_chat_router,
-    casos as casos_router,
-    horarios as horarios_router,
-    cuadratura_entrada as cuadratura_entrada_router,
-    transferencias as transferencias_router,
-    cxc_xfinity as cxc_xfinity_router,
-    rbac_admin as rbac_admin_router,
-    rendimiento as rendimiento_router,
-    tickets as tickets_router,
-    promociones as promociones_router,
-    promo_video as promo_video_router,
-    monitoreo as monitoreo_router,
-    consolidado as consolidado_router,
-    consolidado_lineas as consolidado_lineas_router,
-    auditoria as auditoria_router,
-    calis as calis_router,
-    estadisticas as estadisticas_router,
-)
+from routers.comun import auth as auth_router
+from routers.ventas import dashboard as dashboard_router
+from routers.admin import teams
+from routers.ranking import premios
+from routers.facturacion import facturacion
+from routers.comun import chat
+from routers.comun import media
+from routers.ventas import pre_leads
+from routers.ranking import employees_month
+from routers.lineas import facturacion_lineas
+from routers.lineas import facturacion_lineas_pub
+from routers.facturacion import facturacion_externa
+from routers.facturacion import recibos_google
+from routers.facturacion import portal
+from routers.lineas import llamadas_ventas_lineas
+from routers.ventas import bulk_status
+from routers.admin import users as users_router
+from routers.lineas import lineas as lineas_router
+from routers.ranking import ranking as ranking_router
+from routers.estadisticas import equipo as equipo_router
+from routers.ventas import leads as leads_router
+from routers.ventas import llamadas_ventas as llamadas_ventas_router
+from routers.comun import init as init_router
+from routers.ventas import comentarios as comentarios_router
+from routers.comun import files as files_router
+from routers.comun import avatars as avatars_router
+from routers.comun import misc as misc_router
+from routers.comun import stream as stream_router
+from routers.ventas import productos as productos_router
+from routers.ventas import catalogos as catalogos_router
+from routers.admin import schedule as schedule_router
+from routers.admin import ui_config as ui_config_router
+from routers.estadisticas import productividad_bo as productividad_bo_router
+from routers.facturacion import comisiones_stats as comisiones_stats_router
+from routers.admin import permissions_admin as permissions_admin_router
+from routers.comun import ai_chat as ai_chat_router
+from routers.estadisticas import casos as casos_router
+from routers.admin import horarios as horarios_router
+from routers.admin import cuadratura_entrada as cuadratura_entrada_router
+from routers.ventas import transferencias as transferencias_router
+from routers.estadisticas import cxc_xfinity as cxc_xfinity_router
+from routers.admin import rbac_admin as rbac_admin_router
+from routers.admin import rendimiento as rendimiento_router
+from routers.admin import tickets as tickets_router
+from routers.ventas import promociones as promociones_router
+from routers.ventas import promo_video as promo_video_router
+from routers.estadisticas import monitoreo as monitoreo_router
+from routers.estadisticas import consolidado as consolidado_router
+from routers.lineas import consolidado_lineas as consolidado_lineas_router
+from routers.estadisticas import auditoria as auditoria_router
+from routers.estadisticas import calis as calis_router
+from routers.estadisticas import estadisticas as estadisticas_router
 
 # ── Rutas base ──────────────────────────────────────────────────
 BASE_DIR     = Path(__file__).parent.parent          # CRM_CONNECTING/
@@ -343,7 +355,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
     # con valor = '1' (ver casos.oficina_activa).
     ("0058_semaforo_oficina_apagado", """INSERT IGNORE INTO app_config (clave, valor)
         VALUES ('semaforo_oficina', '0')"""),
-    # ── Horarios de agentes → Sistema de Cuadratura (ver routers/horarios.py) ──
+    # ── Horarios de agentes → Sistema de Cuadratura (ver routers/admin/horarios.py) ──
     # ID con el que el agente marca en el reloj biométrico (enlaza horario ↔ marcaciones).
     ("0059_users_reloj_id", "ALTER TABLE users ADD COLUMN reloj_id VARCHAR(32) NULL"),
     ("0060_uq_users_reloj_id", "CREATE UNIQUE INDEX uq_users_reloj_id ON users (reloj_id)"),
@@ -385,7 +397,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
     # tipo, sistema y puntaje (1.0) no cambian.
     ("0065_spectrum_business_grupo_spectrum", """UPDATE productos SET categoria = 'SPECTRUM'
         WHERE servicio = 'SPECTRUM BUSINESS' AND categoria = 'LINEA BUSINESS'"""),
-    # Transferencias de llamadas entre secciones (ver routers/transferencias.py):
+    # Transferencias de llamadas entre secciones (ver routers/ventas/transferencias.py):
     # residencial → agente de un team de líneas, y líneas → agente de residencial.
     ("0066_create_transferencias_llamadas", """CREATE TABLE IF NOT EXISTS transferencias_llamadas (
         id                    INT AUTO_INCREMENT PRIMARY KEY,
@@ -407,7 +419,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         INDEX idx_tl_team_dest (team_destino),
         INDEX idx_tl_agente_dest (agente_destino_id)
     ) ENGINE=InnoDB"""),
-    # Promociones activas (ver routers/promociones.py). `items` es la lista de
+    # Promociones activas (ver routers/ventas/promociones.py). `items` es la lista de
     # montos de cada promoción: [{"label": "Por giga", "amount": 3}, ...].
     ("0067_create_promociones", """CREATE TABLE IF NOT EXISTS promociones (
         id             INT AUTO_INCREMENT PRIMARY KEY,
@@ -452,7 +464,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
     ("0073_seed_equivalentes_att_air", """UPDATE productos
         SET equivalentes = JSON_ARRAY('AIR', 'AT&T AIR', 'ATT-AIR')
         WHERE servicio = 'ATT AIR' AND equivalentes IS NULL"""),
-    # Monitoreo (routers/monitoreo.py): cada fila es una «falta en sus llamadas» de un agente en
+    # Monitoreo (routers/estadisticas/monitoreo.py): cada fila es una «falta en sus llamadas» de un agente en
     # un día; un mismo día puede tener varias.
     # nota: el porqué de la falta, lo escribe quien la marca (área de monitoreo / supervisor).
     # aviso_visto: el agente ya cerró el aviso de «Tienes N faltas» que incluía esta marca.
@@ -496,7 +508,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
     # 29-10-2026: CHARGEBACK entra a la lista y cuenta como cancelada (no comisiona).
     ("0080_status_grupo_chargeback", f"ALTER TABLE leads MODIFY COLUMN status_grupo VARCHAR(10) "
         f"GENERATED ALWAYS AS {_SQL_GRUPO} VIRTUAL"),
-    # Protección de 24 h de cada transferencia (routers/transferencias.py): desde cuándo está
+    # Protección de 24 h de cada transferencia (routers/ventas/transferencias.py): desde cuándo está
     # asignada (al tomarla otro agente se reinicia) y cuándo se avisó al departamento que quedó libre.
     ("0082_transferencias_proteccion", """ALTER TABLE transferencias_llamadas
         ADD COLUMN asignada_at DATETIME NULL, ADD COLUMN libre_aviso_at DATETIME NULL"""),
@@ -511,7 +523,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         ADD COLUMN valor_linea DECIMAL(4,2) NULL, ADD COLUMN moneda_vista_at DATETIME NULL"""),
     ("0085_transferencias_monedas_viejas", """UPDATE transferencias_llamadas
         SET moneda_vista_at = UTC_TIMESTAMP() WHERE resultado = 'completada'"""),
-    # Pausa en la cola de transferencias (routers/transferencias.py): el turno que el agente
+    # Pausa en la cola de transferencias (routers/ventas/transferencias.py): el turno que el agente
     # conserva. estado 'pausa' = no recibe; 'fijo' = ya quitó la pausa y mantiene ese turno
     # hasta su próxima transferencia. En BD para que un reinicio/despliegue no las borre.
     ("0086_create_transferencias_cola_pausa", """CREATE TABLE IF NOT EXISTS transferencias_cola_pausa (
@@ -552,7 +564,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (ym, agente_key)
     ) ENGINE=InnoDB"""),
-    # Cantidad de CXC Xfinity (Estadísticas, ver routers/cxc_xfinity.py): por mes, por
+    # Cantidad de CXC Xfinity (Estadísticas, ver routers/estadisticas/cxc_xfinity.py): por mes, por
     # team (clave = team) o por agente (clave = users.id).
     ("0090_create_cxc_xfinity", """CREATE TABLE IF NOT EXISTS cxc_xfinity (
         ym              CHAR(7)      NOT NULL,
@@ -576,7 +588,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         INDEX idx_ur_created (created_at),
         INDEX idx_ur_tipo (tipo)
     ) ENGINE=InnoDB"""),
-    # Seguridad de sesión y login (ver session_guard.py y routers/auth.py):
+    # Seguridad de sesión y login (ver session_guard.py y routers/comun/auth.py):
     # sesion_desde = los tokens emitidos antes de esta hora (UTC) ya no valen (se pone
     # al cambiar la contraseña o el usuario); login_fallos / login_bloqueado_hasta =
     # bloqueo por intentos fallidos por cuenta, guardado para que sobreviva reinicios.
@@ -606,7 +618,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         accion VARCHAR(60) NOT NULL,
         PRIMARY KEY (rol, accion)
     ) ENGINE=InnoDB"""),
-    # Rendimiento de usuarios (routers/rendimiento.py): una fila por carga de pantalla.
+    # Rendimiento de usuarios (routers/admin/rendimiento.py): una fila por carga de pantalla.
     ("0099_create_rendimiento_cargas", """CREATE TABLE IF NOT EXISTS rendimiento_cargas (
         id            BIGINT AUTO_INCREMENT PRIMARY KEY,
         created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -628,7 +640,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         INDEX idx_rc_created (created_at),
         INDEX idx_rc_user (username)
     ) ENGINE=InnoDB"""),
-    # Tickets (routers/tickets.py): pedidos y reportes a administración.
+    # Tickets (routers/admin/tickets.py): pedidos y reportes a administración.
     ("0100_create_tickets", """CREATE TABLE IF NOT EXISTS tickets (
         id            INT AUTO_INCREMENT PRIMARY KEY,
         created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -671,7 +683,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         subido_por VARCHAR(150) NOT NULL,
         INDEX idx_ta_ticket (ticket_id)
     ) ENGINE=InnoDB"""),
-    # CXC Xfinity pasa a ser por día (conserva el historial; ver routers/cxc_xfinity.py).
+    # CXC Xfinity pasa a ser por día (conserva el historial; ver routers/estadisticas/cxc_xfinity.py).
     ("0103_create_cxc_xfinity_dia", """CREATE TABLE IF NOT EXISTS cxc_xfinity_dia (
         fecha           DATE         NOT NULL,
         tipo            VARCHAR(10)  NOT NULL,
@@ -699,7 +711,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         SELECT 'motivo', 'CXC XFINITY', 'CXC Xfinity', COALESCE(MAX(orden), -1) + 1
         FROM catalogos WHERE tipo = 'motivo'"""),
     # Reasignar una transferencia al agente que de verdad cerró la venta
-    # (routers/transferencias.py, POST /{id}/reasignar; solo supervisores y administración).
+    # (routers/ventas/transferencias.py, POST /{id}/reasignar; solo supervisores y administración).
     ("0106_transferencias_reasignada", """ALTER TABLE transferencias_llamadas
         ADD COLUMN reasignada_de VARCHAR(150) NULL, ADD COLUMN reasignada_por VARCHAR(150) NULL,
         ADD COLUMN reasignada_at DATETIME NULL, ADD COLUMN reasignada_motivo VARCHAR(300) NULL"""),
@@ -725,10 +737,10 @@ _MIGRATIONS: list[tuple[str, str]] = [
         WHERE status_comision = 'PENDING'
           AND (UPPER(TRIM(status)) LIKE '%REPRO%' OR UPPER(TRIM(status)) LIKE 'RESCHED%')"""),
     # Cola de transferencias: quien vuelve a DISPO desde LUNCH o NO DISPO pasa al final de la
-    # cola desde ese momento (routers/transferencias.py, _al_final).
+    # cola desde ese momento (routers/ventas/transferencias.py, _al_final).
     ("0109_transferencias_estado_al_final", """ALTER TABLE transferencias_estado_agente
         ADD COLUMN al_final DATETIME NULL"""),
-    # Reporte de status (routers/transferencias.py, GET /reporte): los 3 status DISPO/LUNCH/
+    # Reporte de status (routers/ventas/transferencias.py, GET /reporte): los 3 status DISPO/LUNCH/
     # NO DISPO salen de transferencias_estado_historial (ya existe). Lo que faltaba:
     # — Pausa: intervalos [inicio, fin] que un supervisor abre/cierra (cola_pausa). fin NULL = en
     #   pausa ahora. Da «tiempo en pausa» y «cuántas veces» sin tocar el historial de status.
@@ -751,7 +763,7 @@ _MIGRATIONS: list[tuple[str, str]] = [
         PRIMARY KEY (user_id, dia),
         INDEX idx_tcd_dia (dia)
     ) ENGINE=InnoDB"""),
-    # Calis del día (routers/calis.py): una cifra por team y día, escrita a mano.
+    # Calis del día (routers/estadisticas/calis.py): una cifra por team y día, escrita a mano.
     ("0112_create_calis_dia", """CREATE TABLE IF NOT EXISTS calis_dia (
         team        VARCHAR(150) NOT NULL,
         fecha       DATE         NOT NULL,
@@ -921,7 +933,7 @@ async def _inicializar_esquema_y_datos():
     except Exception as e:
         print(f"[catalogos] ensure: {e}")
     try:
-        from routers.schedule import ensure_schedule
+        from routers.admin.schedule import ensure_schedule
         from database_mysql import AsyncSessionLocal
         async with AsyncSessionLocal() as s:
             await ensure_schedule(s)
@@ -971,7 +983,7 @@ async def lifespan(app: FastAPI):
         from recibos_cuadratura import bucle_envio_recibos
         tarea_recibos = asyncio.create_task(bucle_envio_recibos())
         # Transferencias que cumplen 24 h sin gestionar: aviso a todo su departamento.
-        from routers.transferencias import bucle_liberadas
+        from routers.ventas.transferencias import bucle_liberadas
         tarea_liberadas = asyncio.create_task(bucle_liberadas())
     else:
         print("[init] Migraciones y seeds OMITIDOS: esta instancia no es dueña del "
@@ -1180,7 +1192,7 @@ async def _security_headers(request: Request, call_next):
     # (localhost:8777, que necesita el micrófono para «En vivo») y el panel /auditor/
     # (en el CRM local, el panel de prueba de localhost:8010).
     # Solo esta página abre esas puertas; el resto del CRM sigue sin marcos ni micrófono.
-    if request.url.path == "/residencial/auditoria.html":
+    if request.url.path == "/estadisticas/auditoria.html":
         resp.headers["Content-Security-Policy"] = _CSP + (
             "; frame-src 'self' http://localhost:8777 http://127.0.0.1:8777 http://localhost:8010")
         resp.headers["Permissions-Policy"] = (
@@ -1386,7 +1398,13 @@ if public_dir.exists():
 HTML_DIRS = [
     FRONTEND_DIR,
     FRONTEND_DIR / "public",
-    FRONTEND_DIR / "residencial",
+    # Bloques (mismo orden que el menú). Van antes de lineas/ porque inicio.html y
+    # consolidado.html existen en los dos: /inicio.html sin carpeta es el de residencial.
+    FRONTEND_DIR / "ventas",
+    FRONTEND_DIR / "estadisticas",
+    FRONTEND_DIR / "ranking",
+    FRONTEND_DIR / "facturacion",
+    FRONTEND_DIR / "admin",
     FRONTEND_DIR / "lineas",
 ]
 
@@ -1431,12 +1449,12 @@ def _pagina(request: Request, f: Path, **kw) -> FileResponse:
         return alt
     return FileResponse(str(f), headers=dict(_NO_CACHE, Vary="Cookie"), **kw)
 
-# Portal de facturación (routers/portal.py): /portal y /portal/ abren su login; inicio.html
+# Portal de facturación (routers/facturacion/portal.py): /portal y /portal/ abren su login; inicio.html
 # está en frontend/portal/. Facturación y Recibos de Google Ads son las MISMAS páginas que en
 # el CRM: dentro de /portal/ funcionan con la sesión del portal (js/portal/portal.js).
 _PORTAL_PAGINAS = {
-    "facturacion.html": FRONTEND_DIR / "residencial" / "facturacion.html",
-    "recibos-google.html": FRONTEND_DIR / "residencial" / "recibos-google.html",
+    "facturacion.html": FRONTEND_DIR / "facturacion" / "facturacion.html",
+    "recibos-google.html": FRONTEND_DIR / "facturacion" / "recibos-google.html",
 }
 
 @app.get("/portal")
@@ -1454,7 +1472,7 @@ async def portal_pagina(pagina: str):
 
 @app.get("/inicio")
 async def inicio(request: Request):
-    f = find_html("residencial/inicio")
+    f = find_html("ventas/inicio")
     if f:
         return _pagina(request, f)
     return RedirectResponse(url="/login.html")
@@ -1472,32 +1490,66 @@ _LEGACY_REDIRECTS: dict[str, str] = {
     "TEAM LINEAS/RANKING-LINEAS.html":         "/lineas/ranking.html",
     "TEAM LINEAS/LLAMADAS-VENTAS-LINEAS.html": "/lineas/llamadas-ventas.html",
     "TEAM LINEAS/REGLAS-LINEAS.html":          "/lineas/reglas.html",
-    # Rutas raíz antiguas → /residencial/
-    "Costumer.html":               "/residencial/costumer.html",
-    "formulario-registro.html":    "/residencial/formulario-registro.html",
-    "Estadisticas.html":           "/residencial/estadisticas.html",
-    "facturacion.html":            "/residencial/facturacion.html",
-    "inicio.html":                 "/residencial/inicio.html",
-    "Premios.html":                "/residencial/premios.html",
-    "Comisiones.html":             "/residencial/comisiones.html",
-    "Reglas.html":                 "/residencial/reglas.html",
-    "El semaforo.html":            "/residencial/semaforo.html",
-    "empleado-del-mes.html":       "/residencial/empleado-mes.html",
+    # Rutas raíz antiguas (ver también _MOVIDAS)
+    "Costumer.html":               "/ventas/costumer.html",
+    "formulario-registro.html":    "/ventas/formulario-registro.html",
+    "Estadisticas.html":           "/estadisticas/estadisticas.html",
+    "facturacion.html":            "/facturacion/facturacion.html",
+    "inicio.html":                 "/ventas/inicio.html",
+    "Premios.html":                "/ranking/premios.html",
+    "Comisiones.html":             "/facturacion/comisiones.html",
+    "Reglas.html":                 "/ranking/reglas.html",
+    "El semaforo.html":            "/estadisticas/semaforo.html",
+    "empleado-del-mes.html":       "/ranking/empleado-mes.html",
     "historial-agentes.html":      "/residencial/historial-agentes.html",
     "multimedia.html":             "/residencial/multimedia.html",
-    "Ranking y Promociones.html":  "/residencial/ranking.html",
-    "rankingAgente.html":          "/residencial/ranking-agente.html",
-    "Tabla de puntaje.html":       "/residencial/tabla-puntaje.html",
-    "llamadas y ventas por team.html": "/residencial/llamadas-ventas.html",
+    "Ranking y Promociones.html":  "/ranking/ranking.html",
+    "rankingAgente.html":          "/ranking/ranking-agente.html",
+    "Tabla de puntaje.html":       "/ranking/tabla-puntaje.html",
+    "llamadas y ventas por team.html": "/ventas/llamadas-ventas.html",
     "lead-lineas.html":            "/lineas/lead.html",
     "costumer-lineas.html":        "/lineas/costumer.html",
-    "permisos.html":               "/crear-cuenta.html",
+    "permisos.html":               "/admin/crear-cuenta.html",
+}
+
+# Reorden por bloques (01-12-2026): las páginas de /residencial/ (y Permisos y Horarios, que
+# estaban en la raíz) pasaron a una carpeta por bloque del menú. Las direcciones viejas llevan
+# a la nueva conservando la consulta (?casos=1…). 302 y no 301: el navegador no lo guarda
+# para siempre, así se puede volver atrás sin dejar enlaces rotos.
+_MOVIDAS: dict[str, str] = {
+    "residencial/costumer.html": "/ventas/costumer.html",
+    "residencial/formulario-registro.html": "/ventas/formulario-registro.html",
+    "residencial/inicio.html": "/ventas/inicio.html",
+    "residencial/llamadas-ventas.html": "/ventas/llamadas-ventas.html",
+    "residencial/normativas-tipificacion.html": "/ventas/normativas-tipificacion.html",
+    "residencial/promociones-validas.html": "/ventas/promociones-validas.html",
+    "residencial/transferencia.html": "/ventas/transferencia.html",
+    "residencial/auditoria.html": "/estadisticas/auditoria.html",
+    "residencial/consolidado.html": "/estadisticas/consolidado.html",
+    "residencial/estadisticas.html": "/estadisticas/estadisticas.html",
+    "residencial/monitoreo.html": "/estadisticas/monitoreo.html",
+    "residencial/productividad-bo.html": "/estadisticas/productividad-bo.html",
+    "residencial/productividad.html": "/estadisticas/productividad.html",
+    "residencial/semaforo.html": "/estadisticas/semaforo.html",
+    "residencial/empleado-mes.html": "/ranking/empleado-mes.html",
+    "residencial/premios.html": "/ranking/premios.html",
+    "residencial/ranking-agente.html": "/ranking/ranking-agente.html",
+    "residencial/ranking.html": "/ranking/ranking.html",
+    "residencial/reglas.html": "/ranking/reglas.html",
+    "residencial/tabla-puntaje.html": "/ranking/tabla-puntaje.html",
+    "residencial/comisiones.html": "/facturacion/comisiones.html",
+    "residencial/facturacion.html": "/facturacion/facturacion.html",
+    "residencial/portal-usuarios.html": "/facturacion/portal-usuarios.html",
+    "residencial/recibos-google.html": "/facturacion/recibos-google.html",
+    "crear-cuenta.html": "/admin/crear-cuenta.html",
+    "horarios.html": "/admin/horarios.html",
+    "residencial/tiempo-laboral.html": "/admin/tiempo-laboral.html",
 }
 
 # Páginas apagadas por ahora: redirigen a inicio con 302 (no 301, que el navegador guarda
 # para siempre y estorbaría al volver a activarlas). Los archivos siguen en frontend/.
 _PAGINAS_DESACTIVADAS: dict[str, str] = {
-    "chat.html": "/residencial/inicio.html",   # 26-10-2026, ver js/layout/sidebar.js
+    "chat.html": "/ventas/inicio.html",   # 26-10-2026, ver js/layout/sidebar.js
 }
 
 @app.get("/{page:path}")
@@ -1511,15 +1563,20 @@ async def serve_page(page: str, request: Request):
         if page_lower == old.lower():
             return RedirectResponse(url=new, status_code=301)
 
+    nueva = _MOVIDAS.get(page_lower.removesuffix(".html") + ".html")
+    if nueva:
+        q = request.url.query
+        return RedirectResponse(url=nueva + (f"?{q}" if q else ""), status_code=302)
+
     # Auditoría de llamadas: solo Monitoreo (auditoria_acceso.py), aunque escriban la dirección.
-    if page_lower.removesuffix(".html") == "residencial/auditoria":
+    if page_lower.removesuffix(".html") == "estadisticas/auditoria":
         try:
             from deps import current_user as _cu
             _u = await _cu(request, Response())
         except Exception:
             return RedirectResponse(url="/login.html")
         if not auditoria_acceso.puede_ver(_u):
-            return RedirectResponse(url="/residencial/inicio.html", status_code=302)
+            return RedirectResponse(url="/ventas/inicio.html", status_code=302)
 
     # 1. Intentar como archivo HTML exacto (con contención anti-traversal)
     for d in HTML_DIRS:

@@ -1,0 +1,105 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Horarios · Sistema de Cuadratura</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
+  <script src="/js/inline/horarios-1.js"></script>
+  <link rel="stylesheet" href="/css/base/scroll.css?v=20261008a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/phosphor/phosphor-inicio.css?v=20261008h">
+  <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
+  <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
+  <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
+  <link rel="stylesheet" href="/css/componentes/pagina.css?v=20261009a">
+  <link rel="stylesheet" href="/css/admin/horarios.css?v=20261120c">
+  <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
+  <script src="/js/layout/transicion.js?v=20261105a"></script>
+  <script src="/js/core/fetch-interceptor.js" defer></script>
+  <script src="/js/core/logout-handler.js" defer></script>
+  <script src="/js/core/user-info.js" defer></script>
+</head>
+<body>
+<div class="in-marco in-marco-amplio">
+<div class="in-hoja">
+
+  <header class="in-head">
+    <nav id="topnav" class="tn" aria-label="Menú principal"></nav>
+    <!-- Ajustes, chat, notificaciones y usuario: js/layout/topbar-acciones.js -->
+    <div id="topbar-acciones" class="in-iconos"></div>
+  </header>
+
+  <section class="pg-barra in-glass" aria-label="Horarios">
+    <div class="pg-titulo">
+      <span class="pg-ico"><i class="ph ph-calendar-check" aria-hidden="true"></i></span>
+      <div>
+        <h1>Horarios</h1>
+        <p id="hr-eyebrow">Sistema de Cuadratura</p>
+      </div>
+    </div>
+    <!-- "Volver a esta semana" vive aquí y no en la barra de días: al aparecer no mueve nada. -->
+    <div class="pg-acciones"><button type="button" class="pg-boton" id="hr-today" hidden>Volver a esta semana</button></div>
+  </section>
+
+  <div class="hr-page">
+
+    <!-- KPIs de la semana; las flechas cambian de semana. -->
+    <div class="hr-days-nav">
+      <button class="hr-icon-btn hr-days-arrow" id="hr-prev" aria-label="Semana anterior" title="Semana anterior">‹</button>
+      <div class="hr-days" id="hr-days" role="tablist" aria-label="Día de la semana"></div>
+      <button class="hr-icon-btn hr-days-arrow" id="hr-next" aria-label="Semana siguiente" title="Semana siguiente">›</button>
+    </div>
+
+    <!-- Búsqueda y filtro de team (este, solo administración). Sin acciones: los
+         horarios se editan en el Sistema de Cuadratura. -->
+    <div class="hr-toolbar" id="hr-toolbar" hidden>
+      <input class="hr-input" id="hr-search" type="search" placeholder="Buscar persona o team" aria-label="Buscar persona">
+      <select class="hr-input" id="hr-team" hidden aria-label="Filtrar por team"></select>
+      <div class="hr-spacer"></div>
+      <span class="hr-solo-lectura" title="Lo que se asigna aquí se guarda al momento en el Sistema de Cuadratura">Sistema de Cuadratura · envío automático</span>
+    </div>
+
+    <div class="hr-legend" id="hr-legend" hidden>
+      <span><i style="background:var(--hr-a)"></i>8–5</span>
+      <span><i style="background:var(--hr-b)"></i>10–7</span>
+      <span><i style="background:var(--hr-c)"></i>1–9</span>
+      <span><i style="background:var(--hr-d)"></i>9–6</span>
+      <span><i style="background:var(--hr-e)"></i>7:15–4:15</span>
+      <span><i style="background:var(--hr-f)"></i>7:30–4:30</span>
+      <span><i style="background:var(--hr-x)"></i>Otro horario</span>
+      <span><i style="background:var(--hr-libre)"></i>Libre</span>
+      <span><i style="background:var(--hr-vac)"></i>Vacaciones</span>
+      <span><i style="background:var(--hr-inc)"></i>Incapacidad</span>
+      <span><i style="background:var(--hr-susp)"></i>Suspendido</span>
+      <span><i style="background:var(--hr-baja)"></i>De baja</span>
+      <span><i style="background:var(--hr-nop)"></i>No se presentó</span>
+      <span><i style="background:var(--hr-rep)"></i>Repondrá horario</span>
+      <span><i class="lunch"></i>Descanso</span>
+    </div>
+
+    <div class="hr-scroll">
+      <div class="hr-board" id="hr-board">
+        <div class="hr-loading">Cargando…</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</div>
+
+
+<!-- Selector de turno de un día (lo arma js/admin/horarios.js) y avisos -->
+<div class="hr-pop-bg" id="hr-pop-bg" hidden></div>
+<div class="hr-pop" id="hr-pop" role="dialog" aria-label="Asignar horario" hidden></div>
+<div class="hr-toast" id="hr-toast" role="status" aria-live="polite"></div>
+
+<script src="/js/layout/topnav.js?v=20261119g" defer></script>
+<script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
+<script src="/js/admin/horarios.js?v=20261120a" defer></script>
+</body>
+</html>

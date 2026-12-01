@@ -1,7 +1,7 @@
 /* Sistema de diseño del CRM rediseñado — lo común a todas las páginas nuevas
    (inicio, formulario de registro, lista de clientes…): tokens, base, vidrio, cabecera
    con menú e iconos, tarjeta de indicador y listas con scroll interno.
-   Cada página añade su propia hoja (css/paginas/inicio.css, css/residencial/…).
+   Cada página añade su propia hoja (css/comun/inicio.css, css/residencial/…).
    Paleta del logo: #30a0c8 (C exterior) y #007098 (C interior). Esquinas rectas. */
 
 :root {
@@ -105,7 +105,7 @@ img { max-width: 100%; }
 .in-marco{padding:var(--space-6) clamp(12px,2vw,var(--space-6))}
 .in-hoja{--hoja-pad:var(--space-4);position:relative;border-radius:var(--radius-glass);padding:0 var(--hoja-pad) var(--hoja-pad);font-size:13px;
   background:var(--glass-hoja);border:1px solid var(--glass-borde);box-shadow:var(--glass-sombra)}
-/* Margen amplio (de momento solo residencial/inicio.html): más aire arriba, abajo y a los lados. */
+/* Margen amplio (de momento solo ventas/inicio.html): más aire arriba, abajo y a los lados. */
 .in-marco-amplio{padding:clamp(24px,3.5vw,56px) clamp(16px,4.5vw,88px)}
 /* Cabecera separada del panel: barra propia de vidrio (menú + ajustes, avisos, usuario),
    con aire debajo. Sigue fija arriba al hacer scroll. */

@@ -55,7 +55,7 @@
         
         if (!hasAdminAccess) {
           alert(`Acceso denegado. Tu rol "${role}" no tiene permisos para crear cuentas.\n\nSolo los administradores pueden acceder a esta página.`);
-          window.location.href = '/residencial/inicio.html';
+          window.location.href = '/ventas/inicio.html';
           return;
         }
         

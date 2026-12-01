@@ -1,5 +1,5 @@
 /**
- * Transferencia de llamada — página propia (residencial/transferencia.html y
+ * Transferencia de llamada — página propia (ventas/transferencia.html y
  * lineas/transferencia.html, en el menú «Clientes y ventas» / «Servicios móviles»).
  *
  * La página aporta el hueco del formulario:  <main id="trf-panel">

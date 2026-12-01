@@ -1,0 +1,9 @@
+/* Tiempo laboral (admin/tiempo-laboral.html).
+   Piezas comunes en css/componentes/pagina.css; aquí sólo la rejilla de equipos.
+   La versión anterior sigue en _clasico/. */
+
+.tl-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:var(--space-3);align-items:start}
+@media (max-width:420px){ .tl-teams{grid-template-columns:minmax(0,1fr)} }
+.tl-tbl thead th{position:static}
+.tl-tbl tbody tr:last-child>*{border-bottom:0}
+.tl-nom{font-weight:600;color:var(--color-text)}

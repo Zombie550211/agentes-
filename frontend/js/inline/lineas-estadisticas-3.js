@@ -206,7 +206,7 @@
     }
 
     // "Colchón": ventas de un mes anterior cuya instalación cae dentro del mes
-    // seleccionado (misma lógica que usa residencial/estadisticas.html con
+    // seleccionado (misma lógica que usa estadisticas/estadisticas.html con
     // dia_venta/dia_instalacion, en vez de un campo colchon_* que no existe en BD).
     function getColchonLeads(leads) {
       const hasRange = !!(__rangeFrom && __rangeTo);

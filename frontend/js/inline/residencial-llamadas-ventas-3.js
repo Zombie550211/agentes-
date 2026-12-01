@@ -1,4 +1,4 @@
-// residencial-llamadas-ventas-3.js — extraído del <script> en línea de residencial/llamadas-ventas.html.
+// residencial-llamadas-ventas-3.js — extraído del <script> en línea de ventas/llamadas-ventas.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 (function(){
   'use strict';

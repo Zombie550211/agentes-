@@ -7,6 +7,6 @@
         if (!res.ok) { location.href = 'login.html'; return; }
         const data = await res.json();
         const role = ((data && data.user && data.user.role) || '').toLowerCase();
-        if (role !== 'admin') { location.href = '/residencial/inicio.html'; return; }
+        if (role !== 'admin') { location.href = '/ventas/inicio.html'; return; }
       } catch (e) { location.href = 'login.html'; }
     })();

@@ -1,6 +1,6 @@
 """Envío de los recibos de Google Ads al Sistema de Cuadratura (allí son solo lectura).
 
-Cada recibo (tabla recibos_google, ver routers/recibos_google.py) viaja con su PDF a
+Cada recibo (tabla recibos_google, ver routers/facturacion/recibos_google.py) viaja con su PDF a
 POST {CUADRATURA_URL}/api/integrations/crm/google-ads-receipts con la clave X-API-Key
 (la misma de los horarios, ver cuadratura_sync.py). Cuadratura es idempotente por
 `crm_id`: reenviar un recibo que ya tiene no lo duplica.
@@ -12,7 +12,7 @@ Cuándo se envía:
   integración y los que no pudieron enviarse porque Cuadratura no respondía.
 
 Conciliación (al revés): RRHH la marca en Cuadratura y Cuadratura la avisa al momento
-(routers/recibos_google.py → /conciliacion-desde-cuadratura). Por si un aviso no llegó, en
+(routers/facturacion/recibos_google.py → /conciliacion-desde-cuadratura). Por si un aviso no llegó, en
 cada pasada del bucle se pide el estado de todos (sincronizar_conciliacion).
 
 Variables de entorno: CUADRATURA_URL y CUADRATURA_API_KEY (las de los horarios);
@@ -50,7 +50,7 @@ async def _marcar(rid: int, enviado: bool, error: str | None) -> None:
 
 
 async def _enviar_uno(cli: httpx.AsyncClient, url: str, f: dict) -> tuple[bool, str | None]:
-    from routers.recibos_google import PDF_DIR, _NOMBRE_CUENTA
+    from routers.facturacion.recibos_google import PDF_DIR, _NOMBRE_CUENTA
     try:
         contenido = (PDF_DIR / os.path.basename(f["archivo_ruta"])).read_bytes()
     except OSError:
@@ -122,7 +122,7 @@ async def sincronizar_conciliacion() -> int:
     """Trae de Cuadratura el estado de conciliación de todos los recibos y lo guarda."""
     if not configurado():
         return 0
-    from routers.recibos_google import CambioConciliacion, aplicar_conciliaciones
+    from routers.facturacion.recibos_google import CambioConciliacion, aplicar_conciliaciones
     url = os.getenv("CUADRATURA_URL", "").rstrip("/") + "/api/integrations/crm/google-ads-receipts/reconciliation"
     async with httpx.AsyncClient(timeout=30) as cli:
         r = await cli.get(url, headers={"X-API-Key": os.getenv("CUADRATURA_API_KEY", "")})

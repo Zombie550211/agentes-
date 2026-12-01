@@ -23,16 +23,16 @@
     { id: 'ajustes', icon: 'ph-gear-six', label: 'Ajustes', items: [
       { label: 'Nuevo ticket', icon: 'ph-note-pencil', accion: 'ticket' },
       { label: 'Tickets', icon: 'ph-chat-text', href: '/tickets.html' },
-      { label: 'Promociones activas', icon: 'ph-megaphone-simple', href: '/residencial/promociones-validas.html' },
-      { label: 'Horarios', icon: 'ph-clock', href: '/horarios.html' },
-      { label: 'Permisos y cuentas', icon: 'ph-key', href: '/crear-cuenta.html', roles: 'gestion' },
-      { label: 'Tiempo laboral', icon: 'ph-clock', href: '/residencial/tiempo-laboral.html', roles: 'gestion' },
-      { label: 'Usuarios del portal', icon: 'ph-globe', href: '/residencial/portal-usuarios.html', roles: 'admin' },
+      { label: 'Promociones activas', icon: 'ph-megaphone-simple', href: '/ventas/promociones-validas.html' },
+      { label: 'Horarios', icon: 'ph-clock', href: '/admin/horarios.html' },
+      { label: 'Permisos y cuentas', icon: 'ph-key', href: '/admin/crear-cuenta.html', roles: 'gestion' },
+      { label: 'Tiempo laboral', icon: 'ph-clock', href: '/admin/tiempo-laboral.html', roles: 'gestion' },
+      { label: 'Usuarios del portal', icon: 'ph-globe', href: '/facturacion/portal-usuarios.html', roles: 'admin' },
     ] },
     // Chat desactivado por ahora (ver js/layout/sidebar.js).
     { id: 'avisos', icon: 'ph-bell', label: 'Notificaciones', panel: 'notificaciones' },
     { id: 'usuario', avatar: true, label: 'Mi cuenta', items: [
-      { label: 'Mi horario', icon: 'ph-clock', href: '/horarios.html' },
+      { label: 'Mi horario', icon: 'ph-clock', href: '/admin/horarios.html' },
       { label: 'Cerrar sesión', icon: 'ph-sign-out', accion: 'salir', peligro: true },
     ] },
   ];
@@ -121,7 +121,7 @@
     if (punto) punto.hidden = !avisos.some(function (n) { return String(n.fecha) > visto; });
     if (!lista) return;
     lista.innerHTML = avisos.length ? avisos.map(function (n) {
-      if (n.old_status === 'TRANSFERENCIA') {   // transferencia asignada (routers/transferencias.py)
+      if (n.old_status === 'TRANSFERENCIA') {   // transferencia asignada (routers/ventas/transferencias.py)
         return '<a class="tb-aviso" style="color:inherit;text-decoration:none" href="/' + (n.seccion === 'lineas' ? 'lineas' : 'residencial') + '/transferencia.html#trf-hist-title">' +
           '<i class="ph ph-bell-ringing" aria-hidden="true"></i><div>' +
           (n.agente && String(n.agente).trim().toLowerCase() !== yoUsuario()
@@ -281,7 +281,7 @@
         </div>
         <div class="tour-pie">
           <button type="button" class="tour-ok">Entendido</button>
-          <a class="tour-ir" href="/residencial/transferencia.html">Ir a Transferencias</a>
+          <a class="tour-ir" href="/ventas/transferencia.html">Ir a Transferencias</a>
         </div>
       </div>
     `;

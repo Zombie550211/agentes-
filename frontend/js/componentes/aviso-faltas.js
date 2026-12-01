@@ -1,7 +1,7 @@
 /* aviso-faltas.js — avisos de «faltas en sus llamadas» (Monitoreo) en todas las páginas.
  *
  * Lo cargan js/layout/topbar-acciones.js (páginas con menú superior) y js/layout/sidebar.js
- * (páginas con menú lateral). Datos: routers/monitoreo.py.
+ * (páginas con menú lateral). Datos: routers/estadisticas/monitoreo.py.
  *
  * - Agente: con 3 faltas o más en la semana, ventana «Tienes N Faltas». Al pulsar
  *   «Entendido» queda vista (POST /api/monitoreo/mis-faltas/visto); una falta nueva la
@@ -153,7 +153,7 @@
     var team = el('div', 'af-alerta-team', 'Team ' + String(a.team || '').replace(/^\s*team\s+/i, '')
       .toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }));
     var ver = el('a', 'af-alerta-ver', 'Ver en Monitoreo');
-    ver.href = '/residencial/monitoreo.html';
+    ver.href = '/estadisticas/monitoreo.html';
     var cerrar = el('button', 'af-alerta-x', '×');
     cerrar.type = 'button';
     cerrar.setAttribute('aria-label', 'Cerrar alerta de ' + a.username);

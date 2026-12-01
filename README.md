@@ -18,16 +18,33 @@ transferencias, facturación, chat, tickets y estadísticas, con permisos por ro
 ```
 CRM_PYTHON/
   main.py              app FastAPI: middlewares, cabeceras de seguridad, registro de routers
-  routers/             un archivo por módulo de la API (leads, lineas, auth, horarios…)
+  routers/             módulos de la API, una carpeta por bloque (ver abajo)
   deps.py              sesión (JWT en cookie httponly) — fuente única
   rbac.py              roles y permisos (acciones en código, asignación en la BD)
   scoring.py           puntajes por servicio
   estado_comision.py   status de comisión y sus grupos
   tests/               pruebas automáticas (pytest)
   scripts/             migraciones, respaldos, despliegue (scripts/deploy/)
-frontend/              páginas HTML, js/, css/, imágenes
+frontend/              páginas HTML por bloque, js/, css/, imágenes
 docs/                  notas de mantenimiento
 ```
+
+### Bloques
+
+Las páginas, sus scripts y hojas, y los routers se agrupan por los bloques del menú:
+
+| Bloque | Páginas (`frontend/<bloque>/`) | Routers (`CRM_PYTHON/routers/<bloque>/`) |
+|---|---|---|
+| `ventas` | Inicio, Formulario, Transferir, Lista de clientes, Tipificación, Promociones, Llamadas y ventas | leads, transferencias, productos, promociones, dashboard… |
+| `estadisticas` | Estadísticas, Productividad, Productividad B.O, Semáforo, Monitoreo, Auditoría, Consolidado | estadisticas, monitoreo, auditoria, consolidado, casos… |
+| `ranking` | Rankings, Reglas, Tabla de puntaje, Empleado del mes, Premios | ranking, premios, employees_month |
+| `facturacion` | Facturación, Comisión, Recibos Google Ads, Portal | facturacion, comisiones_stats, recibos_google, portal… |
+| `admin` | Permisos (`crear-cuenta.html`), Tiempo laboral, Horarios | users, rbac_admin, horarios, teams, tickets… |
+| `lineas` | Servicios móviles | lineas, facturacion_lineas… |
+| `comun` | — (js/css compartidos entre bloques) | auth, chat, stream, files, media, misc… |
+
+Login, registro, chat y tickets siguen en la raíz de `frontend/`. Las direcciones viejas
+(`/residencial/…`, `/crear-cuenta.html`, `/horarios.html`) redirigen a la nueva (`_MOVIDAS` en `main.py`).
 
 ## Arrancar en local
 

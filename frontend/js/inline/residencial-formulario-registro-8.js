@@ -1,4 +1,4 @@
-// residencial-formulario-registro-8.js — extraído del <script> en línea de residencial/formulario-registro.html.
+// residencial-formulario-registro-8.js — extraído del <script> en línea de ventas/formulario-registro.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 // Mapeo de Servicios a Tipo y Sistema
 

@@ -49,39 +49,39 @@
   // seccion: 'res' (residencial), 'lin' (líneas) o 'comun' (todos).
   var GRUPOS = [
     { label: 'Clientes y ventas', items: [
-      { label: 'Inicio', href: '/residencial/inicio.html', seccion: 'res' },
-      { label: 'Formulario', href: '/residencial/formulario-registro.html', seccion: 'res' },
-      { label: 'Transferir llamada', href: '/residencial/transferencia.html', seccion: 'res' },
-      { label: 'Lista de Clientes', href: '/residencial/costumer.html', seccion: 'res' },
-      { label: 'Tipificación', href: '/residencial/normativas-tipificacion.html', seccion: 'res' },
-      { label: 'Promociones activas', href: '/residencial/promociones-validas.html', seccion: 'res' },
-      { label: 'Llamadas y Ventas por Team', href: '/residencial/llamadas-ventas.html', seccion: 'res', roles: 'equipo', accion: 'llamadas_ventas.ver' },
+      { label: 'Inicio', href: '/ventas/inicio.html', seccion: 'res' },
+      { label: 'Formulario', href: '/ventas/formulario-registro.html', seccion: 'res' },
+      { label: 'Transferir llamada', href: '/ventas/transferencia.html', seccion: 'res' },
+      { label: 'Lista de Clientes', href: '/ventas/costumer.html', seccion: 'res' },
+      { label: 'Tipificación', href: '/ventas/normativas-tipificacion.html', seccion: 'res' },
+      { label: 'Promociones activas', href: '/ventas/promociones-validas.html', seccion: 'res' },
+      { label: 'Llamadas y Ventas por Team', href: '/ventas/llamadas-ventas.html', seccion: 'res', roles: 'equipo', accion: 'llamadas_ventas.ver' },
     ] },
     { label: 'Estadísticas y productividad', items: [
-      { label: 'Productividad B.O', href: '/residencial/productividad-bo.html', seccion: 'res' },
-      { label: 'Estadísticas', href: '/residencial/estadisticas.html', seccion: 'res' },
-      { label: 'Productividad', href: '/residencial/productividad.html', seccion: 'res' },
-      { label: 'El Semáforo', href: '/residencial/semaforo.html', seccion: 'res' },
-      { label: 'Monitoreo', href: '/residencial/monitoreo.html', seccion: 'res' },
-      { label: 'Auditoría de llamadas', href: '/residencial/auditoria.html', seccion: 'res', roles: 'auditor' },
-      { label: 'Consolidado', href: '/residencial/consolidado.html', seccion: 'res' },
+      { label: 'Productividad B.O', href: '/estadisticas/productividad-bo.html', seccion: 'res' },
+      { label: 'Estadísticas', href: '/estadisticas/estadisticas.html', seccion: 'res' },
+      { label: 'Productividad', href: '/estadisticas/productividad.html', seccion: 'res' },
+      { label: 'El Semáforo', href: '/estadisticas/semaforo.html', seccion: 'res' },
+      { label: 'Monitoreo', href: '/estadisticas/monitoreo.html', seccion: 'res' },
+      { label: 'Auditoría de llamadas', href: '/estadisticas/auditoria.html', seccion: 'res', roles: 'auditor' },
+      { label: 'Consolidado', href: '/estadisticas/consolidado.html', seccion: 'res' },
     ] },
     { label: 'Ranking residencial', items: [
-      { label: 'Ranking de Activaciones', href: '/residencial/ranking-agente.html', seccion: 'res' },
-      { label: 'Ranking de Ventas', href: '/residencial/ranking.html', seccion: 'res' },
-      { label: 'Reglas y Puntajes', href: '/residencial/reglas.html', seccion: 'res' },
-      { label: 'Tabla de Puntaje', href: '/residencial/tabla-puntaje.html', seccion: 'res' },
-      { label: 'Empleado del Mes', href: '/residencial/empleado-mes.html', seccion: 'res' },
+      { label: 'Ranking de Activaciones', href: '/ranking/ranking-agente.html', seccion: 'res' },
+      { label: 'Ranking de Ventas', href: '/ranking/ranking.html', seccion: 'res' },
+      { label: 'Reglas y Puntajes', href: '/ranking/reglas.html', seccion: 'res' },
+      { label: 'Tabla de Puntaje', href: '/ranking/tabla-puntaje.html', seccion: 'res' },
+      { label: 'Empleado del Mes', href: '/ranking/empleado-mes.html', seccion: 'res' },
     ] },
     { label: 'Facturación y comisiones', items: [
-      { label: 'Facturación', href: '/residencial/facturacion.html', seccion: 'res', roles: 'admin', accion: 'facturacion.residencial' },
-      { label: 'Recibos Google Ads', href: '/residencial/recibos-google.html', seccion: 'res', roles: 'admin', accion: 'recibos.google' },
-      { label: 'Comisión', href: '/residencial/comisiones.html', seccion: 'res' },
+      { label: 'Facturación', href: '/facturacion/facturacion.html', seccion: 'res', roles: 'admin', accion: 'facturacion.residencial' },
+      { label: 'Recibos Google Ads', href: '/facturacion/recibos-google.html', seccion: 'res', roles: 'admin', accion: 'recibos.google' },
+      { label: 'Comisión', href: '/facturacion/comisiones.html', seccion: 'res' },
     ] },
     { label: 'Administración y personal', items: [
-      { label: 'Permisos', href: '/crear-cuenta.html', seccion: 'res', roles: 'admin', accion: 'usuarios.gestionar' },
-      { label: 'Tiempo laboral', href: '/residencial/tiempo-laboral.html', seccion: 'res', roles: 'gestion', accion: 'usuarios.ver_lista' },
-      { label: 'Horarios', href: '/horarios.html', seccion: 'comun' },
+      { label: 'Permisos', href: '/admin/crear-cuenta.html', seccion: 'res', roles: 'admin', accion: 'usuarios.gestionar' },
+      { label: 'Tiempo laboral', href: '/admin/tiempo-laboral.html', seccion: 'res', roles: 'gestion', accion: 'usuarios.ver_lista' },
+      { label: 'Horarios', href: '/admin/horarios.html', seccion: 'comun' },
       // Chat desactivado por ahora (ver js/layout/sidebar.js).
     ] },
     { label: 'Servicios móviles', items: [
@@ -107,7 +107,7 @@
   function esSupervisor(role) { return norm(role).indexOf('supervisor') >= 0; }
   function esBackoffice(role) { var r = norm(role); return r.indexOf('backoffice') >= 0 || r.indexOf('back office') >= 0 || r.indexOf('back_office') >= 0 || r === 'bo'; }
   // Roles de mercado (Rol_icon, Rol_bamo): en el backend tienen acceso a Residencial y a
-  // Líneas (routers/lineas.py → _is_admin_bo_lineas), así que ven las dos secciones.
+  // Líneas (routers/lineas/lineas.py → _is_admin_bo_lineas), así que ven las dos secciones.
   function esMercado(role) { var r = norm(role).replace(/[\s-]/g, '_'); return r.indexOf('rol_icon') >= 0 || r.indexOf('rol_bamo') >= 0 || r === 'icon' || r === 'bamo'; }
   function seccionDe(u) { return (norm(u.team).indexOf('linea') >= 0 || norm(u.role).indexOf('linea') >= 0) ? 'lin' : 'res'; }
   function visible(it, u) {

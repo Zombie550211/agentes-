@@ -1,0 +1,251 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tipificación · Residencial</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
+  <script src="/js/inline/residencial-normativas-tipificacion-1.js"></script>
+  <link rel="stylesheet" href="/css/base/scroll.css?v=20261008a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/phosphor/phosphor-inicio.css?v=20261111a">
+  <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
+  <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
+  <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
+  <link rel="stylesheet" href="/css/ventas/normativas-tipificacion.css?v=20261119a">
+  <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
+  <script src="/js/layout/transicion.js?v=20261105a"></script>
+  <script src="/js/core/logout-handler.js"></script>
+  <script src="/js/core/user-info.js"></script>
+</head>
+<body>
+<div class="in-marco in-marco-amplio">
+<div class="in-hoja">
+
+  <header class="in-head">
+    <nav id="topnav" class="tn" aria-label="Menú principal"></nav>
+    <!-- Ajustes, chat, notificaciones y usuario: js/layout/topbar-acciones.js -->
+    <div id="topbar-acciones" class="in-iconos"></div>
+  </header>
+
+  <!-- ══ Sanción general ══ -->
+  <section class="tp-aviso in-glass" role="note">
+    <span class="tp-aviso-ico" aria-hidden="true"><i class="ph ph-warning"></i></span>
+    <p>Si no se cumple cualquiera de estas reglas, el agente quedará <strong>1 día fuera de Inbound</strong>.</p>
+  </section>
+
+  <div class="tp-grid">
+
+    <!-- ══ 1 · Criterios de tipificación y llenado de fichas ══ -->
+    <section class="tp-col in-glass" aria-labelledby="tp-crit-t">
+      <div class="tp-col-head">
+        <span class="tp-num">1</span>
+        <h2 id="tp-crit-t">Criterios de tipificación y llenado de fichas</h2>
+      </div>
+      <ol class="tp-criterios tp-scroll">
+        <li><i class="ph ph-clipboard-text" aria-hidden="true"></i>
+          <p>El agente debe registrar correctamente la información en la ficha sin alterar datos como direcciones, números telefónicos, compañías actuales del cliente o cualquier otro dato importante proporcionado durante la llamada.</p></li>
+        <li><i class="ph ph-check-circle" aria-hidden="true"></i>
+          <p>El agente debe tipificar las llamadas de Inbound. Los casos que se omiten, como clientes que ya son venta, no se deben tipificar.</p></li>
+        <li><i class="ph ph-chart-bar" aria-hidden="true"></i>
+          <p>Si no existe cobertura principal, pero hay cobertura de proveedores misceláneos como Zypli Fiber, AltaFiber, WOW, EarthLink o Consolidated, estos deben colocarse al final de la tipificación en el apartado <strong>«Cobertura disponible»</strong>. Ejemplo: WOW.</p></li>
+        <li class="tp-grave"><i class="ph ph-phone-slash" aria-hidden="true"></i>
+          <p>Si la llamada finaliza normalmente con el cliente y el agente la tipifica como <strong>Call Back</strong>, la llamada será considerada mal tipificada.</p></li>
+        <li class="tp-grave"><i class="ph ph-speaker-slash" aria-hidden="true"></i>
+          <p>Si el agente no realiza una oferta al cliente, debe seleccionar <strong>«No realizó labor de venta»</strong>. Si se registra que se ofreció un servicio cuando no se realizó ninguna oferta, la llamada se considerará mal tipificada.</p></li>
+        <li><i class="ph ph-checks" aria-hidden="true"></i>
+          <p>Cuando exista cobertura disponible de AT&amp;T Fiber, Xfinity, AT&amp;T Air o Frontier, estas deben tipificarse de manera correcta según corresponda.</p></li>
+        <li><i class="ph ph-user-check" aria-hidden="true"></i>
+          <p>Si existe una ficha previa porque el cliente llamó anteriormente, el agente debe confirmar si continúa residiendo en la misma dirección y realizar preguntas de descubrimiento. <strong>Copiar la información de una ficha anterior sin validarla con el cliente será considerado una mala tipificación.</strong></p></li>
+        <li class="tp-grave"><i class="ph ph-warning" aria-hidden="true"></i>
+          <p>Todo agente que acumule tres advertencias por registrar llamadas como <strong>«Cobertura no aceptó»</strong> sin haber realizado una oferta de servicio durante la llamada se dejará fuera de Inbound.</p></li>
+      </ol>
+    </section>
+
+    <!-- ══ 2 · Reglas de Inbound ══ -->
+    <section class="tp-inbound" aria-labelledby="tp-inb-t">
+      <h2 id="tp-inb-t" class="tp-oculto">Reglas de Inbound</h2>
+
+      <article class="tp-regla in-glass">
+        <div class="tp-col-head">
+          <span class="tp-num">2.1</span>
+          <h3><i class="ph ph-phone" aria-hidden="true"></i>Llamadas no logueadas</h3>
+        </div>
+        <ul class="tp-puntos tp-scroll">
+          <li>Toda llamada no logueada será motivo para permanecer 1 día fuera de Inbound.</li>
+          <li>Si el agente permanece más de 10 minutos sin registrar la gestión después de finalizar la llamada, también quedará 1 día fuera de Inbound.</li>
+          <li>Esta regla aplica incluso para llamadas nuevas que hayan sonado únicamente 4 segundos y se registren como llamadas perdidas.</li>
+          <li>Si el cliente llama varias veces el mismo día y otro agente atiende una de las llamadas posteriores, la gestión debe registrarse correctamente, aunque la llamada haya durado solo unos segundos. De lo contrario, aplicará la misma sanción.</li>
+        </ul>
+      </article>
+
+      <article class="tp-regla in-glass">
+        <div class="tp-col-head">
+          <span class="tp-num">2.2</span>
+          <h3><i class="ph ph-clipboard-text" aria-hidden="true"></i>Motivo y dirección del cliente</h3>
+        </div>
+        <ul class="tp-puntos tp-scroll">
+          <li>Si la llamada será transferida a otro agente del mismo equipo, se debe dejar toda la información correspondiente en las notas.</li>
+          <li>Toda llamada debe incluir el motivo de contacto; de lo contrario, se considerará incumplimiento y el agente quedará fuera de Inbound.</li>
+          <li>Esta regla aplica tanto para clientes nuevos como para clientes existentes.</li>
+          <li>En llamadas de seguimiento (callback) es obligatorio registrar el motivo de la llamada y toda la información relevante, incluida la dirección del cliente.</li>
+        </ul>
+      </article>
+
+      <article class="tp-regla in-glass">
+        <div class="tp-col-head">
+          <span class="tp-num">2.3</span>
+          <h3><i class="ph ph-wifi-high" aria-hidden="true"></i>Cliente no aceptó Air o Fibra</h3>
+        </div>
+        <ul class="tp-puntos tp-scroll">
+          <li>Si un cliente tiene disponibilidad de Fibra AT&amp;T y no acepta el servicio, pero la llamada se tipifica como «Cober no aceptó AT&amp;T Air», el agente quedará 1 día fuera de Inbound por falsedad en la tipificación.</li>
+          <li>Toda tipificación incorrecta relacionada con cobertura o aceptación del servicio será motivo de suspensión de 1 día fuera de Inbound.</li>
+          <li>Esta medida se implementa para medir con precisión las llamadas que realmente no cuentan con cobertura de fibra.</li>
+          <li>Si el cliente sí tiene cobertura y la llamada se tipifica como «CX no contesta» o «Ninguna cobertura», el agente quedará 1 día fuera de Inbound.</li>
+        </ul>
+      </article>
+
+      <article class="tp-regla in-glass">
+        <div class="tp-col-head">
+          <span class="tp-num">2.4</span>
+          <h3><i class="ph ph-handshake" aria-hidden="true"></i>Convenios y justificaciones</h3>
+        </div>
+        <ul class="tp-puntos tp-scroll">
+          <li>Que un cliente tenga convenio no exime al agente de registrar y tipificar correctamente la llamada.</li>
+          <li>En estos casos, la llamada debe registrarse como «Cober no aceptó».</li>
+          <li>Problemas como cortes de energía eléctrica o de internet no justifican la falta de registro de llamadas o información incompleta. La única excepción válida es cuando no exista acceso al sistema.</li>
+          <li>Si el cliente llama, proporciona la dirección y luego cuelga, pero cuenta con cobertura, la llamada debe tipificarse como «Cobertura no aceptó [nombre de la compañía]».</li>
+          <li>Tipificar este escenario como «No contesta» será motivo para permanecer 1 día fuera de Inbound.</li>
+          <li>Si el cliente cuelga antes de recibir la respuesta de procesamiento, el agente debe esperar el resultado y tipificar la llamada como «No aceptó», ya que colgar se considera un rechazo del servicio.</li>
+          <li>Únicamente cuando no exista cobertura en ambos mercados se debe tipificar como «Ninguna cobertura».</li>
+        </ul>
+      </article>
+    </section>
+
+  </div>
+
+  <div class="tp-grid tp-grid-2">
+
+    <!-- ══ 3 · Preguntas de descubrimiento (obligatorias, se evalúan en QA) ══ -->
+    <section class="tp-col in-glass" aria-labelledby="tp-desc-t">
+      <div class="tp-col-head">
+        <span class="tp-num">3</span>
+        <h2 id="tp-desc-t">Preguntas de descubrimiento obligatorias</h2>
+      </div>
+      <ol class="tp-criterios tp-scroll">
+        <li class="tp-grave"><i class="ph ph-seal-check" aria-hidden="true"></i>
+          <p>Son <strong>obligatorias en todas las llamadas</strong> y forman parte del proceso de descubrimiento de necesidades del cliente. No son opcionales.</p></li>
+        <li><i class="ph ph-devices" aria-hidden="true"></i>
+          <p><strong>1.</strong> ¿Cuántos dispositivos conecta a la red de internet?</p></li>
+        <li><i class="ph ph-globe" aria-hidden="true"></i>
+          <p><strong>2.</strong> ¿Qué uso le da normalmente al servicio de internet?</p></li>
+        <li><i class="ph ph-map-pin" aria-hidden="true"></i>
+          <p><strong>3.</strong> ¿Cuál es la dirección donde tiene el servicio activo?</p></li>
+        <li><i class="ph ph-clock" aria-hidden="true"></i>
+          <p><strong>4.</strong> ¿Cuánto tiempo tiene con el servicio de internet?</p></li>
+        <li><i class="ph ph-trend-up" aria-hidden="true"></i>
+          <p><strong>5.</strong> ¿Le gustaría mejorar algo de sus servicios residenciales, precio o velocidad?</p></li>
+        <li><i class="ph ph-sparkle" aria-hidden="true"></i>
+          <p><strong>6.</strong> Aclarar en todas las llamadas que el servicio que se le brinda al cliente es <strong>nuevo</strong>.</p></li>
+        <li><i class="ph ph-tag" aria-hidden="true"></i>
+          <p>Se deben ofrecer <strong>precios, planes y promociones de manera correcta</strong>, según lo que la compañía ofrece.</p></li>
+        <li class="tp-grave"><i class="ph ph-headset" aria-hidden="true"></i>
+          <p>Todas estas preguntas se <strong>evalúan en los monitoreos de calidad (QA)</strong>; su cumplimiento se valida en cada evaluación.</p></li>
+      </ol>
+    </section>
+
+    <!-- ══ 4 · Xfinity ══ -->
+    <section class="tp-inbound tp-xfinity" aria-labelledby="tp-xf-t">
+      <h2 id="tp-xf-t" class="tp-oculto">Reglas de Xfinity</h2>
+
+      <article class="tp-regla tp-regla-alta in-glass">
+        <div class="tp-col-head">
+          <span class="tp-num">4.1</span>
+          <h3><i class="ph ph-copy" aria-hidden="true"></i>Xfinity · Cuenta sobre cuenta</h3>
+        </div>
+        <ul class="tp-puntos tp-scroll">
+          <li>Se considera <strong>cuenta sobre cuenta</strong> en los siguientes casos:</li>
+          <li>Cliente de Xfinity que desea abrir otra cuenta de Xfinity.</li>
+          <li>Cliente que se está mudando y ya tiene una orden de traslado creada.</li>
+          <li>Cliente que ya realizó una orden pero aún no ha recibido los equipos.</li>
+          <li>Cliente que llama únicamente para activar equipos de Xfinity (no es una venta nueva).</li>
+          <li>Cliente con Xfinity Essentials que desea contratar un servicio regular.</li>
+          <li>Cambio de titular en la misma dirección.</li>
+        </ul>
+      </article>
+
+      <article class="tp-regla in-glass">
+        <div class="tp-col-head">
+          <span class="tp-num">4.2</span>
+          <h3><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>Xfinity · Reactivación</h3>
+        </div>
+        <ul class="tp-puntos tp-scroll">
+          <li>Si se vende la reactivación de un servicio Xfinity, hacer estas preguntas de descubrimiento:</li>
+          <li>¿Hace cuánto tiempo tuvo el servicio?</li>
+          <li>¿Entregó los equipos?</li>
+          <li>¿Tiene alguna deuda pendiente?</li>
+          <li>¿Bajo el nombre de quién estuvo el servicio?</li>
+        </ul>
+      </article>
+
+      <article class="tp-regla in-glass">
+        <div class="tp-col-head">
+          <span class="tp-num">4.3</span>
+          <h3><i class="ph ph-video-camera" aria-hidden="true"></i>Suspendidos / falta de pago</h3>
+        </div>
+        <ul class="tp-puntos tp-scroll">
+          <li>Siempre se debe <strong>adjuntar un video</strong> donde aparezca que la cuenta está desconectada.</li>
+          <li><strong>Importante:</strong> si no se puede ingresar a la cuenta, no se puede procesar.</li>
+        </ul>
+      </article>
+    </section>
+
+  </div>
+
+  <!-- ══ 5 · Motivos por los cuales una venta pasa a oficina ══ -->
+  <section class="tp-col tp-oficina in-glass" aria-labelledby="tp-ofi-t">
+    <div class="tp-col-head">
+      <span class="tp-num">5</span>
+      <h2 id="tp-ofi-t">Motivos por los cuales una venta pasa a oficina</h2>
+    </div>
+    <ol class="tp-criterios">
+      <li class="tp-grave"><i class="ph ph-key" aria-hidden="true"></i>
+        <p><strong>Venta sin autorización</strong> (XFINITY).</p></li>
+      <li class="tp-grave"><i class="ph ph-device-mobile" aria-hidden="true"></i>
+        <p>Mencionarle al cliente que tendrá <strong>aplicaciones gratis</strong> por el mismo precio o valor.</p></li>
+      <li class="tp-grave"><i class="ph ph-warning-circle" aria-hidden="true"></i>
+        <p><strong>Venta forzada o engañosa (COACCIÓN):</strong> se presiona al cliente para aceptar una oferta, se realizan promesas que no se pueden garantizar o se oculta información para concretar la venta.</p></li>
+      <li class="tp-grave"><i class="ph ph-receipt" aria-hidden="true"></i>
+        <p><strong>No informar los términos y condiciones del contrato:</strong> el agente no explica de manera clara y completa las condiciones antes de finalizar la venta de Internet o Cable (EARTHLINK: 2 años, DIRECTV: 2 años y FRONTIER: 1 año).</p></li>
+      <li class="tp-grave"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>
+        <p><strong>Cruce de mercado</strong> en una venta ya procesada anteriormente. <strong>Ejemplo:</strong> si un cliente es procesado por ICON, cerrarlo por BAMO, o viceversa.</p></li>
+      <li class="tp-grave"><i class="ph ph-handshake" aria-hidden="true"></i>
+        <p>Que el agente mencione que existe <strong>convenio entre servicios</strong>.</p></li>
+      <li class="tp-grave"><i class="ph ph-user-circle-gear" aria-hidden="true"></i>
+        <p>Que el agente se presente como parte de diferentes áreas de la compañía: Servicio de Facturación, Seguimiento, Supervisor, Técnico, entre otros (<strong>INBOUND</strong>).</p></li>
+      <li class="tp-grave"><i class="ph ph-chat-text" aria-hidden="true"></i>
+        <p>Que el agente no mencione la <strong>encuesta</strong> que será enviada por parte de la compañía <strong>AT&amp;T</strong>.</p></li>
+    </ol>
+  </section>
+
+  <!-- ══ Cierre ══ -->
+  <section class="tp-pie in-glass">
+    <p><i class="ph ph-info" aria-hidden="true"></i>Tipificar correctamente no es solo seguir reglas: es brindar información precisa y de calidad para nuestros clientes.</p>
+    <p class="tp-pie-lema"><i class="ph ph-shield-check" aria-hidden="true"></i>La calidad es responsabilidad de todos.</p>
+  </section>
+
+</div>
+</div>
+
+<script src="/js/core/fetch-interceptor.js" defer></script>
+<script src="/js/layout/topnav.js?v=20261119g" defer></script>
+<script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
+<script src="/js/componentes/llamadas-bloqueo.js" defer></script>
+<script src="/js/core/crm-config.js?v=20261106a" defer></script>
+<script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
+<script src="/js/core/crm-init.js" defer></script>
+</body>
+</html>

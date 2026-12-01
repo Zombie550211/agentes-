@@ -1,4 +1,4 @@
-// residencial-comisiones-2.js — extraído del <script> en línea de residencial/comisiones.html.
+// residencial-comisiones-2.js — extraído del <script> en línea de facturacion/comisiones.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 /* ══════════════════════════════════════════════════════
    AUTH helpers

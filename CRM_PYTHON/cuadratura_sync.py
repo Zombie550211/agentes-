@@ -1,6 +1,6 @@
 """Envío de horarios de agentes al Sistema de Cuadratura (marcación / planillas).
 
-Los supervisores cargan los horarios en /horarios.html (tabla agent_schedules). Este
+Los supervisores cargan los horarios en /admin/horarios.html (tabla agent_schedules). Este
 módulo arma el paquete de una semana (lunes–domingo) y lo envía por HTTPS a
 POST {CUADRATURA_URL}/api/integrations/crm/schedules con la clave X-API-Key.
 
@@ -9,7 +9,7 @@ Cuándo se envía:
   el sábado, la siguiente. Solo se envía si el contenido cambió desde el último envío
   exitoso de esa semana (se compara un hash). Así el envío del fin de semana sale solo
   y las correcciones de un supervisor llegan en minutos sin reenviar lo mismo.
-- Manual: botón "Enviar ahora" en /horarios.html (POST /api/horarios/enviar).
+- Manual: botón "Enviar ahora" en /admin/horarios.html (POST /api/horarios/enviar).
 
 Variables de entorno:
   CUADRATURA_URL       p.ej. https://asistencia.connecting.com  (sin / final)
@@ -126,7 +126,7 @@ def _hhmm(v) -> str | None:
 
 
 async def armar_paquete(inicio: date) -> dict:
-    """Paquete de la semana: TODO el personal activo con equipo (como en /horarios.html), cada
+    """Paquete de la semana: TODO el personal activo con equipo (como en /admin/horarios.html), cada
     uno con su equipo exacto de Permisos (campaign), tenga o no horario cargado. Así en Cuadratura cada
     empleado queda en su team aunque esa semana aún no tenga turnos. (Hasta el 07-10-2026
     solo viajaban los teams de venta.)
@@ -145,7 +145,7 @@ async def armar_paquete(inicio: date) -> dict:
             SELECT id, username, name, nombre_completo, fecha_ingreso, role, team, supervisor, reloj_id
             FROM users WHERE COALESCE(active, 1) = 1 AND COALESCE(acceso_crm, 1) = 1
         """))
-        # Todo el personal activo CON equipo y usuario del CRM, igual que /horarios.html (los equipos de
+        # Todo el personal activo CON equipo y usuario del CRM, igual que /admin/horarios.html (los equipos de
         # Permisos): Horarios del CRM y de Cuadratura muestran a las mismas personas. Quien
         # no tiene equipo no viaja.
         usuarios = [dict(u) for u in r.mappings().all() if tiene_equipo(u["team"])]
@@ -168,7 +168,7 @@ async def armar_paquete(inicio: date) -> dict:
             turno["notes"] = f["notes"][:500]
         por_usuario.setdefault(int(f["user_id"]), []).append(turno)
 
-    # Ordenados por team, igual que en /horarios.html: Residencial y luego Líneas; dentro,
+    # Ordenados por team, igual que en /admin/horarios.html: Residencial y luego Líneas; dentro,
     # team por team, con el supervisor primero y sus agentes por nombre.
     from deps import team_seccion
 

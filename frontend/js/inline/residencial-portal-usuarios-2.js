@@ -1,4 +1,4 @@
-// residencial-portal-usuarios-2.js — extraído del <script> en línea de residencial/portal-usuarios.html.
+// residencial-portal-usuarios-2.js — extraído del <script> en línea de facturacion/portal-usuarios.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 /* Usuarios del portal de facturación (API: /api/portal/usuarios, solo administración). */
 (function () {
@@ -89,7 +89,7 @@
 
   window.__sesion.then(function (s) {
     if (!s.authenticated) return;
-    if (!esAdmin(s.user && s.user.role)) { alert('Acceso denegado: solo administradores.'); location.href = '/residencial/inicio.html'; return; }
+    if (!esAdmin(s.user && s.user.role)) { alert('Acceso denegado: solo administradores.'); location.href = '/ventas/inicio.html'; return; }
     cargar().catch(function (e) { $('pu-vacio').hidden = false; $('pu-vacio').textContent = e.message; });
   });
 })();

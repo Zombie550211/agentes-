@@ -18,7 +18,7 @@
  *
  * Uso: <div class="gn" data-guirnalda="izq|der" aria-hidden="true"></div> dentro de una
  * tarjeta con position:relative. «izq» cuelga de la esquina superior izquierda y «der» de
- * la superior derecha. Medidas en css/paginas/inicio.css (.gn).
+ * la superior derecha. Medidas en css/comun/inicio.css (.gn).
  */
 (function () {
   'use strict';

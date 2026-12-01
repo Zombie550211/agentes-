@@ -3,7 +3,7 @@
  * Llegan por el centro de notificaciones (canal personal de cada usuario) y se muestran
  * abajo a la derecha hasta que se cierran:
  *   - «transferencia_asignada»: al agente que le acaban de asignar una transferencia
- *     (routers/transferencias.py → crear). Suena un aviso y, con la pestaña en segundo
+ *     (routers/ventas/transferencias.py → crear). Suena un aviso y, con la pestaña en segundo
  *     plano y permiso del navegador, también sale una notificación del sistema.
  *   - «transferencias_libres»: a todo el departamento destino cuando transferencias suyas
  *     cumplen 24 h sin gestionar (bucle_liberadas) y se pueden tomar.

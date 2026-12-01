@@ -3,7 +3,7 @@
  * Lo carga js/layout/topbar-acciones.js en todas las páginas con menú superior.
  * - CRMTickets.abrir(): ventana para crear un ticket (título, tipo, prioridad,
  *   descripción y capturas: se pueden pegar con Ctrl+V). Guarda sola la pantalla
- *   desde la que se abre. API: routers/tickets.py.
+ *   desde la que se abre. API: routers/admin/tickets.py.
  * - Avisos: administración ve uno al llegar un ticket nuevo o un mensaje del autor;
  *   el autor, cuando le responden o cambia el estado. Llegan por el centro de
  *   notificaciones (evento «ticket»).
@@ -157,7 +157,7 @@
     clearTimeout(tAviso); tAviso = setTimeout(function () { a.remove(); }, 9000);
   }
 
-  // Avisos en vivo (routers/tickets.py publica «ticket»).
+  // Avisos en vivo (routers/admin/tickets.py publica «ticket»).
   function enlazar() {
     if (!window.CRMNotificaciones) return setTimeout(enlazar, 500);
     CRMNotificaciones.on('ticket', function (ev) {

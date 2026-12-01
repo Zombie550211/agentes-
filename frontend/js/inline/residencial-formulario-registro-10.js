@@ -1,4 +1,4 @@
-// residencial-formulario-registro-10.js — extraído del <script> en línea de residencial/formulario-registro.html.
+// residencial-formulario-registro-10.js — extraído del <script> en línea de ventas/formulario-registro.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 (function () {
   var EXPIRY = new Date('2026-04-08T23:59:59');

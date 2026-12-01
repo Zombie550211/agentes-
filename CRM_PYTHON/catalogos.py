@@ -19,7 +19,7 @@ CATALOGOS_SEED = {
         ('CANCELAR SERVICIOS', '❌ Cancelar Serv.'),
         ('PAGAR BILL', '💳 Pagar Bill'),
         ('ATENCION AL CLIENTE', '💬 Atención Cliente'),
-        # Alimenta la tabla CXC Xfinity de Estadísticas (routers/cxc_xfinity.py): no cambiar el valor.
+        # Alimenta la tabla CXC Xfinity de Estadísticas (routers/estadisticas/cxc_xfinity.py): no cambiar el valor.
         ('CXC XFINITY', 'CXC Xfinity'),
     ],
     'riesgo': [('LOW', 'LOW'), ('MEDIUM', 'MEDIUM'), ('HIGH', 'HIGH'), ('N/A', 'N/A')],

@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ranking de activaciones · Residencial</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <!-- Sesión: la cabecera (menú e iconos) la reutiliza; sin sesión, al login. -->
+  <script src="/js/inline/residencial-ranking-agente-1.js"></script>
+  <link rel="stylesheet" href="/css/base/scroll.css?v=20261008a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/phosphor/phosphor-inicio.css?v=20261008h">
+  <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
+  <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
+  <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
+  <link rel="stylesheet" href="/css/componentes/pagina.css?v=20261009a">
+  <link rel="stylesheet" href="/css/ranking/ranking-agente.css?v=20261009a">
+  <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
+  <script src="/js/layout/transicion.js?v=20261105a"></script>
+  <script src="/js/core/fetch-interceptor.js" defer></script>
+  <script src="/js/core/logout-handler.js" defer></script>
+  <script src="/js/core/user-info.js" defer></script>
+</head>
+<body>
+<div class="in-marco in-marco-amplio">
+<div class="in-hoja">
+
+  <header class="in-head">
+    <nav id="topnav" class="tn" aria-label="Menú principal"></nav>
+    <!-- Ajustes, chat, notificaciones y usuario: js/layout/topbar-acciones.js -->
+    <div id="topbar-acciones" class="in-iconos"></div>
+  </header>
+
+  <!-- ══ Título, ranking y mes ══ -->
+  <section class="pg-barra in-glass" aria-label="Ranking y mes">
+    <div class="pg-titulo">
+      <span class="pg-ico"><i class="ph ph-trophy" aria-hidden="true"></i></span>
+      <div>
+        <h1>Ranking de activaciones</h1>
+        <p>Desempeño comercial del mes · ventas completadas</p>
+      </div>
+    </div>
+    <div class="pg-acciones">
+      <div class="pg-tabs" role="group" aria-label="Ranking">
+        <button type="button" class="pg-tab rk-tab" data-mode="puntaje" aria-pressed="true"><i class="ph ph-lightning" aria-hidden="true"></i>Activación</button>
+        <button type="button" class="pg-tab rk-tab" data-mode="att" aria-pressed="false"><i class="ph ph-wifi-high" aria-hidden="true"></i>AT&amp;T / Frontier</button>
+      </div>
+      <div class="pg-periodo">
+        <button type="button" class="pg-paso" id="rank-prev" aria-label="Mes anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+        <span class="pg-periodo-lbl" id="rank-period-label" aria-live="polite">—</span>
+        <button type="button" class="pg-paso" id="rank-next" aria-label="Mes siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Indicadores ══ -->
+  <div class="pg-tiles" style="--pg-cols:6" aria-live="polite">
+    <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-users"></i></span><div class="pg-tile-val" id="kpi-agentes">—</div><div class="pg-tile-lbl">Agentes en el ranking</div></div>
+    <div class="pg-tile pg-tile-dest in-glass"><span class="pg-tico"><i class="ph ph-target"></i></span><div class="pg-tile-val" id="kpi-puntos">—</div><div class="pg-tile-lbl">Puntaje total</div></div>
+    <div class="pg-tile in-glass"><span class="pg-tico pg-tico-verde"><i class="ph ph-trend-up"></i></span><div class="pg-tile-val" id="kpi-ventas">—</div><div class="pg-tile-lbl">Ventas activas del mes</div></div>
+    <div class="pg-tile in-glass"><span class="pg-tico pg-tico-amarillo"><i class="ph ph-bed"></i></span><div class="pg-tile-val" id="kpi-colchon">—</div><div class="pg-tile-lbl">Colchón</div></div>
+    <div class="pg-tile in-glass"><span class="pg-tico"><i class="ph ph-calculator"></i></span><div class="pg-tile-val" id="kpi-total-val">—</div><div class="pg-tile-lbl">Total activas (con colchón)</div></div>
+    <div class="pg-tile in-glass"><span class="pg-tico pg-tico-verde"><i class="ph ph-calendar-check"></i></span><div class="pg-tile-val" id="kpi-activas-dia">—</div><div class="pg-tile-lbl">Instalaciones de hoy</div></div>
+  </div>
+
+  <!-- ══ Tabla de posiciones ══ -->
+  <section class="pg-card in-glass" aria-labelledby="rk-tabla-t">
+    <div class="pg-card-head">
+      <div>
+        <h2 id="rk-tabla-t">Tabla de posiciones</h2>
+        <p>Ordenada por puntaje del mes seleccionado</p>
+      </div>
+      <div class="pg-tabs" role="group" aria-label="Agrupar por">
+        <button type="button" class="pg-tab" id="btn-view-agente" aria-pressed="true"><i class="ph ph-user" aria-hidden="true"></i>Agente</button>
+        <button type="button" class="pg-tab" id="btn-view-team" aria-pressed="false"><i class="ph ph-users-three" aria-hidden="true"></i>Team</button>
+      </div>
+    </div>
+    <div class="pg-scroll rk-scroll" id="rank-list-dynamic"><div class="pg-vacio">Cargando ranking…</div></div>
+  </section>
+
+</div>
+</div>
+
+<!-- Huecos que esperan scripts comunes antiguos (crm-init, user-info). -->
+<div hidden>
+  <div class="first-pos"><div class="astronaut-name"></div><div class="astronaut-score"></div></div>
+  <div class="second-pos"><div class="astronaut-name"></div><div class="astronaut-score"></div></div>
+  <div class="third-pos"><div class="astronaut-name"></div><div class="astronaut-score"></div></div>
+  <div id="fullRankingModal"></div><div id="btn-open-full-ranking"></div><div id="btn-toggle-force-all"></div>
+  <table id="full-rank-table"><tbody></tbody></table>
+  <span id="welcome-message"></span><span id="welcome-user-name"></span><span id="welcome-user-role"></span>
+  <span id="user-name"></span><span id="user-role"></span>
+  <span id="sidebar-user-sales"></span><span id="sidebar-user-points"></span><span id="sidebar-user-team"></span>
+  <div id="roleBar"></div>
+</div>
+
+<script src="/js/layout/topnav.js?v=20261119g" defer></script>
+<script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
+<script src="/js/componentes/llamadas-bloqueo.js" defer></script>
+<script src="/js/inline/residencial-ranking-agente-2.js"></script>
+<script src="/js/core/crm-config.js?v=20261106a" defer></script>
+<script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
+<script src="/js/core/crm-init.js" defer></script>
+</body>
+</html>

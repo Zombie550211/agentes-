@@ -1,12 +1,12 @@
 /**
- * Auditoría de llamadas en la Lista de Clientes (residencial/costumer.html).
+ * Auditoría de llamadas en la Lista de Clientes (ventas/costumer.html).
  *
  * Las llamadas auditadas (panel del auditor) llevan teléfono y/o No. de cuenta. Si coinciden con un
  * cliente, su fila muestra en «Acción» el botón de audífonos, y al pulsarlo se abre esta ventana: la
  * llamada transcrita y las faltas (sin el audio, a pedido de Daniel).
  *
  * La ve todo el que ve la Lista de Clientes, solo en sus clientes: el servidor decide por cliente con
- * la frontera del listado (routers/auditoria.py). La página «Auditoría de llamadas» sigue restringida.
+ * la frontera del listado (routers/estadisticas/auditoria.py). La página «Auditoría de llamadas» sigue restringida.
  *   window.AudCliente.pedir(ids)   pregunta qué clientes de la página tienen llamadas (una vez por id)
  *   window.AudCliente.tiene(id)    → null o { llamadas, faltas }
  *   window.AudCliente.abrir(lead)

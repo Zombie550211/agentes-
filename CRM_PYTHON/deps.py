@@ -1,7 +1,7 @@
 """Dependencias de autenticación — fuente única de verdad.
 
 Aquí viven la configuración de JWT/cookie y los helpers de sesión que usan TODOS
-los routers (incluido routers/auth.py). No dupliques esta lógica en otros módulos:
+los routers (incluido routers/comun/auth.py). No dupliques esta lógica en otros módulos:
 si necesitas crear/decodificar tokens o leer al usuario actual, impórtalo de aquí.
 """
 from fastapi import Request, Response, HTTPException, Depends
@@ -23,7 +23,7 @@ JWT_EXPIRES_REMEMBER = 30 * 24 * 60 * 60  # 30 días — se renueva sola con el 
 # «Recordar sesión»; los tokens cortos que ya existían pasan a 30 días en su próxima renovación.
 JWT_EXPIRES = JWT_EXPIRES_REMEMBER
 IS_PROD     = os.getenv("NODE_ENV") == "production"
-# Debe coincidir con routers/auth.py. Por defecto "lax": el frontend usa URLs
+# Debe coincidir con routers/comun/auth.py. Por defecto "lax": el frontend usa URLs
 # relativas (API_BASE_URL=''), así que todas las peticiones son same-origin
 # (nginx en el EC2 sirve el frontend y la API bajo el mismo dominio). Lax mitiga
 # CSRF. Poner "none" solo si

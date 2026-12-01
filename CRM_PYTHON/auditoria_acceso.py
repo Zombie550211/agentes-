@@ -1,11 +1,11 @@
-"""Quién puede abrir la Auditoría de llamadas (residencial/auditoria.html).
+"""Quién puede abrir la Auditoría de llamadas (estadisticas/auditoria.html).
 
 La sección es de Monitoreo (el team CONTROL DE CALIDAD), administración (los mismos roles que
 ADMIN_ROLES de deps.py) y Back Office. El resto (agentes, supervisores, Líneas, roles de mercado)
 no la ve: para ellos habrá otra interfaz. Además, EXTRA_IDS para quien mantiene el auditor. Se usa en tres sitios:
-  - routers/auth.py (verify-server → user.auditor): el menú muestra o no la opción.
+  - routers/comun/auth.py (verify-server → user.auditor): el menú muestra o no la opción.
   - main.py (serve_page): la página no se sirve a nadie más, aunque escriba la dirección.
-  - routers/auth.py (/api/auth/auditoria): el panel /auditor/ usa la sesión del CRM.
+  - routers/comun/auth.py (/api/auth/auditoria): el panel /auditor/ usa la sesión del CRM.
 El panel del auditor corre aparte (Reintento/auditor/panel), pero sin login propio: usa esta regla.
 """
 import unicodedata

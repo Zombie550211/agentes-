@@ -3,7 +3,7 @@ Asistente de IA del CRM — solo lectura (v1).
 
 Arquitectura clave: las "tools" que puede llamar el modelo NO consultan la base de
 datos directamente — llaman EN PROCESO a la misma lógica que ya usan los endpoints
-existentes (routers/leads.py, routers/ranking.py, routers/equipo.py), pasándoles el
+existentes (routers/ventas/leads.py, routers/ranking/ranking.py, routers/estadisticas/equipo.py), pasándoles el
 `user` real de la sesión. Así heredan automáticamente todos los filtros de permiso ya
 probados (rol, agente propio, resolve_market_restriction) sin reimplementar nada.
 
@@ -175,7 +175,7 @@ async def _market_restriction_note(user: dict) -> str:
 
 
 async def _tool_consultar_leads(args: dict, user: dict) -> dict:
-    from routers.leads import _leads_bootstrap_core
+    from routers.ventas.leads import _leads_bootstrap_core
     # Si no se pide un mes puntual, se resuelve el mes actual acá mismo (no se deja
     # month=None): _leads_bootstrap_core, sin mes explícito, devuelve los ÚLTIMOS 3
     # MESES combinados (pensado para la búsqueda de la Lista de Clientes, no para
@@ -253,7 +253,7 @@ async def _tool_consultar_mis_ventas(args: dict, user: dict) -> dict:
 
 
 async def _tool_consultar_ranking(args: dict, user: dict) -> dict:
-    from routers.ranking import _get_ranking_core
+    from routers.ranking.ranking import _get_ranking_core
     month  = (args or {}).get("month")
     agente = (args or {}).get("agente")
     data = await _get_ranking_core(month=month, agente=agente, limit=15, user=user)
@@ -285,14 +285,14 @@ async def _tool_consultar_ranking(args: dict, user: dict) -> dict:
 
 
 async def _tool_consultar_productividad_equipos(args: dict, user: dict) -> dict:
-    """OJO: NO usa routers/equipo.py (equipo_estadisticas) — ese endpoint aplica reglas
+    """OJO: NO usa routers/estadisticas/equipo.py (equipo_estadisticas) — ese endpoint aplica reglas
     de status distintas (excluye HOLD/reserva/reprogramado además de cancelado) y NO es
     lo que alimenta la tabla "Ventas Mensuales por Equipo" que ve el usuario en
-    residencial/estadisticas.html. Esa tabla se arma en el frontend directo desde
+    estadisticas/estadisticas.html. Esa tabla se arma en el frontend directo desde
     /api/leads/bootstrap con un filtro simple (no cancelado + mes actual) — replicado acá
     para que la IA diga el MISMO número que ve la persona en pantalla, no uno distinto
     calculado con otra regla de negocio."""
-    from routers.leads import _leads_bootstrap_core
+    from routers.ventas.leads import _leads_bootstrap_core
     scope = (args or {}).get("scope") or "month"
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     hoy = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -405,7 +405,7 @@ async def _tool_consultar_facturacion(args: dict, user: dict) -> dict:
     from deps import ADMIN_ROLES
     if user.get("role") not in ADMIN_ROLES:
         return {"error": "sin_permiso", "resumen": "No tenés permiso para ver datos de Facturación (solo administradores)."}
-    from routers.facturacion import _campos_from_row, _to_number
+    from routers.facturacion.facturacion import _campos_from_row, _to_number
     from database_mysql import AsyncSessionLocal
     from sqlalchemy import text
     _sv = ahora_sv()  # «mes en curso» en hora de El Salvador
@@ -424,7 +424,7 @@ async def _tool_consultar_comisiones(args: dict, user: dict) -> dict:
                        or "rol_bamo" in r_role or r_role == "icon" or r_role == "bamo")
     if not is_admin_or_bo:
         return {"error": "sin_permiso", "resumen": "No tenés permiso para ver datos de Comisiones (solo administradores/backoffice)."}
-    from routers.comisiones_stats import _EFECTIVO_YM, _COMPLETED
+    from routers.facturacion.comisiones_stats import _EFECTIVO_YM, _COMPLETED
     from database_mysql import AsyncSessionLocal
     from sqlalchemy import text
     _sv = ahora_sv()  # «mes en curso» en hora de El Salvador

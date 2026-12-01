@@ -1,4 +1,4 @@
-// residencial-empleado-mes-1.js — extraído del <script> en línea de residencial/empleado-mes.html.
+// residencial-empleado-mes-1.js — extraído del <script> en línea de ranking/empleado-mes.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 // Periodo: el mes en curso.
   (function () {

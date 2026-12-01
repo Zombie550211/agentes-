@@ -1,4 +1,4 @@
-// residencial-costumer-4.js — extraído del <script> en línea de residencial/costumer.html.
+// residencial-costumer-4.js — extraído del <script> en línea de ventas/costumer.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 document.addEventListener('DOMContentLoaded',function(){
   if(!window.Productos) return;

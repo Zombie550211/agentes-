@@ -1,4 +1,4 @@
-// residencial-formulario-registro-9.js — extraído del <script> en línea de residencial/formulario-registro.html.
+// residencial-formulario-registro-9.js — extraído del <script> en línea de ventas/formulario-registro.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 // Carga dinámica de agentes y supervisores desde la API
 (function(){
