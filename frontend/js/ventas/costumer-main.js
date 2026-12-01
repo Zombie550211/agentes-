@@ -2954,6 +2954,12 @@ document.addEventListener('change', _cmDelegKey.bind(null, 'change'));
 function _cmDelegKey(_tipo, event) {
   var el = event.target.closest ? event.target.closest('[data-act]') : null;
   if (!el) return;
+  // Un <select> (status, status comisión, riesgo…) y los inputs file/checkbox/radio
+  // actúan en 'change', NO en 'click': el despachador se registra para ambos eventos,
+  // y si el handler corriera al hacer clic para ABRIR el desplegable, lo cerraría antes
+  // de poder elegir (bug del selector de status tras migrar los on*= a delegación, CSP).
+  if (_tipo === 'click' && (el.tagName === 'SELECT' ||
+      (el.tagName === 'INPUT' && /^(file|checkbox|radio)$/i.test(el.type || '')))) return;
   switch (el.getAttribute('data-act')) {
     case 'inline-status': { inlineStatusChange(el); break; }
     case 'inline-stcom': { inlineStatusComisionChange(el); break; }
