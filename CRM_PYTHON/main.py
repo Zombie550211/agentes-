@@ -1097,6 +1097,18 @@ class _GzipSalvoSSE:
 # minimum_size=1000: por debajo de ~1 KB comprimir cuesta más de lo que ahorra.
 app.add_middleware(_GzipSalvoSSE, minimum_size=1000, compresslevel=6)
 
+# ── IP real del cliente detrás de nginx (auditoría E2-8) ─────────
+# En producción solo nginx (en 127.0.0.1) se conecta a uvicorn, que arranca SIN
+# --proxy-headers. Sin esto request.client.host sería SIEMPRE 127.0.0.1: el límite de
+# login (3/min por IP) quedaba global —3 fallos de cualquiera bloqueaban el login de
+# todos— y las IP de logs/audit.log eran inútiles. Este middleware lee la IP real de
+# X-Forwarded-For, PERO solo cuando quien se conecta es 127.0.0.1 (nginx); un cliente
+# externo no puede falsificarla porque no habla directo con uvicorn. Es el más externo
+# (se añade al final), así el resto —rate limiter, cabeceras, auditoría— ya ve la IP real.
+# Requiere que nginx mande la cabecera: proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware  # noqa: E402
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="127.0.0.1")
+
 # ── Cabeceras de seguridad ───────────────────────────────────────
 # Defensa en profundidad para todas las respuestas (incluidas las páginas HTML).
 # CSP ACTIVA (modo bloqueo). Antes era sólo "frame-ancestors/object-src/base-uri"
