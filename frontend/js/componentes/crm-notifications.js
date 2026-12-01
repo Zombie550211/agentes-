@@ -99,10 +99,13 @@
           (detalle ? '<div style="font-size:.76rem;color:#9ca3af;margin-top:2px;">' + escH(detalle) + '</div>' : ''),
           (extra ? '<div style="font-size:.74rem;color:' + cfg.color + ';font-weight:600;margin-top:4px;padding:3px 8px;background:' + cfg.bg + ';border-radius:6px;display:inline-block;">' + escH(extra) + '</div>' : ''),
         '</div>',
-        '<button style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:1rem;padding:0;line-height:1;flex-shrink:0;" onclick="this.closest(\'.crm-notif-card\').remove()">✕</button>',
+        '<button style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:1rem;padding:0;line-height:1;flex-shrink:0;" data-notif-cerrar="1">✕</button>',
       '</div>',
       '<div style="height:3px;background:' + cfg.color + ';transform-origin:left;animation:crm-shrink 6s linear forwards;"></div>'
     ].join('');
+
+    var cerrar = card.querySelector('[data-notif-cerrar]');
+    if (cerrar) cerrar.addEventListener('click', function () { card.remove(); });
 
     getContainer().appendChild(card);
     requestAnimationFrame(function () {

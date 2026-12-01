@@ -1,6 +1,8 @@
 // residencial-formulario-registro-8.js — extraído del <script> en línea de ventas/formulario-registro.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 // Mapeo de Servicios a Tipo y Sistema
+// Eventos de los elementos generados: js/core/acciones.js (sin on*= en el HTML, para la CSP).
+var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK=CRMAcciones.CHECKED;
 
   // Mapeo de Servicios a Sistema Automático
 
@@ -88,7 +90,7 @@
     if (!items.length) return;
     box.innerHTML = items.map(function(it, i) {
       const cls = 'chip' + (i === 0 ? ' active' : '');
-      return '<div class="' + cls + '" data-value="' + it.valor + '" onclick="toggleChip(this)">' + (it.label || it.valor) + '</div>';
+      return '<div class="' + cls + '" data-value="' + it.valor + '" ' + _acc('click','toggleChip',[_accEL]) + '>' + (it.label || it.valor) + '</div>';
     }).join('');
   }
   function _renderStatus() {
@@ -99,7 +101,7 @@
     box.innerHTML = items.map(function(it, i) {
       const v = it.valor, low = v.toLowerCase();
       const cls = 'radio-btn' + (i === 0 ? ' checked' : '');
-      return '<label class="' + cls + '" id="rb-' + low + '" onclick="selectRadio(\'' + low + '\')"><input type="radio" name="status" value="' + v + '"' + (i === 0 ? ' required' : '') + '><span class="radio-dot"></span>' + (it.label || v) + '</label>';
+      return '<label class="' + cls + '" id="rb-' + low + '" ' + _acc('click','selectRadio',[low]) + '><input type="radio" name="status" value="' + v + '"' + (i === 0 ? ' required' : '') + '><span class="radio-dot"></span>' + (it.label || v) + '</label>';
     }).join('');
   }
 
@@ -473,3 +475,5 @@
     }
     setTimeout(cleanup, 300);
   })();
+
+CRMAcciones.registrar(['toggleChip','selectRadio']);

@@ -1,4 +1,6 @@
 // crear-cuenta-2.js — extraído del <script> en línea de crear-cuenta.html.
+// Eventos de los botones generados: js/core/acciones.js (sin on*= en el HTML, para la CSP).
+var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK=CRMAcciones.CHECKED;
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 /* ── AUTH ── */
 const AUTH=(function(){
@@ -192,7 +194,7 @@ function renderTeams(){
     var tCol=teamColor(teamName);
     var agentCount=td.agents.length;
     var isActive=(teamName===_activeTeam);
-    return '<div class="md-nav-item'+(isActive?' active':'')+'" data-team="'+teamName.replace(/"/g,'&quot;')+'" onclick="showTeamDetail(\''+teamName.replace(/\\/g,'\\\\').replace(/'/g,'\\\'')+'\')">'
+    return '<div class="md-nav-item'+(isActive?' active':'')+'" data-team="'+teamName.replace(/"/g,'&quot;')+'" '+_acc('click','showTeamDetail',[teamName])+'>'
       +'<div class="md-nav-icon" style="background:'+tCol+'"><i class="fas fa-users"></i></div>'
       +'<div class="md-nav-info">'
         +'<div class="md-nav-name">'+_escP(teamName)+'</div>'
@@ -262,14 +264,14 @@ function _renderUnassignedItems(list){
     var name=u.username||u.name||'—';
     var uCol=userColor(name);
     return `<div class="up-item" draggable="true"
-      ondragstart="_dragStart(event,'${uid}')"
-      ondragend="_dragEnd(event)">
+      ${_acc('dragstart','_dragStart',[_accEV,String(uid)])}
+      ${_acc('dragend','_dragEnd',[_accEV])}>
       <div class="agent-av" style="background:${uCol};width:28px;height:28px;font-size:.6rem;flex-shrink:0">${initials(name)}</div>
       <div class="up-item-info">
         <div class="up-item-name" title="${_escP(capFirst(name))}">${_escP(capFirst(name))}</div>
         <div class="up-item-role">${getRoleLabel(u.role)}</div>
       </div>
-      <button class="up-item-btn" onclick="openRoleModal('${uid}')"><i class="fas fa-user-tag"></i></button>
+      <button class="up-item-btn" ${_acc('click','openRoleModal',[String(uid)])}><i class="fas fa-user-tag"></i></button>
     </div>`;
   }).join('');
 }
@@ -328,22 +330,22 @@ function buildTeamCard(teamName, supervisor, agents){
   const supHtml=supervisor
     ?`<div class="sup-row">
         <span class="sup-text">Supervisor: <strong>${_escP(capFirst(supName))}</strong></span>
-        <button class="sup-link" onclick="openRoleModal('${supId}')"><i class="fas fa-user-circle"></i> Ver perfil</button>
+        <button class="sup-link" ${_acc('click','openRoleModal',[String(supId)])}><i class="fas fa-user-circle"></i> Ver perfil</button>
       </div>`
     :`<div class="sup-row">
         <span class="sup-text no-sup">Sin supervisor asignado</span>
-        <button class="sup-link" onclick="openAddSupervisorModal('${teamName}')"><i class="fas fa-user-plus"></i> Asignar supervisor</button>
+        <button class="sup-link" ${_acc('click','openAddSupervisorModal',[teamName])}><i class="fas fa-user-plus"></i> Asignar supervisor</button>
       </div>`;
 
-  const agentsJson=JSON.stringify(agents.map(function(a){ return {name:a.username||a.name||''}; })).replace(/'/g,"\\'");
+  const agentsLista=agents.map(function(a){ return {name:a.username||a.name||''}; });
   const backupHtml=backupName
     ?`<div class="backup-row">
         <span class="sup-text">🔁 Backup: <strong>${_escP(capFirst(backupName))}</strong></span>
-        <button class="sup-link" style="color:#b45309" onclick='openBackupModal("${teamName.replace(/"/g,'&quot;')}",${agentsJson})'><i class="fas fa-exchange-alt"></i> Cambiar</button>
+        <button class="sup-link" style="color:#b45309" ${_acc('click','openBackupModal',[teamName,agentsLista])}><i class="fas fa-exchange-alt"></i> Cambiar</button>
       </div>`
     :`<div class="backup-row">
         <span class="sup-text" style="color:#b45309;opacity:.75">Sin backup asignado</span>
-        <button class="sup-link" style="color:#b45309" onclick='openBackupModal("${teamName.replace(/"/g,'&quot;')}",${agentsJson})'><i class="fas fa-user-plus"></i> Asignar backup</button>
+        <button class="sup-link" style="color:#b45309" ${_acc('click','openBackupModal',[teamName,agentsLista])}><i class="fas fa-user-plus"></i> Asignar backup</button>
       </div>`;
 
   function agentRow(a){
@@ -351,13 +353,13 @@ function buildTeamCard(teamName, supervisor, agents){
     const aName=a.username||a.name||'—';
     const aCol=userColor(aName);
     return `<div class="agent-row" draggable="true"
-      ondragstart="_dragStart(event,'${aId}')"
-      ondragend="_dragEnd(event)">
+      ${_acc('dragstart','_dragStart',[_accEV,String(aId)])}
+      ${_acc('dragend','_dragEnd',[_accEV])}>
       <div class="agent-av" style="background:${aCol}">${initials(aName)}</div>
       <span class="agent-name-lbl" title="${_escP(capFirst(aName))}">${_escP(capFirst(aName))}</span>
       <div class="agent-acts">
-        <button class="mbtn mbtn-reset" onclick="openPwdModal('${aId}')"><i class="fas fa-redo-alt"></i> Reset</button>
-        <button class="mbtn mbtn-quit" onclick="removeFromTeam('${aId}')"><i class="fas fa-times"></i> Quitar</button>
+        <button class="mbtn mbtn-reset" ${_acc('click','openPwdModal',[String(aId)])}><i class="fas fa-redo-alt"></i> Reset</button>
+        <button class="mbtn mbtn-quit" ${_acc('click','removeFromTeam',[String(aId)])}><i class="fas fa-times"></i> Quitar</button>
       </div>
     </div>`;
   }
@@ -373,9 +375,9 @@ function buildTeamCard(teamName, supervisor, agents){
   const searchStr=(teamName+' '+(supervisor?supName:'')+' '+agents.map(a=>a.username||a.name||'').join(' ')).toLowerCase();
 
   return `<div class="tcard" data-team-search="${searchStr}"
-    ondragover="_dragOver(event,this)"
-    ondragleave="_dragLeave(event,this)"
-    ondrop="_dragDrop(event,this,'${teamName.replace(/'/g,"\\'")}')">
+    ${_acc('dragover','_dragOver',[_accEV,_accEL])}
+    ${_acc('dragleave','_dragLeave',[_accEV,_accEL])}
+    ${_acc('drop','_dragDrop',[_accEV,_accEL,teamName])}>
     <div class="tcard-head">
       <div class="tcard-icon" style="background:${tCol}"><i class="fas fa-users"></i></div>
       <div class="tcard-info">
@@ -383,13 +385,13 @@ function buildTeamCard(teamName, supervisor, agents){
         <div class="tcard-count">${agentCount} agente${agentCount!==1?'s':''}</div>
       </div>
       <div style="position:relative;flex-shrink:0">
-        <button class="tcard-menu-btn" title="Opciones" onclick="_openTeamMenu(event,'${tid}')">
+        <button class="tcard-menu-btn" title="Opciones" ${_acc('click','_openTeamMenu',[_accEV,tid])}>
           <i class="fas fa-ellipsis-v"></i>
         </button>
         <div class="team-dropdown" id="menu_${tid}">
-          <button class="team-dropdown-item" onclick="_closeAllMenus();openRenameTeamModal('${teamName.replace(/'/g,"\\'")}')"><i class="fas fa-pencil-alt" style="width:14px"></i> Renombrar equipo</button>
+          <button class="team-dropdown-item" ${_acc('click','_menuRenombrarTeam',[teamName])}><i class="fas fa-pencil-alt" style="width:14px"></i> Renombrar equipo</button>
           <div class="team-dropdown-sep"></div>
-          <button class="team-dropdown-item danger" onclick="_closeAllMenus();deleteTeam('${teamName.replace(/'/g,"\\'")}')"><i class="fas fa-trash" style="width:14px"></i> Eliminar equipo</button>
+          <button class="team-dropdown-item danger" ${_acc('click','_menuEliminarTeam',[teamName])}><i class="fas fa-trash" style="width:14px"></i> Eliminar equipo</button>
         </div>
       </div>
     </div>
@@ -534,7 +536,7 @@ function _renderTeamsNav(animated){
     var agentCount=td.agents.length;
     var isActive=(teamName===_activeTeam);
     var animStyle=animated?'style="opacity:0;animation:navItemIn 220ms cubic-bezier(.0,0,.2,1) '+(i*30)+'ms forwards"':'';
-    return '<div class="md-nav-item'+(isActive?' active':'')+'" data-team="'+teamName.replace(/"/g,'&quot;')+'" onclick="showTeamDetail(\''+teamName.replace(/\\/g,'\\\\').replace(/'/g,'\\\'')+'\')" '+animStyle+'>'
+    return '<div class="md-nav-item'+(isActive?' active':'')+'" data-team="'+teamName.replace(/"/g,'&quot;')+'" '+_acc('click','showTeamDetail',[teamName])+' '+animStyle+'>'
       +'<div class="md-nav-icon" style="background:'+tCol+'"><i class="fas fa-users"></i></div>'
       +'<div class="md-nav-info"><div class="md-nav-name">'+_escP(teamName)+'</div>'
       +'<div class="md-nav-count">'+agentCount+' agente'+(agentCount!==1?'s':'')+(td.supervisor?' · sup':'')+'</div></div>'
@@ -564,17 +566,17 @@ function _renderDetailRaw(teamName){
       +'<div class="md-detail-head">'
         +'<div><div class="md-detail-title-label">Equipo activo</div><div class="md-detail-team-name">'+_escP(teamName)+'</div></div>'
         +'<div class="md-detail-options">'
-          +'<button class="md-detail-option-btn" onclick="openTeamPermsModal(\''+tnSafe+'\')"><i class="fas fa-shield-alt"></i> Permisos</button>'
-          +'<button class="md-detail-option-btn" onclick="openRenameTeamModal(\''+tnSafe+'\')"><i class="fas fa-pencil-alt"></i> Renombrar</button>'
-          +'<button class="md-detail-option-btn danger" onclick="deleteTeam(\''+tnSafe+'\')"><i class="fas fa-trash"></i> Eliminar</button>'
+          +'<button class="md-detail-option-btn" '+_acc('click','openTeamPermsModal',[teamName])+'><i class="fas fa-shield-alt"></i> Permisos</button>'
+          +'<button class="md-detail-option-btn" '+_acc('click','openRenameTeamModal',[teamName])+'><i class="fas fa-pencil-alt"></i> Renombrar</button>'
+          +'<button class="md-detail-option-btn danger" '+_acc('click','deleteTeam',[teamName])+'><i class="fas fa-trash"></i> Eliminar</button>'
         +'</div>'
       +'</div>'
       +buildHeroSide(td.supervisor, backupName, teamName, agents)
       +'<div class="md-agents-head"><div class="md-agents-title"><i class="fas fa-users"></i> Agentes <span class="md-agents-count">'+agents.length+'</span></div>'
-      +'<button class="md-add-btn" onclick="openAddAgentModal(\''+tnSafe+'\')"><i class="fas fa-plus"></i> Agregar agente</button></div>'
+      +'<button class="md-add-btn" '+_acc('click','openAddAgentModal',[teamName])+'><i class="fas fa-plus"></i> Agregar agente</button></div>'
       +'<div>'+agentsHtml+'</div>'
-      +'<div class="md-add-section"><input type="text" placeholder="Agregar agente rápido..." autocomplete="off" onfocus="openAddAgentModal(\''+tnSafe+'\')" readonly/>'
-      +'<button class="md-add-section-btn" onclick="openAddAgentModal(\''+tnSafe+'\')"><i class="fas fa-plus"></i> Agregar</button></div>'
+      +'<div class="md-add-section"><input type="text" placeholder="Agregar agente rápido..." autocomplete="off" '+_acc('focus','openAddAgentModal',[teamName])+' readonly/>'
+      +'<button class="md-add-section-btn" '+_acc('click','openAddAgentModal',[teamName])+'><i class="fas fa-plus"></i> Agregar</button></div>'
     +'</div>';
 }
 
@@ -598,15 +600,15 @@ function _renderUnassignedInNav(){
     var delay=i*30;
     return ''
       +'<div class="md-nav-item" draggable="true"'
-        +' ondragstart="_dragStart(event,\''+uid+'\')"'
-        +' ondragend="_dragEnd(event)"'
+        +' '+_acc('dragstart','_dragStart',[_accEV,String(uid)])+''
+        +' '+_acc('dragend','_dragEnd',[_accEV])+''
         +' style="opacity:0;cursor:grab;border:1px solid transparent;animation:navItemIn 230ms cubic-bezier(.0,0,.2,1) '+delay+'ms forwards">'
         +'<div class="md-agent-av" style="background:'+uCol+';width:32px;height:32px;font-size:.6rem;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;color:#fff">'+initials(name)+'</div>'
         +'<div class="md-nav-info">'
           +'<div class="md-nav-name">'+_escP(capFirst(name))+'</div>'
           +'<div class="md-nav-count">'+getRoleLabel(u.role)+'</div>'
         +'</div>'
-        +'<button class="md-icon-btn" style="width:24px;height:24px;font-size:.6rem" onclick="event.stopPropagation();openRoleModal(\''+uid+'\')" title="Editar perfil"><i class="fas fa-user-tag"></i></button>'
+        +'<button class="md-icon-btn" style="width:24px;height:24px;font-size:.6rem" '+_acc('click','openRoleModal',[String(uid)],{stop:true})+' title="Editar perfil"><i class="fas fa-user-tag"></i></button>'
       +'</div>';
   }).join('');
 }
@@ -630,7 +632,7 @@ function _showAllTeamsDetail(){
           +'<div style="font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px">Vista de asignación</div>'
           +'<div style="font-size:1.05rem;font-weight:800;color:var(--ink)">Arrastra usuarios del panel izquierdo a un equipo</div>'
         +'</div>'
-        +'<button class="btn btn-ghost btn-sm" onclick="openCreateTeamModal()"><i class="fas fa-plus"></i> Nuevo equipo</button>'
+        +'<button class="btn btn-ghost btn-sm" '+_acc('click','openCreateTeamModal')+'><i class="fas fa-plus"></i> Nuevo equipo</button>'
       +'</div>'
       +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">'
         +cardsHtml
@@ -655,27 +657,27 @@ function buildAssignCard(teamName, supervisor, agents, animIndex){
         var aCol=userColor(aName);
         return ''
           +'<div class="agent-row" draggable="true"'
-            +' ondragstart="_dragStart(event,\''+aId+'\')"'
-            +' ondragend="_dragEnd(event)">'
+            +' '+_acc('dragstart','_dragStart',[_accEV,String(aId)])+''
+            +' '+_acc('dragend','_dragEnd',[_accEV])+'>'
             +'<div class="agent-av" style="background:'+aCol+';width:26px;height:26px;font-size:.55rem">'+initials(aName)+'</div>'
             +'<span class="agent-name-lbl" style="font-size:.74rem" title="'+_escP(capFirst(aName))+'">'+_escP(capFirst(aName))+'</span>'
-            +'<button class="mbtn mbtn-quit" onclick="removeFromTeam(\''+aId+'\')" title="Quitar del equipo"><i class="fas fa-times"></i></button>'
+            +'<button class="mbtn mbtn-quit" '+_acc('click','removeFromTeam',[String(aId)])+' title="Quitar del equipo"><i class="fas fa-times"></i></button>'
           +'</div>';
       }).join('')
     : '<div class="no-agents"><i class="fas fa-user-plus"></i>Suelta aquí</div>';
 
   return ''
     +'<div class="tcard" style="'+cardAnim+'"'
-      +' ondragover="_dragOver(event,this)"'
-      +' ondragleave="_dragLeave(event,this)"'
-      +' ondrop="_dragDrop(event,this,\''+tnSafe+'\')">'
+      +' '+_acc('dragover','_dragOver',[_accEV,_accEL])+''
+      +' '+_acc('dragleave','_dragLeave',[_accEV,_accEL])+''
+      +' '+_acc('drop','_dragDrop',[_accEV,_accEL,teamName])+'>'
       +'<div class="tcard-head">'
         +'<div class="tcard-icon" style="background:'+tCol+'"><i class="fas fa-users"></i></div>'
         +'<div class="tcard-info">'
           +'<div class="tcard-name">'+_escP(teamName)+'</div>'
           +'<div class="tcard-count">'+(supName?'Sup: '+supName+' · ':'')+agents.length+' agente'+(agents.length!==1?'s':'')+'</div>'
         +'</div>'
-        +'<button class="tcard-menu-btn" title="Agregar agente" onclick="openAddAgentModal(\''+tnSafe+'\')" style="color:var(--blue)">'
+        +'<button class="tcard-menu-btn" title="Agregar agente" '+_acc('click','openAddAgentModal',[teamName])+' style="color:var(--blue)">'
           +'<i class="fas fa-user-plus"></i>'
         +'</button>'
       +'</div>'
@@ -721,20 +723,20 @@ function showTeamDetail(teamName){
             +'<div class="md-detail-team-name">'+_escP(teamName)+'</div>'
           +'</div>'
           +'<div class="md-detail-options">'
-            +'<button class="md-detail-option-btn" onclick="openTeamPermsModal(\''+tnSafe+'\')"><i class="fas fa-shield-alt"></i> Permisos</button>'
-            +'<button class="md-detail-option-btn" onclick="openRenameTeamModal(\''+tnSafe+'\')"><i class="fas fa-pencil-alt"></i> Renombrar</button>'
-            +'<button class="md-detail-option-btn danger" onclick="deleteTeam(\''+tnSafe+'\')"><i class="fas fa-trash"></i> Eliminar</button>'
+            +'<button class="md-detail-option-btn" '+_acc('click','openTeamPermsModal',[teamName])+'><i class="fas fa-shield-alt"></i> Permisos</button>'
+            +'<button class="md-detail-option-btn" '+_acc('click','openRenameTeamModal',[teamName])+'><i class="fas fa-pencil-alt"></i> Renombrar</button>'
+            +'<button class="md-detail-option-btn danger" '+_acc('click','deleteTeam',[teamName])+'><i class="fas fa-trash"></i> Eliminar</button>'
           +'</div>'
         +'</div>'
         +buildHeroSide(td.supervisor, backupName, teamName, agents)
         +'<div class="md-agents-head">'
           +'<div class="md-agents-title"><i class="fas fa-users"></i> Agentes <span class="md-agents-count">'+agents.length+'</span></div>'
-          +'<button class="md-add-btn" onclick="openAddAgentModal(\''+tnSafe+'\')"><i class="fas fa-plus"></i> Agregar agente</button>'
+          +'<button class="md-add-btn" '+_acc('click','openAddAgentModal',[teamName])+'><i class="fas fa-plus"></i> Agregar agente</button>'
         +'</div>'
         +'<div>'+agentsHtml+'</div>'
         +'<div class="md-add-section">'
-          +'<input type="text" placeholder="Agregar agente rápido..." autocomplete="off" onfocus="openAddAgentModal(\''+tnSafe+'\')" readonly/>'
-          +'<button class="md-add-section-btn" onclick="openAddAgentModal(\''+tnSafe+'\')"><i class="fas fa-plus"></i> Agregar</button>'
+          +'<input type="text" placeholder="Agregar agente rápido..." autocomplete="off" '+_acc('focus','openAddAgentModal',[teamName])+' readonly/>'
+          +'<button class="md-add-section-btn" '+_acc('click','openAddAgentModal',[teamName])+'><i class="fas fa-plus"></i> Agregar</button>'
         +'</div>'
       +'</div>';
 
@@ -751,7 +753,7 @@ function showTeamDetail(teamName){
 function buildHeroSide(supervisor, backupName, teamName, agents){
   var tnSafe=teamName.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   var tnAttr=teamName.replace(/"/g,'&quot;');
-  var agentsJson=JSON.stringify(agents.map(function(a){ return {name:a.username||a.name||''}; })).replace(/'/g,"\\'");
+  var agentsLista=agents.map(function(a){ return {name:a.username||a.name||''}; });
 
   /* Supervisor */
   var supSide;
@@ -769,7 +771,7 @@ function buildHeroSide(supervisor, backupName, teamName, agents){
           +'<div class="md-hero-name">'+_escP(capFirst(supName))+'</div>'
           +'<div class="md-hero-sub">@'+(supervisor.username||'—')+'</div>'
         +'</div>'
-        +'<button class="md-btn-reset" onclick="openRoleModal(\''+supId+'\')" style="flex-shrink:0"><i class="fas fa-id-badge"></i> Perfil</button>'
+        +'<button class="md-btn-reset" '+_acc('click','openRoleModal',[String(supId)])+' style="flex-shrink:0"><i class="fas fa-id-badge"></i> Perfil</button>'
       +'</div>';
   } else {
     supSide=''
@@ -782,7 +784,7 @@ function buildHeroSide(supervisor, backupName, teamName, agents){
           +'<div class="md-hero-name" style="color:#484f58;font-style:italic">Sin asignar</div>'
           +'<div class="md-hero-sub">—</div>'
         +'</div>'
-        +'<button class="md-btn-reset" onclick="openAddSupervisorModal(\''+tnSafe+'\')" style="flex-shrink:0"><i class="fas fa-user-plus"></i> Asignar</button>'
+        +'<button class="md-btn-reset" '+_acc('click','openAddSupervisorModal',[teamName])+' style="flex-shrink:0"><i class="fas fa-user-plus"></i> Asignar</button>'
       +'</div>';
   }
 
@@ -797,7 +799,7 @@ function buildHeroSide(supervisor, backupName, teamName, agents){
           +'<div class="md-hero-name">'+capFirst(backupName)+'</div>'
           +'<div class="md-hero-sub">Cubre al supervisor</div>'
         +'</div>'
-        +'<button class="md-btn-reset" onclick=\'openBackupModal("'+tnAttr+'",'+agentsJson+')\' style="flex-shrink:0;background:rgba(124,58,237,.1);color:#a78bfa;border-color:rgba(124,58,237,.22)"><i class="fas fa-exchange-alt"></i> Cambiar</button>'
+        +'<button class="md-btn-reset" '+_acc('click','openBackupModal',[teamName,agentsLista])+' style="flex-shrink:0;background:rgba(124,58,237,.1);color:#a78bfa;border-color:rgba(124,58,237,.22)"><i class="fas fa-exchange-alt"></i> Cambiar</button>'
       +'</div>';
   } else {
     backupSide=''
@@ -810,7 +812,7 @@ function buildHeroSide(supervisor, backupName, teamName, agents){
           +'<div class="md-hero-name" style="color:#484f58;font-style:italic">Sin backup</div>'
           +'<div class="md-hero-sub">—</div>'
         +'</div>'
-        +'<button class="md-btn-reset" onclick=\'openBackupModal("'+tnAttr+'",'+agentsJson+')\' style="flex-shrink:0;background:rgba(124,58,237,.1);color:#a78bfa;border-color:rgba(124,58,237,.22)"><i class="fas fa-user-plus"></i> Asignar</button>'
+        +'<button class="md-btn-reset" '+_acc('click','openBackupModal',[teamName,agentsLista])+' style="flex-shrink:0;background:rgba(124,58,237,.1);color:#a78bfa;border-color:rgba(124,58,237,.22)"><i class="fas fa-user-plus"></i> Asignar</button>'
       +'</div>';
   }
 
@@ -841,11 +843,11 @@ function buildMdAgentRow(a, teamName){
         ? '<span class="md-agent-status" style="background:#fef3c7;color:#92400e">Sin usuario</span>'
         : '<span class="md-agent-status activo">Activo</span>')
       +'<div class="md-agent-acts">'
-        +'<button class="md-btn-reset" onclick="openRoleModal(\''+aId+'\')"><i class="fas fa-id-badge"></i> Perfil</button>'
+        +'<button class="md-btn-reset" '+_acc('click','openRoleModal',[String(aId)])+'><i class="fas fa-id-badge"></i> Perfil</button>'
         +(a.sinUsuario
-          ? '<button class="md-btn-reset" style="color:#059669" onclick="openActivarModal(\''+aId+'\')"><i class="fas fa-user-check"></i> Activar acceso</button>'
-          : '<button class="md-btn-reset" onclick="openPwdModal(\''+aId+'\')"><i class="fas fa-redo-alt"></i> Reset</button>')
-        +'<button class="md-btn-quit" onclick="removeFromTeam(\''+aId+'\')"><i class="fas fa-times"></i> Quitar</button>'
+          ? '<button class="md-btn-reset" style="color:#059669" '+_acc('click','openActivarModal',[String(aId)])+'><i class="fas fa-user-check"></i> Activar acceso</button>'
+          : '<button class="md-btn-reset" '+_acc('click','openPwdModal',[String(aId)])+'><i class="fas fa-redo-alt"></i> Reset</button>')
+        +'<button class="md-btn-quit" '+_acc('click','removeFromTeam',[String(aId)])+'><i class="fas fa-times"></i> Quitar</button>'
       +'</div>'
       +'<div class="md-tooltip">'
         +'<div class="md-tooltip-row"><span class="md-tooltip-label">Nombre:</span><span>'+_escP(capFirst(aName))+'</span></div>'
@@ -1133,7 +1135,7 @@ function renderTable(users){
     lista.map(function(u){
       var uid=String(u.id||u._id), nombre=_psNombre(u), sin=_psSin(u), act=_psActivo(u);
       var estado=sin?'<span class="ps-estado sin">Sin acceso</span>':(act?'<span class="ps-estado on">Activo</span>':'<span class="ps-estado off">Suspendido</span>');
-      return '<tr tabindex="0" data-id="'+_escP(uid)+'" aria-selected="'+(uid===_psSel)+'" onclick="psElegir(this.dataset.id)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();psElegir(this.dataset.id)}">'+
+      return '<tr tabindex="0" data-id="'+_escP(uid)+'" aria-selected="'+(uid===_psSel)+'" '+_acc('click','psElegir',[uid],{teclado:true})+'>'+
         '<td><div class="ps-quien"><span class="ps-av" style="background:'+(act?roleAvatarBg(u.role):'var(--bg)')+'" aria-hidden="true">'+_escP(initials(nombre))+'</span><div style="min-width:0"><div class="ps-nombre">'+_escP(capFirst(nombre))+'</div><div class="ps-user">'+(sin?'Sin usuario':'@'+_escP(u.username||'—'))+'</div></div></div></td>'+
         '<td><span class="role-badge '+getRoleClass(u.role)+'">'+_escP(getRoleLabel(u.role))+'</span></td>'+
         '<td class="ps-equipo ps-col-equipo">'+_escP(u.team||'Sin equipo')+'</td>'+
@@ -1159,11 +1161,11 @@ function psPanel(){
   var uid=String(u.id||u._id), nombre=_psNombre(u), sin=_psSin(u), act=_psActivo(u);
   var puede=_psPuede(u.role);
   var permsExtra=_acPerms(u).indexOf('admin:full')>=0?'<dt>Permiso extra</dt><dd>Acceso total (admin:full)</dd>':'';
-  var b=function(fn,ico,txt,cls){ return '<button class="btn btn-ghost btn-sm'+(cls?' '+cls:'')+'" onclick="'+fn+'(\''+uid+'\')"><i class="fas '+ico+'" aria-hidden="true"></i> '+txt+'</button>'; };
+  var b=function(fn,ico,txt,cls){ return '<button class="btn btn-ghost btn-sm'+(cls?' '+cls:'')+'" '+_acc('click',fn,[uid])+'><i class="fas '+ico+'" aria-hidden="true"></i> '+txt+'</button>'; };
   pn.innerHTML=
     '<div class="ps-panel-head"><span class="ps-av" style="background:'+(act?roleAvatarBg(u.role):'var(--bg)')+'" aria-hidden="true">'+_escP(initials(nombre))+'</span>'+
       '<div style="min-width:0"><h2>'+_escP(capFirst(nombre))+'</h2><div class="ps-user">'+(sin?'Sin acceso al CRM':'@'+_escP(u.username||'—'))+'</div></div>'+
-      '<button class="ps-cerrar" onclick="psCerrar()" aria-label="Cerrar detalle"><i class="fas fa-times" aria-hidden="true"></i></button></div>'+
+      '<button class="ps-cerrar" '+_acc('click','psCerrar')+' aria-label="Cerrar detalle"><i class="fas fa-times" aria-hidden="true"></i></button></div>'+
     '<dl class="ps-datos">'+
       '<dt>Rol</dt><dd><span class="role-badge '+getRoleClass(u.role)+'">'+_escP(getRoleLabel(u.role))+'</span></dd>'+
       '<dt>Equipo</dt><dd>'+_escP(u.team||'Sin equipo')+'</dd>'+
@@ -1235,7 +1237,7 @@ function _permRolTxt(role){
 }
 function _permAdminHtml(id,on){
   return '<label class="perm-item'+(on?' checked':'')+'" style="margin-top:10px"><input type="checkbox" id="'+id+'" value="admin:full"'+(on?' checked':'')+
-    ' onchange="this.closest(\'.perm-item\').classList.toggle(\'checked\',this.checked)"/>'+
+    ' '+_acc('change','_permItemMarcar',[_accEL])+'/>'+
     '<span class="perm-item-label">Permisos de administrador (conserva su rol)</span></label>'+
     '<div class="form-hint" style="margin-top:6px">Entra al CRM como administrador pero sigue siendo supervisor o agente de su equipo en Permisos, Horarios y Cuadratura.</div>';
 }
@@ -1586,7 +1588,7 @@ function _mergeSearchInput(q){
     var uid = u.id||u._id;
     var dname = u.username||u.name||'—';
     var uCol = userColor(dname);
-    return '<div class="ucard-dd-item" style="border-radius:8px;padding:8px 10px" onclick="_selectMergeSecondary(\''+uid+'\')">'
+    return '<div class="ucard-dd-item" style="border-radius:8px;padding:8px 10px" '+_acc('click','_selectMergeSecondary',[String(uid)])+'>'
       +'<div style="width:28px;height:28px;border-radius:50%;background:'+uCol+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:800;flex-shrink:0">'+initials(dname)+'</div>'
       +'<div><div style="font-size:.78rem;font-weight:700;color:var(--ink)">'+capFirst(dname)+'</div>'
       +'<div style="font-size:.64rem;color:var(--ink3)">'+getRoleLabel(u.role)+(u.team?' · '+u.team:'')+'</div></div>'
@@ -1679,7 +1681,7 @@ function pmPintarRoles(){
   if(otros) filas.push(['__otro','Otros roles',otros]);
   ul.innerHTML=filas.map(function(f){
     var k='rol:'+f[0];
-    return '<li><button type="button" class="pm-item" data-pm="'+_escP(k)+'" onclick="pmIr(this.dataset.pm)"'+(k===_pmActual?' aria-current="true"':'')+'>'+
+    return '<li><button type="button" class="pm-item" data-pm="'+_escP(k)+'" '+_acc('click','pmIr',[k])+''+(k===_pmActual?' aria-current="true"':'')+'>'+
       '<span>'+_escP(f[1])+'</span><span class="pm-n">'+f[2]+'</span></button></li>';
   }).join('');
 }
@@ -1762,7 +1764,7 @@ function pmPermisos(){
   var html='<thead><tr><th scope="col">Acción</th>'+roles.map(function(r){
     var off=Number(r.activo)===0;
     return '<th scope="col" class="pm-rol-col'+(off?' pm-rol-off':'')+'">'+(ed
-      ?'<button type="button" class="pm-rol-btn" onclick="openRolModal(this.dataset.rol)" data-rol="'+_escP(r.clave)+'" title="Editar el rol">'+_escP(r.nombre)+'</button>'
+      ?'<button type="button" class="pm-rol-btn" '+_acc('click','openRolModal',[r.clave])+' data-rol="'+_escP(r.clave)+'" title="Editar el rol">'+_escP(r.nombre)+'</button>'
       :_escP(r.nombre))+'<small>'+(off?'desactivado':(r.usuarios||0)+' pers.')+'</small></th>';
   }).join('')+'</tr></thead><tbody>';
   var grupo='';
@@ -2085,3 +2087,13 @@ document.addEventListener('keydown',function(e){
     if(inp){ inp.focus(); inp.select(); }
   }
 });
+
+// ── Acciones de los botones generados (js/core/acciones.js) ──
+function _menuRenombrarTeam(t){ _closeAllMenus(); openRenameTeamModal(t); }
+function _menuEliminarTeam(t){ _closeAllMenus(); deleteTeam(t); }
+function _permItemMarcar(el){ el.closest('.perm-item').classList.toggle('checked', el.checked); }
+CRMAcciones.registrar(['showTeamDetail','_dragStart','_dragEnd','_dragOver','_dragLeave','_dragDrop',
+  'openRoleModal','openAddSupervisorModal','openBackupModal','openPwdModal','removeFromTeam','_openTeamMenu',
+  '_menuRenombrarTeam','_menuEliminarTeam','openTeamPermsModal','openRenameTeamModal','deleteTeam',
+  'openAddAgentModal','openCreateTeamModal','openActivarModal','openDeleteModal','openMergeModal',
+  'openPermsModal','psElegir','psCerrar','_permItemMarcar','_selectMergeSecondary','pmIr','openRolModal']);

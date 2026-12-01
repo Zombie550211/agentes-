@@ -1,6 +1,8 @@
 // lineas-costumer-3.js — extraído del <script> en línea de lineas/costumer.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 // Resuelve imagen_url sin importar si viene de Cloudinary (https://...) o local (/uploads/...)
+// Eventos de los elementos generados: js/core/acciones.js (sin on*= en el HTML, para la CSP).
+var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK=CRMAcciones.CHECKED;
     // Devuelve '' ante cualquier URL con caracteres que puedan escaparse de un
     // atributo HTML o de un literal JS. El resultado se interpola en src="…" y en
     // onclick="…('…')", así que sin este filtro una imagen_url guardada por un agente
@@ -898,7 +900,7 @@
           {
             let detailsHTML = `<tr class="details-row" data-row-index="${idx}" style="display:none;">
               <td colspan="12" style="padding:0;">
-                <div class="fc" onclick="event.stopPropagation();">
+                <div class="fc">
 
                   <!-- Cabecera: quién es y qué se puede hacer. El estado se ve
                        aquí pero se cambia en la lista de Cuenta. -->
@@ -916,7 +918,7 @@
                     </div>
                     <div class="fc-actions">
                       <span class="ile-save-msg" data-row="${idx}"></span>
-                      ${editable ? `<button type="button" class="fc-btn fc-btn-ghost" onclick="fcDescartar(${idx})">Descartar</button>
+                      ${editable ? `<button type="button" class="fc-btn fc-btn-ghost" ${_acc('click','fcDescartar',[idx])}>Descartar</button>
                       <button type="button" class="fc-btn fc-btn-primary btn-save-ile" data-row="${idx}" data-id="${docId}">Guardar</button>`
                       : '<span class="fc-fijo">Solo lectura</span>'}
                     </div>
@@ -942,7 +944,7 @@
                           <label for="fc-pin-${idx}">PIN de seguridad</label>
                           <div class="fc-val">
                             <input id="fc-pin-${idx}" type="password" class="ile-pin" data-row="${idx}" data-id="${docId}" value="" data-inicial="" placeholder="${it.tiene_pin ? '••••••' : 'Sin PIN'}" autocomplete="off" ${editable?'':'disabled'} style="letter-spacing:.2em">
-                            <button class="fc-icon-btn" type="button" onclick="fcVerPin(this)">Mostrar</button>
+                            <button class="fc-icon-btn" type="button" ${_acc('click','fcVerPin',[_accEL])}>Mostrar</button>
                           </div>
                         </div>
                       </div>
@@ -958,7 +960,7 @@
                         <div class="fc-row">
                           <label for="fc-st-${idx}">Status</label>
                           <div class="fc-val">
-                            <select id="fc-st-${idx}" class="ile-status fc-plain" data-row="${idx}" ${editable?'':'disabled'} onchange="fcCambioEstado(this)">
+                            <select id="fc-st-${idx}" class="ile-status fc-plain" data-row="${idx}" ${editable?'':'disabled'} ${_acc('change','fcCambioEstado',[_accEL])}>
                               ${STATUS_OPTIONS.map(o=>`<option value="${o.val}" ${o.val===statusLower?'selected':''}>${o.label}</option>`).join('')}
                             </select>
                             <svg class="fc-chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5l5 5-5 5"/></svg>
@@ -970,7 +972,7 @@
                             <span class="fc-count" data-row="${idx}">${escH(String(cant||1))}</span>
                             <input type="hidden" class="ile-cant" data-row="${idx}" value="${escH(String(cant||1))}" data-inicial="${escH(String(cant||1))}">
                             ${editable?`<div class="fc-stepper">
-                              <button type="button" onclick="fcLineas(${idx},-1)" aria-label="Menos">−</button><span></span><button type="button" onclick="fcLineas(${idx},1)" aria-label="Más">+</button>
+                              <button type="button" ${_acc('click','fcLineas',[idx,-1])} aria-label="Menos">−</button><span></span><button type="button" ${_acc('click','fcLineas',[idx,1])} aria-label="Más">+</button>
                             </div>`:''}
                           </div>
                         </div>
@@ -1001,16 +1003,16 @@
                     <section class="fc-cell">
                       <div class="fc-section-title">Imagen del lead</div>
                       <label class="fc-glass fc-drop fc-card ile-img-zone" data-row="${idx}"
-                        ${editable?`ondragover="event.preventDefault();event.stopPropagation();this.classList.add('fc-over');" ondragleave="this.classList.remove('fc-over');" ondrop="this.classList.remove('fc-over');_clImgDrop(event,this)"`:''}>
+                        ${editable?`${_acc('dragover','_fcZonaSobre',[_accEL],{prevent:true,stop:true})}${_acc('dragleave','_fcZonaFuera',[_accEL])}${_acc('drop','_fcZonaSoltar',[_accEV,_accEL])}`:''}>
                         <div class="fc-ph ile-img-ph" style="${it.imagen_url?'display:none;':''}">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg>
                           <p>${editable?'Añadir imagen':'Sin imagen'}</p>
                           <small>${editable?'Arrastra aquí o haz clic':''}</small>
                         </div>
-                        <img class="ile-img-preview" src="${_resolveImgUrl(it.imagen_url)}" style="${it.imagen_url?'':'display:none;'}" onclick="event.stopPropagation();event.preventDefault();_clImgLightbox(this.src)" onerror="this.style.display='none';var ph=this.parentElement.querySelector('.ile-img-ph');if(ph)ph.style.display='';">
+                        <img class="ile-img-preview" src="${_resolveImgUrl(it.imagen_url)}" style="${it.imagen_url?'':'display:none;'}" ${_acc('click','_fcImgVer',[_accEL],{stop:true,prevent:true})} ${_acc('error','_fcImgRota',[_accEL])}>
                         <span class="ile-img-hint" style="display:none"></span>
-                        ${editable?`<button type="button" class="fc-img-remove ile-img-remove" style="${it.imagen_url?'':'display:none;'}" onclick="event.stopPropagation();event.preventDefault();_clImgRemove(this)">Quitar</button>
-                        <input type="file" class="ile-img-input" accept="image/*" style="display:none" onchange="_clImgSelect(event,this)">`:''}
+                        ${editable?`<button type="button" class="fc-img-remove ile-img-remove" style="${it.imagen_url?'':'display:none;'}" ${_acc('click','_clImgRemove',[_accEL],{stop:true,prevent:true})}>Quitar</button>
+                        <input type="file" class="ile-img-input" accept="image/*" style="display:none" ${_acc('change','_clImgSelect',[_accEV,_accEL])}>`:''}
                       </label>
                     </section>
 
@@ -1021,13 +1023,13 @@
                           <div class="fc-tl-point">
                             <small>Venta</small>
                             <strong class="fc-d1-lbl" data-row="${idx}">—</strong>
-                            <input type="date" class="ile-dventa" data-row="${idx}" value="${it.dia_venta||''}" data-inicial="${it.dia_venta||''}" ${editable?'':'disabled'} onchange="fcFechas(${idx})">
+                            <input type="date" class="ile-dventa" data-row="${idx}" value="${it.dia_venta||''}" data-inicial="${it.dia_venta||''}" ${editable?'':'disabled'} ${_acc('change','fcFechas',[idx])}>
                           </div>
                           <div class="fc-tl-line"><em class="fc-gap" data-row="${idx}"></em></div>
                           <div class="fc-tl-point fc-end">
                             <small>Instalación</small>
                             <strong class="fc-d2-lbl" data-row="${idx}">—</strong>
-                            <input type="date" class="ile-dinst" data-row="${idx}" value="${it.dia_instalacion||''}" data-inicial="${it.dia_instalacion||''}" ${editable?'':'disabled'} onchange="fcFechas(${idx})">
+                            <input type="date" class="ile-dinst" data-row="${idx}" value="${it.dia_instalacion||''}" data-inicial="${it.dia_instalacion||''}" ${editable?'':'disabled'} ${_acc('change','fcFechas',[idx])}>
                           </div>
                         </div>
                       </div>
@@ -1040,8 +1042,8 @@
                           <div class="fc-empty">Sin notas todavía</div>
                         </div>
                         ${editable?`<div class="fc-compose ile-add-note-area" data-lead="${docId}">
-                          <input class="ile-note-ta" placeholder="Escribe una nota…" autocomplete="off" oninput="fcNotaEscrita(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveLeadNote('${docId}');}">
-                          <button type="button" class="fc-send" disabled aria-label="Añadir nota" onclick="saveLeadNote('${docId}')">
+                          <input class="ile-note-ta" placeholder="Escribe una nota…" autocomplete="off" ${_acc('input','fcNotaEscrita',[_accEL])} ${_acc('keydown','_fcNotaTecla',[_accEV,docId])}>
+                          <button type="button" class="fc-send" disabled aria-label="Añadir nota" ${_acc('click','saveLeadNote',[docId])}>
                             <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 12V2M2.5 6.5L7 2l4.5 4.5"/></svg>
                           </button>
                         </div>`:''}
@@ -1093,7 +1095,7 @@
                     <label class="fc-status fc-line-status" style="--c:${fcColorEstadoLinea(lineStatus)}">
                       <span class="fc-status-txt">${escH(lineStatus)}</span>
                       ${getUserRole() === 'supervisor' ? '' : '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5l3 3 3-3"/></svg>'}
-                      <select class="line-status-select" data-client-id="${docId}" data-line-index="${i}" ${getUserRole() === 'supervisor' ? 'disabled' : ''} onchange="fcEstadoLinea(this)" aria-label="Estado de la línea">
+                      <select class="line-status-select" data-client-id="${docId}" data-line-index="${i}" ${getUserRole() === 'supervisor' ? 'disabled' : ''} ${_acc('change','fcEstadoLinea',[_accEL])} aria-label="Estado de la línea">
                         ${['PENDING','ACTIVE','COMPLETED','REPRO','CANCELLED'].map(function(e){
                           return `<option value="${e}" ${lineStatus === e ? 'selected' : ''}>${e}</option>`;
                         }).join('')}
@@ -1180,6 +1182,10 @@
           return mainRow;
         }).join('');
         
+        // El detalle frena sus clics para que no lleguen a otros listeners (antes onclick="event.stopPropagation()"
+        // en .fc). Los botones de dentro siguen andando: js/core/acciones.js escucha en captura.
+        document.querySelectorAll('.details-row .fc').forEach(fc => fc.addEventListener('click', e => e.stopPropagation()));
+
         // Agregar event listeners para expandir/colapsar
         document.querySelectorAll('.expandable-row').forEach(row => {
           row.addEventListener('click', function(e) {
@@ -3236,3 +3242,15 @@
 
       load().then(initCustomSelects);
     });
+
+// ── Acciones de la ficha (js/core/acciones.js) ──
+function _fcZonaSobre(el){ el.classList.add('fc-over'); }
+function _fcZonaFuera(el){ el.classList.remove('fc-over'); }
+function _fcZonaSoltar(ev, el){ el.classList.remove('fc-over'); _clImgDrop(ev, el); }
+function _fcImgVer(el){ _clImgLightbox(el.src); }
+function _fcImgRota(el){ el.style.display = 'none'; var ph = el.parentElement.querySelector('.ile-img-ph'); if (ph) ph.style.display = ''; }
+function _fcNotaTecla(ev, docId){ if (ev.key === 'Enter') { ev.preventDefault(); saveLeadNote(docId); } }
+CRMAcciones.registrar(['fcDescartar','fcVerPin','fcCambioEstado','fcLineas','_fcZonaSobre','_fcZonaFuera',
+  '_fcZonaSoltar','_fcImgVer','_fcImgRota','_clImgRemove','_clImgSelect','fcFechas','fcNotaEscrita','_fcNotaTecla',
+  'saveLeadNote','fcEstadoLinea','_clImgLightbox','_llamadaLineasFileSelect','_registrarLlamadaLineas',
+  'openNoteModal','deleteLeadNote','_cerrarNotaModal']);

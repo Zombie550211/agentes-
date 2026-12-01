@@ -174,7 +174,7 @@
   function renderAgentAvatarHtml(agent, initials, name) {
     const url = buildAgentAvatarUrl(agent);
     if (!url) return escapeAttr(initials);
-    return `<img src="${escapeAttr(url)}" alt="${escapeAttr(name||'Avatar')}" loading="lazy" onerror="this.onerror=null;this.remove();this.parentNode.textContent='${escapeAttr(initials)}'">`;
+    return `<img src="${escapeAttr(url)}" alt="${escapeAttr(name||'Avatar')}" loading="lazy" ${CRMAcciones.attr('error','_accImgTexto',[CRMAcciones.EL,initials])}>`;
   }
 
   function getCrmSaleDateKey(lead) {

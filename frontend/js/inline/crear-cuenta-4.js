@@ -1,4 +1,6 @@
 // crear-cuenta-4.js — extraído del <script> en línea de crear-cuenta.html.
+// Eventos de los botones generados: js/core/acciones.js (sin on*= en el HTML, para la CSP).
+var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK=CRMAcciones.CHECKED;
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
 let _catData = {}, _catEditingId = null;
 async function loadCatalogos(){
@@ -22,8 +24,8 @@ function renderCatalogos(){
       +'<td>'+_escP(it.label||'—')+'</td>'
       +'<td style="text-align:right">#'+(it.orden||0)+'</td>'
       +'<td class="actions-cell">'
-      +'<button class="btn btn-icon" title="Editar" onclick="editCat('+it.id+')"><i class="fas fa-pen"></i></button>'
-      +'<button class="btn btn-icon danger" title="Eliminar" onclick="deleteCat('+it.id+')"><i class="fas fa-trash"></i></button>'
+      +'<button class="btn btn-icon" title="Editar" '+_acc('click','editCat',[it.id])+'><i class="fas fa-pen"></i></button>'
+      +'<button class="btn btn-icon danger" title="Eliminar" '+_acc('click','deleteCat',[it.id])+'><i class="fas fa-trash"></i></button>'
       +'</td>'
       +'</tr>';
   }).join('');
@@ -106,7 +108,7 @@ function renderAcAdmins(){
       +'<td>'+_escP(u.team||'—')+'</td>'
       +'<td class="ac-via">'+(porRol?'Rol Administrador':'Permiso «admin:full» (rol '+_escP(u.role)+')')+'</td>'
       +'<td>'+(flags.join('')||'<span class="ac-ok">—</span>')+'</td>'
-      +'<td style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="openRoleModal(\''+u.id+'\')"><i class="fas fa-id-badge"></i> Cambiar rol</button></td>'
+      +'<td style="text-align:right"><button class="btn btn-ghost btn-sm" '+_acc('click','openRoleModal',[String(u.id)])+'><i class="fas fa-id-badge"></i> Cambiar rol</button></td>'
     +'</tr>';
   }).join('') || '<tr><td colspan="5" class="ac-vacio">Nadie tiene acceso total.</td></tr>';
   document.getElementById('ac-admin-count').textContent=admins.length;
@@ -136,7 +138,7 @@ function renderAcMarket(){
   document.getElementById('ac-mk-list').innerHTML = activos.map(function(a){
     const mer=(a.config&&a.config.mercado)||'—';
     return '<tr><td><b>'+_escP(_acNombreDestino(a))+'</b></td><td>'+(a.scope_type==='team'?'Equipo':'Usuario')+'</td><td>'+_escP(mer)+'</td>'
-      +'<td style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="acDeleteMarket('+a.id+')"><i class="fas fa-times"></i> Quitar restricción</button></td></tr>';
+      +'<td style="text-align:right"><button class="btn btn-ghost btn-sm" '+_acc('click','acDeleteMarket',[a.id])+'><i class="fas fa-times"></i> Quitar restricción</button></td></tr>';
   }).join('') || '<tr><td colspan="4" class="ac-vacio">Nadie tiene restricción: todos ven todos los mercados que les permite su rol.</td></tr>';
 }
 function acFillMkDestino(){
@@ -199,9 +201,9 @@ function renderPermDefs(){
           +'</div>'
           + badge
           +'<label style="display:inline-flex;align-items:center;gap:5px;font-size:.68rem;color:var(--ink3);cursor:pointer">'
-            +'<input type="checkbox" '+(p.active?'checked':'')+' onchange="togglePermDefActive('+p.id+',this.checked)"/> Activo</label>'
-          +'<button class="btn btn-icon" title="Editar" onclick="editPermDef('+p.id+')"><i class="fas fa-pen"></i></button>'
-          +'<button class="btn btn-icon danger" title="'+(lock?'Permiso del sistema: no se puede eliminar':'Eliminar')+'" '+(lock?'disabled style="opacity:.35;cursor:not-allowed"':'onclick="deletePermDef('+p.id+')"')+'><i class="fas fa-trash"></i></button>'
+            +'<input type="checkbox" '+(p.active?'checked':'')+' '+_acc('change','togglePermDefActive',[p.id,_accCHK])+'/> Activo</label>'
+          +'<button class="btn btn-icon" title="Editar" '+_acc('click','editPermDef',[p.id])+'><i class="fas fa-pen"></i></button>'
+          +'<button class="btn btn-icon danger" title="'+(lock?'Permiso del sistema: no se puede eliminar':'Eliminar')+'" '+(lock?'disabled style="opacity:.35;cursor:not-allowed"':_acc('click','deletePermDef',[p.id]))+'><i class="fas fa-trash"></i></button>'
         +'</div>';
       }).join('');
   }).join('');
@@ -283,7 +285,7 @@ function renderPermSuggestions(){
       +'<div class="pd-suggestion-title">'+_escP(s.label)+'</div>'
       +'<div class="pd-suggestion-desc">'+_escP(s.desc)+'</div>'
       +'<div class="pd-suggestion-meta">'+_escP(s.meta)+'</div>'
-      +'<button class="btn btn-ghost btn-sm" onclick="applyPermSuggestion('+i+')"><i class="fas fa-plus"></i> Crear este permiso</button>'
+      +'<button class="btn btn-ghost btn-sm" '+_acc('click','applyPermSuggestion',[i])+'><i class="fas fa-plus"></i> Crear este permiso</button>'
     +'</div>';
   }).join('');
 }
@@ -328,7 +330,7 @@ async function openTeamPermsModal(teamName){
     let extra='';
     if(d.perm_key==='market:restrict_view'){
       const opts = _tpMercados.map(function(m){ return '<option value="'+_escP(m.valor)+'" '+(m.valor===mercadoVal?'selected':'')+'>'+_escP(m.label||m.valor)+'</option>'; }).join('');
-      extra = '<select class="form-input" id="tp-mercado-'+_escP(d.perm_key)+'" style="max-width:220px;margin-top:8px;'+(on?'':'display:none')+'" onchange="saveTeamPerm(\''+d.perm_key.replace(/'/g,"\\'")+'\',true)"><option value="">— Selecciona mercado —</option>'+opts+'</select>';
+      extra = '<select class="form-input" id="tp-mercado-'+_escP(d.perm_key)+'" style="max-width:220px;margin-top:8px;'+(on?'':'display:none')+'" '+_acc('change','saveTeamPerm',[d.perm_key,true])+'><option value="">— Selecciona mercado —</option>'+opts+'</select>';
     }
     return '<div class="pd-row" style="flex-direction:column;align-items:stretch;gap:6px">'
       +'<div style="display:flex;align-items:center;gap:10px">'
@@ -337,7 +339,7 @@ async function openTeamPermsModal(teamName){
           +(d.description?'<div class="pd-row-desc">'+_escP(d.description)+'</div>':'')
         +'</div>'
         +'<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">'
-          +'<input type="checkbox" '+(on?'checked':'')+' onchange="onToggleTeamPerm(\''+d.perm_key.replace(/'/g,"\\'")+'\',this.checked)"/> Activo</label>'
+          +'<input type="checkbox" '+(on?'checked':'')+' '+_acc('change','onToggleTeamPerm',[d.perm_key,_accCHK])+'/> Activo</label>'
       +'</div>'
       +extra
     +'</div>';
@@ -390,7 +392,7 @@ function renderCycle(){
     return '<div class="wk-card">'
       + '<div class="wk-card-head">'
         + '<span class="wk-card-title">Finde '+(i+1)+'</span>'
-        + (_wkCycle.length>1 ? '<button class="btn btn-icon danger" title="Quitar" onclick="removeWeekend('+i+')"><i class="fas fa-trash"></i></button>' : '')
+        + (_wkCycle.length>1 ? '<button class="btn btn-icon danger" title="Quitar" '+_acc('click','removeWeekend',[i])+'><i class="fas fa-trash"></i></button>' : '')
       + '</div>'
       + '<div class="wk-day-block"><div class="wk-day-label"><i class="fas fa-calendar-day"></i> Sábado</div><div class="wk-chips">'+_teamChecks(e.sat,i,'sat')+'</div></div>'
       + '<div class="wk-day-block"><div class="wk-day-label"><i class="fas fa-calendar-day"></i> Domingo</div><div class="wk-chips">'+_teamChecks(e.sun,i,'sun')+'</div></div>'
@@ -419,3 +421,6 @@ async function saveRotation(){
   if(res.ok && data.success!==false){ toast('Rotación guardada ✓','ok'); _wkCycle = cycle; }
   else toast(data.detail || data.message || 'Error al guardar','err');
 }
+
+CRMAcciones.registrar(['editCat','deleteCat','openRoleModal','acDeleteMarket','togglePermDefActive',
+  'editPermDef','deletePermDef','applyPermSuggestion','saveTeamPerm','onToggleTeamPerm','removeWeekend']);

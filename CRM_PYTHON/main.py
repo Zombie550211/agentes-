@@ -1123,11 +1123,17 @@ app.add_middleware(_GzipSalvoSSE, minimum_size=1000, compresslevel=6)
 # (scripts/build-comisiones.js) y se sirve como JS plano. Se verificó que ninguna
 # librería vendorizada usa eval() ni Function().
 #
-# Sigue con 'unsafe-inline' a propósito: el frontend tiene 71 bloques <script>
-# inline y 265 atributos de evento (onclick, onerror…). Quitarlo exige migrar todo
-# eso a addEventListener, y los nonces NO cubren los atributos de evento.
-# Mientras siga ahí, la CSP no frena un XSS inline — de eso se encarga escapar la
-# salida (ver escapeAttr en el frontend).
+# SIN 'unsafe-inline' en script-src (01-12-2026): un XSS que logre meter <script> o
+# un onclick="…" en la página ya no se ejecuta. Para eso:
+#   - los <script> en línea de las páginas están en frontend/js/inline/;
+#   - los on*= del HTML fijo se enganchan con data-ev (js/inline/*-ev.js);
+#   - los on*= que el JS mete en innerHTML usan CRMAcciones.attr (js/core/acciones.js),
+#     que solo llama funciones registradas por la pantalla.
+# REGLA: no volver a escribir <script> en línea ni on*= (tampoco generados desde JS):
+# el navegador los bloquea en silencio y el botón deja de responder. Usar
+# CRMAcciones.attr o addEventListener. tests/test_csp.py lo vigila.
+# Los estilos siguen con 'unsafe-inline' (style="…" en todo el frontend): un estilo
+# no ejecuta código, así que no abre XSS.
 #
 # Lo único externo que queda son las tipografías de Google (fonts.googleapis.com /
 # fonts.gstatic.com), que no pueden ejecutar JavaScript, y los tiles de los mapas.
@@ -1138,7 +1144,7 @@ app.add_middleware(_GzipSalvoSSE, minimum_size=1000, compresslevel=6)
 # lo carga ninguna página.
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline'; "
+    "script-src 'self'; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' data: https://fonts.gstatic.com; "
     "img-src 'self' data: blob: https://tiles.stadiamaps.com https://www.gstatic.com "
@@ -1150,27 +1156,11 @@ _CSP = (
     "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
 )
 
-# Siguiente meta, en modo SOLO-REPORTE: la misma política pero SIN 'unsafe-inline'.
-# El navegador no bloquea nada, sólo avisa por consola de lo que rechazaría — así se
-# mide cuánto falta para la CSP estricta a medida que se migren los <script> inline
-# y los onclick a addEventListener. Cuando la consola quede limpia, esta pasa a ser
-# _CSP y la política deja de tener puntos débiles.
-# Apagada por defecto (llenaba la consola de todos los usuarios de avisos sin efecto):
-# se activa con CSP_REPORT_ONLY=1 en el .env para medir.
+# Modo SOLO-REPORTE para medir el siguiente endurecimiento sin romper nada: el navegador
+# avisa por consola de lo que bloquearía. Ahora mide quitar 'unsafe-inline' de style-src.
+# Apagado por defecto; se activa con CSP_REPORT_ONLY=1 en el .env.
 _CSP_REPORT_ONLY_ACTIVA = os.getenv("CSP_REPORT_ONLY", "0").strip().lower() in ("1", "true", "si", "sí")
-_CSP_REPORT_ONLY = (
-    "default-src 'self'; "
-    "script-src 'self'; "
-    "style-src 'self' https://fonts.googleapis.com; "
-    "font-src 'self' data: https://fonts.gstatic.com; "
-    "img-src 'self' data: blob: https://tiles.stadiamaps.com https://www.gstatic.com "
-        "https://*.basemaps.cartocdn.com; "
-    "media-src 'self' blob:; "
-    "worker-src 'self' blob:; "
-    "connect-src 'self'; "
-    "form-action 'self'; "
-    "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
-)
+_CSP_REPORT_ONLY = _CSP.replace("style-src 'self' 'unsafe-inline' ", "style-src 'self' ")
 
 
 @app.middleware("http")

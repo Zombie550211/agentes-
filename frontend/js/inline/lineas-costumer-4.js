@@ -1,5 +1,7 @@
 // lineas-costumer-4.js — extraído del <script> en línea de lineas/costumer.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
+// Eventos de los elementos generados: js/core/acciones.js (sin on*= en el HTML, para la CSP).
+var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK=CRMAcciones.CHECKED;
 function _clImgLightbox(src) {
       if (!src) return;
       // src viene de this.src del <img>, que ya es una URL absoluta resuelta por el browser
@@ -282,7 +284,7 @@ function _clImgLightbox(src) {
           // y " en el otro, así que cada uno era inyectable por el carácter contrario.
           var capUrl = _resolveImgUrl(c.imagen_url);
           return '<div style="flex-shrink:0;width:72px;">' +
-            '<div style="width:72px;height:54px;border:1px solid rgba(255,255,255,0.15);border-radius:8px;overflow:hidden;cursor:zoom-in;background:rgba(255,255,255,0.05);" onclick="_clImgLightbox(\'' + capUrl + '\')" title="Llamada ' + Number(c.numero_llamada || 0) + '/2">' +
+            '<div style="width:72px;height:54px;border:1px solid rgba(255,255,255,0.15);border-radius:8px;overflow:hidden;cursor:zoom-in;background:rgba(255,255,255,0.05);" ' + _acc('click','_clImgLightbox',[capUrl]) + ' title="Llamada ' + Number(c.numero_llamada || 0) + '/2">' +
               '<img src="' + capUrl + '" style="width:100%;height:100%;object-fit:cover;">' +
             '</div>' +
             '<div style="font-size:9px;font-weight:700;color:#64748b;text-align:center;margin-top:2px;white-space:nowrap;">📞 ' + c.numero_llamada + '/2 ' + tipo + '</div>' +
@@ -299,10 +301,10 @@ function _clImgLightbox(src) {
           '<div style="border:1.5px solid rgba(248,113,113,0.45);border-radius:10px;padding:9px;background:rgba(127,29,29,0.22);">' +
             '<div style="font-size:10px;font-weight:800;color:#fca5a5;margin-bottom:6px;">Llamada ' + nNext + '/2 (' + tipoNext + ') pendiente — captura + nota</div>' +
             '<div class="ile-ll-imgname" style="font-size:10px;color:#cbd5e1;margin-bottom:4px;display:none;"></div>' +
-            '<button type="button" onclick="this.nextElementSibling.click()" style="width:100%;padding:6px;border:1px solid rgba(255,255,255,0.18);border-radius:7px;background:rgba(255,255,255,0.08);font-size:11px;font-weight:700;cursor:pointer;color:#e2e8f0;margin-bottom:5px;">📷 Subir captura Xencall</button>' +
-            '<input type="file" accept="image/*" style="display:none" onchange="_llamadaLineasFileSelect(event,\'' + leadId + '\')">' +
+            '<button type="button" ' + _acc('click','_accClicSiguiente',[_accEL]) + ' style="width:100%;padding:6px;border:1px solid rgba(255,255,255,0.18);border-radius:7px;background:rgba(255,255,255,0.08);font-size:11px;font-weight:700;cursor:pointer;color:#e2e8f0;margin-bottom:5px;">📷 Subir captura Xencall</button>' +
+            '<input type="file" accept="image/*" style="display:none" ' + _acc('change','_llamadaLineasFileSelect',[_accEV,String(leadId)]) + '>' +
             '<textarea class="ile-ll-nota" rows="2" placeholder="La llamada se realizó. Respuesta del cliente…" style="width:100%;padding:6px 8px;border:1px solid rgba(255,255,255,0.18);border-radius:7px;font-size:11px;resize:none;box-sizing:border-box;color:#e6ebf5;background:rgba(255,255,255,0.06);margin-bottom:5px;"></textarea>' +
-            '<button type="button" class="ile-ll-btn" onclick="_registrarLlamadaLineas(\'' + leadId + '\')" style="width:100%;padding:7px;border:none;border-radius:7px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Registrar llamada ' + nNext + '/2</button>' +
+            '<button type="button" class="ile-ll-btn" ' + _acc('click','_registrarLlamadaLineas',[String(leadId)]) + ' style="width:100%;padding:7px;border:none;border-radius:7px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Registrar llamada ' + nNext + '/2</button>' +
             '<div class="ile-ll-msg" style="font-size:10px;margin-top:4px;text-align:center;"></div>' +
           '</div>';
       } else if (regWrap) {
@@ -395,8 +397,8 @@ function _clImgLightbox(src) {
         var textoEscAttr = _escAttr(texto);
         var autorEscAttr = _escAttr(autor);
         var fechaEscAttr = _escAttr(fecha);
-        return '<div class="ile-note-card" onclick="openNoteModal(\''+autorEscAttr+'\',\''+fechaEscAttr+'\',\''+textoEscAttr+'\')" title="Click para ver nota completa">' +
-          '<button class="ile-note-del" onclick="event.stopPropagation();deleteLeadNote(\''+nid+'\',this)" title="Eliminar"><i class="fas fa-times"></i></button>' +
+        return '<div class="ile-note-card" '+_acc('click','openNoteModal',[autor,fecha,texto])+' title="Click para ver nota completa">' +
+          '<button class="ile-note-del" '+_acc('click','deleteLeadNote',[String(nid),_accEL],{stop:true})+' title="Eliminar"><i class="fas fa-times"></i></button>' +
           '<div class="ile-note-autor">' + escH(autor) + '</div>' +
           '<div class="ile-note-fecha">' + escH(fecha) + '</div>' +
           '<div class="ile-note-texto">' + texto.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>') + '</div>' +
@@ -417,7 +419,7 @@ function _clImgLightbox(src) {
       document.addEventListener('keydown', window._noteKeyClose);
       overlay.innerHTML =
         '<div class="note-modal-box">' +
-          '<button onclick="var o=document.getElementById(\'_noteModalOverlay\');if(o)o.remove();document.removeEventListener(\'keydown\',window._noteKeyClose);" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;color:#94a3b8;cursor:pointer;line-height:1;" title="Cerrar">&times;</button>' +
+          '<button '+_acc('click','_cerrarNotaModal')+' style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;color:#94a3b8;cursor:pointer;line-height:1;" title="Cerrar">&times;</button>' +
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">' +
             '<div style="background:#EFF6FF;border-radius:8px;padding:6px 8px;"><i class="fas fa-sticky-note" style="color:#2563EB;font-size:16px;"></i></div>' +
             '<div>' +
@@ -479,3 +481,5 @@ function _clImgLightbox(src) {
         alert('Error al eliminar: ' + e.message);
       }
     }
+
+function _cerrarNotaModal(){ var o = document.getElementById('_noteModalOverlay'); if (o) o.remove(); document.removeEventListener('keydown', window._noteKeyClose); }

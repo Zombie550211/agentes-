@@ -97,7 +97,7 @@
       var score=_view==='team'?a.pts:getScore(a);
       var barW=Math.max(0,Math.min(100,Math.round((score/maxScore)*100)));
       var ini=initials(nombre), url=avatarSeguro(a.avatar_url||a.avatarUrl);
-      var avatar='<span class="pg-avatar" aria-hidden="true">'+(url?'<img src="'+esc(url)+'" alt="" onerror="this.parentNode.textContent=\''+esc(ini)+'\'">':esc(ini))+'</span>';
+      var avatar='<span class="pg-avatar" aria-hidden="true">'+(url?'<img src="'+esc(url)+'" alt="" '+CRMAcciones.attr('error','_accImgTexto',[CRMAcciones.EL,ini])+'>':esc(ini))+'</span>';
       return '<tr class="'+(pos<=3?'rk-podio':'')+'">'+
         '<td class="pg-n rk-pos-cel"><span class="pg-pos'+(pos<=3?' pg-pos-'+pos:'')+'">'+pos+'</span></td>'+
         '<th scope="row" class="pg-izq"><div class="pg-persona">'+avatar+

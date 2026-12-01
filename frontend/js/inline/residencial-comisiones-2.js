@@ -1,5 +1,7 @@
 // residencial-comisiones-2.js — extraído del <script> en línea de facturacion/comisiones.html.
 // Externalizado para poder quitar 'unsafe-inline' de script-src en la CSP.
+// Eventos de los elementos generados: js/core/acciones.js (sin on*= en el HTML, para la CSP).
+var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK=CRMAcciones.CHECKED;
 /* ══════════════════════════════════════════════════════
    AUTH helpers
 ══════════════════════════════════════════════════════ */
@@ -497,17 +499,17 @@ function toast(msg, type='ok'){
 function renderMonthNav(){
   const mn=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   return `<div class="pg-periodo">
-    <button type="button" class="pg-paso" onclick="changeMonth(-1)" aria-label="Mes anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+    <button type="button" class="pg-paso" ${_acc('click','changeMonth',[-1])} aria-label="Mes anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
     <span class="pg-periodo-lbl">${mn[_month.month-1]} ${_month.year}</span>
-    <button type="button" class="pg-paso" onclick="changeMonth(1)" aria-label="Mes siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+    <button type="button" class="pg-paso" ${_acc('click','changeMonth',[1])} aria-label="Mes siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
   </div>`;
 }
 
 function renderViewToggle(){
   if(!isAdmin(_user?.role)) return '';
   return `<div class="pg-tabs" role="group" aria-label="Vista">
-    <button type="button" class="pg-tab" aria-pressed="${_view==='admin'}" onclick="switchView('admin')"><i class="ph ph-chart-bar" aria-hidden="true"></i>Vista admin</button>
-    <button type="button" class="pg-tab" aria-pressed="${_view==='agent'}" onclick="switchView('agent')"><i class="ph ph-user" aria-hidden="true"></i>Mi vista</button>
+    <button type="button" class="pg-tab" aria-pressed="${_view==='admin'}" ${_acc('click','switchView',['admin'])}><i class="ph ph-chart-bar" aria-hidden="true"></i>Vista admin</button>
+    <button type="button" class="pg-tab" aria-pressed="${_view==='agent'}" ${_acc('click','switchView',['agent'])}><i class="ph ph-user" aria-hidden="true"></i>Mi vista</button>
   </div>`;
 }
 
@@ -547,7 +549,7 @@ function renderAdminView(){
       <td class="mono">$${a.tasa}/pto</td>
       <td class="mono green" style="color:var(--green)">${fmtUSD(a.comision)}</td>
       <td><span class="badge ${escalaCls}">${a.escala}</span></td>
-      <td><span class="badge ${tipoCls}"${canEditTipo?` onclick="cycleAgentTipo('${agKey}')" title="Click para cambiar tipo" style="cursor:pointer"`:''}>${tipoLbl}</span></td>
+      <td><span class="badge ${tipoCls}"${canEditTipo?` ${_acc('click','cycleAgentTipo',[agKey])} title="Click para cambiar tipo" style="cursor:pointer"`:''}>${tipoLbl}</span></td>
     </tr>`;
   }).join('');
 
@@ -710,16 +712,16 @@ function renderAgentSelfView(){
   }).join('');
 
   // Barra del agente (nav solo para admins)
-  const navPrev = adminBrowse && total>0 ? `<button class="mv-nav-btn" onclick="navAgent(-1)" ${idx<=0?'disabled':''}>‹</button>` : '';
+  const navPrev = adminBrowse && total>0 ? `<button class="mv-nav-btn" ${_acc('click','navAgent',[-1])} ${idx<=0?'disabled':''}>‹</button>` : '';
   const navSide = adminBrowse && total>0
     ? `<div class="mv-bar-side">
         <div class="mv-bar-count">Agente ${idx+1} de ${total}</div>
-        <button class="mv-nav-btn" onclick="navAgent(1)" ${idx>=total-1?'disabled':''}>›</button>
+        <button class="mv-nav-btn" ${_acc('click','navAgent',[1])} ${idx>=total-1?'disabled':''}>›</button>
       </div>` : '';
   const comisionaChk = canEditPay ? `
     <label style="display:inline-flex;align-items:center;gap:6px;margin-top:2px;cursor:pointer;font-size:11px;color:var(--mv-t3);user-select:none;">
       <input type="checkbox" id="chk-comisiona" ${!excluido?'checked':''}
-        onchange="toggleExcluido('${payKey}',${agentData.comision})"
+        ${_acc('change','toggleExcluido',[payKey,agentData.comision])}
         style="accent-color:#007098;width:14px;height:14px;cursor:pointer;"/>
       Comisiona este mes
     </label>` : '';
@@ -751,11 +753,11 @@ function renderAgentSelfView(){
   // KPIs de pago (mismos ids que updatePayKPIs)
   const cbInput = canEditPay
     ? `<input id="kpi-cb-input" class="mv-num" type="number" min="0" step="0.01" placeholder="0.00"
-        value="${_payInputs[payKey+'_cb']||''}" oninput="updatePayKPIs('${payKey}',${agentData.comision})"/>`
+        value="${_payInputs[payKey+'_cb']||''}" ${_acc('input','updatePayKPIs',[payKey,agentData.comision])}/>`
     : `<span id="kpi-cb-input" class="mv-num" style="pointer-events:none;">${_payInputs[payKey+'_cb']||'0.00'}</span>`;
   const antInput = canEditPay
     ? `<input id="kpi-anticipo-input" class="mv-num" type="number" min="0" step="0.01" placeholder="0.00"
-        value="${_payInputs[payKey+'_ant']||''}" oninput="updatePayKPIs('${payKey}',${agentData.comision})"/>`
+        value="${_payInputs[payKey+'_ant']||''}" ${_acc('input','updatePayKPIs',[payKey,agentData.comision])}/>`
     : `<span id="kpi-anticipo-input" class="mv-num" style="pointer-events:none;">${_payInputs[payKey+'_ant']||'0.00'}</span>`;
 
   const pagos = `
@@ -971,14 +973,14 @@ function renderDcbProductos(){
     </defs>`;
   const arcs = _dcbProd.map((p,i)=>`<path class="dcb-arc" d="${p.d}" fill="${p.color}"
     style="--tx:${p.tx}px;--ty:${p.ty}px;animation-delay:${(i*80)}ms;color:${p.color};"
-    onmouseenter="dcbProdHover(${i})" onmouseleave="dcbProdLeave()">
+    ${_acc('mouseenter','dcbProdHover',[i])} ${_acc('mouseleave','dcbProdLeave')}>
     <title>${esc(p.name)}: ${p.value} ventas · ${p.pts.toFixed(2)} pts (${p.pct.toFixed(1)}% del total)</title></path>`).join('');
 
   const legend = _dcbProd.map((p,i)=>{
     const otrosBtn = p.esOtros
-      ? `<span id="dcb-otros-toggle" class="dcb-otros-toggle dcb-t4" onclick="dcbToggleOtros(event)">${_dcbOtrosOpen?'▲ ocultar':'▼ detalle'}</span>` : '';
+      ? `<span id="dcb-otros-toggle" class="dcb-otros-toggle dcb-t4" ${_acc('click','dcbToggleOtros',[_accEV])}>${_dcbOtrosOpen?'▲ ocultar':'▼ detalle'}</span>` : '';
     const row = `
-    <div class="dcb-legend-row" onmouseenter="dcbProdHover(${i})" onmouseleave="dcbProdLeave()" ${p.esOtros?'onclick="dcbToggleOtros(event)"':''}>
+    <div class="dcb-legend-row" ${_acc('mouseenter','dcbProdHover',[i])} ${_acc('mouseleave','dcbProdLeave')} ${p.esOtros?_acc('click','dcbToggleOtros',[_accEV]):''}>
       <span class="dcb-legend-dot" style="background:${p.color};color:${p.color};"></span>
       <span class="dcb-t2" style="flex:1;">${esc(p.name)}${otrosBtn}</span>
       <span class="dcb-mono dcb-t3">${p.value}</span>
@@ -1112,7 +1114,7 @@ function renderDcbTrendBody(){
     <path d="${line}" fill="none" stroke="#007098" stroke-width="2.5" stroke-linecap="round" filter="url(#dcb-trend-glow)"></path>
     ${pts.map((p,i)=>`
       <circle class="dcb-tr-pt" cx="${p.x}" cy="${p.y}" r="5" fill="#fff" stroke="#007098" stroke-width="2.5"
-        onclick="dcbGoMonth(${yms[i].y},${yms[i].m})">
+        ${_acc('click','dcbGoMonth',[yms[i].y,yms[i].m])}>
         <title>${DCB_MESES[yms[i].m-1]} ${yms[i].y}: ${p.v.toFixed(2)} pts — clic para ver ese mes</title></circle>
       <text x="${p.x}" y="${H-10}" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="${yms[i].ym===curYM?'#007098':'#62707a'}" font-weight="${yms[i].ym===curYM?'700':'400'}">${DCB_MESES[yms[i].m-1]}</text>`).join('')}
   </svg>`;
@@ -1134,7 +1136,7 @@ function renderDcbTopAgentes(){
   const nCom = sorted.filter(a=>comisionaEnMes(a, ym)).length;
   return `<div class="dcb-card in-glass">
     <div class="dcb-card-head" style="margin-bottom:12px;"><h3>Agentes · ${nCom} comisionan</h3>
-      <a href="#" class="dcb-card-tag" style="text-decoration:none;cursor:pointer;" onclick="dcbToggleTop();return false;">${_dcbTopAll?'Ver top 6 ←':'Ver todos →'}</a></div>
+      <a href="#" class="dcb-card-tag" style="text-decoration:none;cursor:pointer;" ${_acc('click','dcbToggleTop',null,{prevent:true})}>${_dcbTopAll?'Ver top 6 ←':'Ver todos →'}</a></div>
     <div class="dcb-top-grid">${top.map((a,i)=>`${i===nCom&&i>0?`
       <div class="dcb-t4" style="grid-column:1/-1;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-top:1px solid currentColor;padding-top:10px;margin-top:4px;opacity:.8;">No comisionan</div>`:''}
       <div class="dcb-top-card"${comisionaEnMes(a, ym)?'':' style="opacity:.6;"'}>
@@ -1320,3 +1322,6 @@ async function loadData(){
   // ── Llamada 2: Leads del mes actual (filtrado, sin limit=10000) ──
   await loadData();
 })();
+
+CRMAcciones.registrar(['changeMonth','switchView','cycleAgentTipo','navAgent','toggleExcluido','updatePayKPIs',
+  'dcbProdHover','dcbProdLeave','dcbToggleOtros','dcbGoMonth','dcbToggleTop']);

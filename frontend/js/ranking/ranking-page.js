@@ -161,7 +161,7 @@
     const url = buildAgentAvatarUrl(agent);
     if (url) {
       const fallbackSvg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="100%" height="100%" fill="#e2e8f0"/><circle cx="60" cy="45" r="26" fill="#f8fafc"/><rect x="15" y="80" width="90" height="22" rx="10" fill="#f8fafc"/></svg>');
-      return `<img src="${escapeAttr(url)}" alt="${escapeAttr(altText)}" class="avatar-photo" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,${fallbackSvg}'">`;
+      return `<img src="${escapeAttr(url)}" alt="${escapeAttr(altText)}" class="avatar-photo" loading="lazy" ${CRMAcciones.attr('error','_accImgRespaldo',[CRMAcciones.EL,'data:image/svg+xml;utf8,'+fallbackSvg])}>`;
     }
     return '<i class="fas fa-user"></i>';
   };
