@@ -2628,74 +2628,9 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
           }
         });
 
-        const resumen = {
-          clientes: cantidadVentas,
-          lineas_total: cantidadLineas,
-          lineas_active: lineasActivas,
-          lineas_pending: lineasPendientes,
-          lineas_completed: lineasCompleted,
-          lineas_otros: lineasOtros,
-          inferred_line_status_from_client_status: inferredFromClientStatus,
-          multi_line_missing_lineas_status: multiLineMissingLineStatus
-        };
-        if (samplesMissing.length) console.table(samplesMissing);
-        if (mismatchesJonathan.length) {
-          console.table(mismatchesJonathan.slice(0, 80));
-        }
+        // (Aquí había volcados de depuración con console.table — clientes, agentes y status —
+        //  visibles en la consola de producción. Quitados el 01-12-2026; ver tests/test_csp.py.)
 
-        // Logs separados por team/supervisor
-        try {
-          const teamsArr = Array.from(byTeam.values())
-            .sort((a, b) => (b.lineas_active - a.lineas_active) || (b.lineas_total - a.lineas_total) || a.team.localeCompare(b.team));
-          console.table(teamsArr);
-        } catch (e) {
-          console.warn('No se pudo imprimir tabla por team:', e?.message);
-        }
-
-        try {
-          const rawArr = Array.from(rawTeamCounts.entries())
-            .map(([raw, clientes]) => ({ raw, normalized: normalizeTeamKey(raw), clientes }))
-            .sort((a, b) => (b.clientes - a.clientes) || a.normalized.localeCompare(b.normalized) || a.raw.localeCompare(b.raw));
-          console.table(rawArr.slice(0, 50));
-        } catch (e) {
-          console.warn('No se pudo imprimir debug team raw:', e?.message);
-        }
-
-        // Histograma de status por team: ayuda a detectar estados que deberían contarse como ACTIVE.
-        try {
-          Array.from(statusHistByTeam.entries()).forEach(([team, hist]) => {
-            const top = Array.from(hist.entries())
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 15)
-              .map(([status, count]) => ({ team, status, count }));
-            console.table(top);
-          });
-        } catch (e) {
-          console.warn('No se pudo imprimir histograma por team:', e?.message);
-        }
-
-        // Muestras por team de líneas NO-ACTIVE (cap 20)
-        try {
-          Array.from(nonActiveSamplesByTeam.entries()).forEach(([team, arr]) => {
-            if (arr && arr.length) {
-              console.table(arr);
-            }
-          });
-        } catch (e) {
-          console.warn('No se pudo imprimir muestras no-active:', e?.message);
-        }
-
-        // Muestras por team de líneas ACTIVE-like (cap 30)
-        try {
-          Array.from(activeSamplesByTeam.entries()).forEach(([team, arr]) => {
-            if (arr && arr.length) {
-              console.table(arr);
-            }
-          });
-        } catch (e) {
-          console.warn('No se pudo imprimir muestras active:', e?.message);
-        }
-        
         // Contar colchones (active/completed instalados en mes distinto al de venta)
         _markColchon(items);
         const colchonCount = items.filter(it => !!it._es_colchon).length;
