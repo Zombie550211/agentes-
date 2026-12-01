@@ -103,7 +103,29 @@
   function setSelectSafe(id,value){const el=document.getElementById(id);if(!el)return;const v=(value==null)?'':String(value).trim();if(!v){el.value='';return;}const opts=Array.from(el.options);if(opts.some(function(o){return o.value===v;})){el.value=v;return;}const vL=v.toLowerCase();const hit=opts.find(function(o){return o.value.toLowerCase()===vL;});if(hit){el.value=hit.value;return;}const vS=_stripAccents(vL);const hit2=opts.find(function(o){return _stripAccents(o.value.toLowerCase())===vS;});if(hit2){el.value=hit2.value;return;}const opt=document.createElement('option');opt.value=v;opt.textContent=v;el.appendChild(opt);el.value=v;}
   function fmtDate(rawDate){if(!rawDate)return'—';try{const str=String(rawDate).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(str)){const parts=str.split('-');const dt=new Date(parseInt(parts[0],10),parseInt(parts[1],10)-1,parseInt(parts[2],10));return dt.toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});}return new Date(rawDate).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});}catch(_){return String(rawDate);}}
   function cell(txt){return'<td>'+(txt||'—')+'</td>';}
-  function getUserData(){try{return JSON.parse(localStorage.getItem('user')||sessionStorage.getItem('user')||'{}');}catch(_){return{};}}
+  // El rol del usuario viene de /api/auth/verify-server (window.__sesion). El login actual
+  // ya NO rellena localStorage['user'], así que leer solo de ahí dejaba el rol vacío y el
+  // formulario de edición (status, mercado, etc.) salía DESHABILITADO para todos, incluidos
+  // administradores (no se podía cambiar de status). Se prioriza la sesión real.
+  var _sesionUser=null;
+  function getUserData(){
+    if(_sesionUser&&(_sesionUser.role||_sesionUser.rol))return _sesionUser;
+    try{return JSON.parse(localStorage.getItem('user')||sessionStorage.getItem('user')||'{}');}catch(_){return{};}
+  }
+  (function(){
+    try{
+      if(window.__sesion&&window.__sesion.then){
+        window.__sesion.then(function(d){
+          if(d&&d.user){
+            _sesionUser=d.user;
+            try{localStorage.setItem('user',JSON.stringify(d.user));}catch(_){}
+            // Si ya hay una ficha abierta, repintarla para que tome el rol real (canEdit).
+            try{if(typeof pintarDetalle==='function'&&__selLid)pintarDetalle();}catch(_){}
+          }
+        });
+      }
+    }catch(_){}
+  })();
   // Muestra el supervisor tal como lo guarda la BD (sin mapa de nombres hardcodeado).
   function fmtSupervisor(val){
     return val ? String(val).trim() : '—';
