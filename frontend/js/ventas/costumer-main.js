@@ -2894,7 +2894,16 @@
     // No re-registra el setInterval de loadInitialData(); replica la acción del
     // botón "Refrescar" (respeta el modo llamadas y el filtro de mes activo).
     (function(){
+      var _reloadRetry=null;
       async function reloadData(){
+        // No refrescar en vivo mientras el usuario está usando un control dentro de la
+        // lista o la ficha: elegir en el <select> de status, escribir una nota, etc.
+        // Reemplazar el DOM (lista.innerHTML) cierra de golpe el desplegable nativo
+        // abierto y no deja seleccionar. Se reintenta al soltar el control.
+        var ae=document.activeElement;
+        if(ae&&/^(SELECT|INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.closest&&ae.closest('#costumer-tbody,#cl-detalle')){
+          clearTimeout(_reloadRetry); _reloadRetry=setTimeout(reloadData,1500); return;
+        }
         try{
           if(__casosMode){
             var resCa=await AUTH.secureFetch('/api/casos/pendientes?full=1');
