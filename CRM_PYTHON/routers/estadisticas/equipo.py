@@ -1,12 +1,10 @@
-from collections import defaultdict
 from fastapi import APIRouter, Depends, Query
-from fastapi import Body
 from database_mysql import AsyncSessionLocal
 from sqlalchemy import text
 from deps import current_user
 from permissions import resolve_market_restriction
 from datetime import datetime, timezone
-from typing import Optional, List
+from typing import Optional
 from tiempo_sv import ahora_sv
 from equipos_permisos import cargar_resolver
 
@@ -23,18 +21,6 @@ def _to_ymd(d: datetime) -> str:
     return d.strftime("%Y-%m-%d")
 
 
-SAMPLE_DATA = [
-    {"TEAM": "TEAM IRANIA",           "Icon": 8,  "BAMO": 7,  "Total": 15, "Puntaje": 46.7},
-    {"TEAM": "TEAM ROBERTO VELASQUEZ","Icon": 12, "BAMO": 11, "Total": 23, "Puntaje": 47.8},
-    {"TEAM": "TEAM BRYAN PLEITEZ",    "Icon": 9,  "BAMO": 9,  "Total": 18, "Puntaje": 50.0},
-    {"TEAM": "TEAM MARISOL BELTRAN",  "Icon": 6,  "BAMO": 6,  "Total": 12, "Puntaje": 50.0},
-    {"TEAM": "TEAM RANDAL MARTINEZ",  "Icon": 11, "BAMO": 9,  "Total": 20, "Puntaje": 45.0},
-    {"TEAM": "TEAM LINEA",            "Icon": 4,  "BAMO": 4,  "Total": 8,  "Puntaje": 50.0},
-]
-
-@router.get("/test")
-async def equipo_test(user: dict = Depends(current_user)):
-    return {"success": True, "data": SAMPLE_DATA, "total": len(SAMPLE_DATA), "message": "Datos de prueba"}
 
 
 @router.get("/lista")
@@ -151,133 +137,4 @@ async def _equipo_estadisticas_core(fechaInicio=None, fechaFin=None, scope=None,
     }
 
 
-@router.get("/telefonos")
-async def equipo_telefonos(
-    fechaInicio: Optional[str] = Query(None),
-    fechaFin:    Optional[str] = Query(None),
-    user: dict = Depends(current_user),
-):
-    """Devuelve todos los teléfonos del mes y detecta duplicados."""
-    _sv = ahora_sv()  # «hoy»/«mes en curso» en hora de El Salvador
-    fi = fechaInicio or f"{_sv.year}-{str(_sv.month).zfill(2)}-01"
-    ff = fechaFin    or _sv.strftime("%Y-%m-%d")
-    params = {"fi": fi, "ff": ff}
-    try:
-        async with AsyncSessionLocal() as s:
-            r = await s.execute(text("""
-                SELECT
-                    id,
-                    COALESCE(telefono_principal, telefono, '') AS tel,
-                    nombre_cliente,
-                    UPPER(TRIM(COALESCE(supervisor, team, equipo, ''))) AS team_raw,
-                    supervisor, agente,
-                    status_grupo AS status,
-                    dia_venta,
-                    dia_instalacion
-                FROM leads
-                WHERE dia_venta BETWEEN :fi AND :ff
-                ORDER BY tel
-            """), params)
-            rows = r.mappings().all()
-            equipos = await cargar_resolver(s)
-    except Exception as e:
-        return {"success": False, "message": str(e)}
 
-    # Agrupar por teléfono para detectar duplicados
-    tel_map: dict = defaultdict(list)
-    for row in rows:
-        tel = str(row["tel"] or "").strip().replace(" ", "").replace("-", "")
-        if not tel:
-            continue
-        tel_map[tel].append({
-            "id":       str(row["id"]),
-            "nombre":   row["nombre_cliente"],
-            "team":     equipos.team(row["supervisor"], row["agente"], row["team_raw"]),
-            "status":   row["status"],
-            "dia_venta": str(row["dia_venta"] or ""),
-            "dia_instalacion": str(row["dia_instalacion"] or ""),
-        })
-
-    duplicados = {tel: leads for tel, leads in tel_map.items() if len(leads) > 1}
-
-    return {
-        "success": True,
-        "total_telefonos": len(tel_map),
-        "total_duplicados": len(duplicados),
-        "duplicados": [{"tel": tel, "veces": len(leads), "leads": leads} for tel, leads in duplicados.items()],
-        "fechaInicio": fi,
-        "fechaFin": ff,
-    }
-
-
-@router.post("/comparar-telefonos")
-async def equipo_comparar_telefonos(
-    fechaInicio: Optional[str] = Query(None),
-    fechaFin:    Optional[str] = Query(None),
-    telefonos: List[str] = Body(..., description="Lista de teléfonos del Excel"),
-    user: dict = Depends(current_user),
-):
-    """Compara una lista de teléfonos del Excel contra la BD."""
-    _sv = ahora_sv()  # «hoy»/«mes en curso» en hora de El Salvador
-    fi = fechaInicio or f"{_sv.year}-{str(_sv.month).zfill(2)}-01"
-    ff = fechaFin    or _sv.strftime("%Y-%m-%d")
-
-    def clean_tel(t: str) -> str:
-        return str(t or "").strip().replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
-
-    excel_set = {clean_tel(t) for t in telefonos if clean_tel(t)}
-
-    try:
-        async with AsyncSessionLocal() as s:
-            r = await s.execute(text("""
-                SELECT
-                    COALESCE(telefono_principal, telefono, '') AS tel,
-                    nombre_cliente,
-                    UPPER(TRIM(COALESCE(supervisor, team, equipo, ''))) AS team_raw,
-                    supervisor, agente,
-                    status_grupo AS status, dia_venta
-                FROM leads
-                WHERE dia_venta BETWEEN :fi AND :ff
-            """), {"fi": fi, "ff": ff})
-            rows = r.mappings().all()
-            equipos = await cargar_resolver(s)
-    except Exception as e:
-        return {"success": False, "message": str(e)}
-
-    db_map = {}
-    for row in rows:
-        tel = clean_tel(row["tel"])
-        if tel:
-            db_map[tel] = {"nombre": row["nombre_cliente"], "team": equipos.team(row["supervisor"], row["agente"], row["team_raw"]), "status": row["status"]}
-
-    db_set = set(db_map.keys())
-
-    en_excel_y_bd  = [{"tel": t, **db_map[t]} for t in excel_set & db_set]
-    solo_en_excel  = list(excel_set - db_set)
-    solo_en_bd     = [{"tel": t, **db_map[t]} for t in db_set - excel_set]
-
-    return {
-        "success": True,
-        "excel_total":    len(excel_set),
-        "bd_total":       len(db_set),
-        "coinciden":      len(en_excel_y_bd),
-        "solo_en_excel":  solo_en_excel,
-        "solo_en_bd":     solo_en_bd,
-    }
-
-
-@router.get("/debug")
-async def equipo_debug(user: dict = Depends(current_user)):
-    try:
-        async with AsyncSessionLocal() as s:
-            r = await s.execute(text("""
-                SELECT id, supervisor, team, equipo, mercado, status, dia_venta
-                FROM leads LIMIT 10
-            """))
-            sample = [dict(row) for row in r.mappings().all()]
-            for d in sample:
-                d["id"] = str(d["id"])
-                if d.get("dia_venta"): d["dia_venta"] = str(d["dia_venta"])
-    except Exception as e:
-        sample = [{"error": str(e)}]
-    return {"success": True, "sample": sample}

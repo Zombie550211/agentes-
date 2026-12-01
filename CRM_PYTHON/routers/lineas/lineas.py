@@ -1292,9 +1292,12 @@ async def lineas_registrar_llamada(
 # registros pero SOLO columnas no sensibles: sin teléfonos, número de cuenta,
 # PIN, dirección ni imágenes (de lines_data se conserva solo el servicio).
 
+# Estadísticas y Ranking de Líneas: lo ve cualquier usuario y abarca TODOS los clientes,
+# así que no lleva datos del cliente (ni nombre, ni teléfonos: lines_data se recorta al
+# servicio más abajo). Auditoría E2-9.
 _STATS_COLS = ("id, team, supervisor, agente, agente_nombre, agente_asignado, "
                "collection_name, cantidad_lineas, dia_venta, dia_instalacion, "
-               "status, mercado, nombre_cliente, servicios, lineas_status, "
+               "status, mercado, servicios, lineas_status, "
                "lines_data, created_at")
 
 

@@ -435,7 +435,7 @@ async def dashboard_home(user: dict = Depends(current_user)):
 
 
 @router.get("/actividades")
-async def get_actividades(user: dict = Depends(current_user)):
+async def get_actividades(user: dict = Depends(rbac.requiere("paneles.ver_todo"))):  # E2-11: clientes de todos
     """Endpoint liviano para auto-refresh de actividades recientes (sin caché)."""
     def _tiempo_relativo(ts):
         if not ts: return "Reciente"
@@ -500,13 +500,28 @@ async def ventas_del_dia(fecha: _dt.date | None = None, user: dict = Depends(cur
         """), {"f": fecha.isoformat()})
         rows = r.mappings().all()
 
+    # La Agenda la ve todo el CRM (hora, agente y team de cada venta), pero el NOMBRE DEL
+    # CLIENTE solo quien puede verlo: administración/BO todos, el supervisor los de su team,
+    # el agente los suyos (auditoría E2-10; antes cualquiera veía los clientes de todos).
+    ver_todo = rbac.tiene(user, "paneles.ver_todo")
+    su_equipo = rbac.tiene(user, "paneles.su_equipo")
+    yo = (user.get("username") or "").strip().upper()
+    mi_team = (user.get("team") or "").strip().upper()
+
+    def _ve_cliente(row) -> bool:
+        if ver_todo:
+            return True
+        if su_equipo and mi_team and (row["team"] or "").strip().upper() == mi_team:
+            return True
+        return bool(yo) and (row["agente"] or "").strip().upper() == yo
+
     ventas = []
     for row in rows:
         ts = row["created_at"]
         hora = ts.replace(tzinfo=_dt.timezone.utc).astimezone(TZ_SV).strftime("%H:%M") if ts else None
         ventas.append({
             "hora":    hora,
-            "cliente": row["nombre_cliente"] or "—",
+            "cliente": (row["nombre_cliente"] or "—") if _ve_cliente(row) else "Cliente de otro equipo",
             "agente":  row["agente"] or "—",
             "team":    row["team"] or "",
         })

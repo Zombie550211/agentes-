@@ -12,7 +12,7 @@ from scoring import score_for
 from validators import ImagenUrl
 import realtime
 from tiempo_sv import ahora_sv
-from estado_comision import (INICIAL as INICIAL_COMISION, SQL_REPRO_SI_PENDIENTE, grupo as grupo_comision,
+from estado_comision import (SQL_REPRO_SI_PENDIENTE, grupo as grupo_comision,
                              inicial_para as comision_inicial_para, normalizar as normalizar_comision)
 import rbac
 import logging
@@ -979,7 +979,7 @@ async def comisiones_agents(
     month:       Optional[str] = Query(None),
     year:        Optional[str] = Query(None),
     debug:       Optional[str] = Query(None),
-    user: dict = Depends(current_user),
+    user: dict = Depends(rbac.requiere("comisiones.gestionar")),  # E2-12: datos de todos los agentes
 ):
     _sv = ahora_sv()  # «hoy»/«mes en curso» en hora de El Salvador
     if month and re.match(r"^\d{4}-\d{2}$", month):
@@ -1021,7 +1021,7 @@ async def comisiones_agents(
 async def comisiones_agentes_mes(
     month: Optional[str] = Query(None),
     year:  Optional[str] = Query(None),
-    user: dict = Depends(current_user),
+    user: dict = Depends(rbac.requiere("comisiones.gestionar")),  # E2-12: datos de todos los agentes
 ):
     return await comisiones_agents(fechaInicio=None, fechaFin=None, month=month, year=year, debug=None, user=user)
 
@@ -1119,6 +1119,17 @@ async def comisiones_agentes_lineas(
         row["team"] = tm["team"] if tm else ""
         row["team_token"] = tm["team_token"] if tm else ""
         row["team_label"] = tm["team_label"] if tm else "Sin team"
+
+    # Montos de comisión: cada agente ve SOLO el suyo; el supervisor de Líneas, los de su
+    # team; quien gestiona comisiones, todos (decisión del 01-12-2026, auditoría E2-13:
+    # antes cualquier usuario recibía los montos de todos los agentes de Líneas).
+    if not rbac.tiene(user, "comisiones.gestionar"):
+        yo = {_norm(user.get("username")), _norm(user.get("name"))} - {""}
+        mi_team = _norm(user.get("team"))
+        es_sup = rbac.tiene(user, "lineas.supervisar")
+        rows = [row for row in rows
+                if _norm(row.get("nombre")) in yo
+                or (es_sup and mi_team and _norm(row.get("team")) == mi_team)]
 
     return {"success": True, "data": rows, "config": _LINEAS_COMISION_CONFIG}
 
@@ -1875,50 +1886,6 @@ async def debug_search_lead(lead_id: str, user: dict = Depends(current_user)):
 
 
 # ── LINEAS-TEAM (duplicate routes from lineas.py for compatibility) ─
-@router.get("/api/lineas-team")
-async def get_lineas_team(
-    month:      Optional[str] = Query(None),
-    status:     Optional[str] = Query(None),
-    supervisor: Optional[str] = Query(None),
-    user: dict = Depends(current_user),
-):
-    role     = str(user.get("role", "")).lower()
-    username = user.get("username", "")
-    is_admin_bo  = any(r in role for r in ["admin", "backoffice"])
-    is_supervisor = "supervisor" in role
-
-    where = ["1=1"]
-    params: dict = {}
-    if not is_admin_bo and not is_supervisor:
-        display = username.replace(".", " ").replace("_", " ").upper()
-        where.append("(agente = :u OR agente_nombre = :u OR agente = :d OR agente_nombre = :d)")
-        params["u"] = username
-        params["d"] = display
-
-    if status:
-        where.append("LOWER(status) = :st")
-        params["st"] = status.lower()
-
-    async with AsyncSessionLocal() as s:
-        r = await s.execute(text(f"""
-            SELECT *, collection_name AS _collection
-            FROM lineas_clientes WHERE {' AND '.join(where)}
-            ORDER BY created_at DESC LIMIT 2000
-        """), params)
-        leads = []
-        for row in r.mappings().all():
-            d = descifrar_fila(dict(row))
-            d.pop("pin_seguridad", None)  # el PIN solo por /api/lineas-team/{id}/pin
-            d["_id"] = str(d.get("id", ""))
-            for col in ("servicios", "telefonos", "lineas_status", "lines_data"):
-                v = d.get(col)
-                if isinstance(v, str):
-                    try: d[col] = json.loads(v)
-                    except (ValueError, TypeError): d[col] = None
-            if d.get("dia_venta"): d["dia_venta"] = str(d["dia_venta"])
-            leads.append(d)
-
-    return {"success": True, "data": leads, "count": len(leads)}
 
 
 class LineasTeamStatusBody(BaseModel):
@@ -1927,26 +1894,6 @@ class LineasTeamStatusBody(BaseModel):
     collectionName: Optional[str] = None
 
 
-@router.put("/api/lineas-team/status")
-async def update_lineas_team_status(body: LineasTeamStatusBody, user: dict = Depends(current_user)):
-    if not body.id or not body.status:
-        raise HTTPException(400, "id y status requeridos")
-    mysql_id, mongo_id = _find_id(body.id)
-    async with AsyncSessionLocal() as s:
-        if mysql_id:
-            r = await s.execute(text(
-                "UPDATE lineas_clientes SET status = :st, updated_at = :now WHERE id = :id"
-            ), {"st": body.status, "now": _utcnow(), "id": mysql_id})
-        else:
-            r = await s.execute(text(
-                "UPDATE lineas_clientes SET status = :st, updated_at = :now WHERE mongo_id = :mid"
-            ), {"st": body.status, "now": _utcnow(), "mid": mongo_id})
-        await s.commit()
-        if r.rowcount == 0:
-            raise HTTPException(404, "Registro no encontrado")
-    await _notify("lineas", "status")
-    return {"success": True, "message": "Status actualizado"}
-
 
 class LineasLineStatusBody(BaseModel):
     id: str
@@ -1954,34 +1901,6 @@ class LineasLineStatusBody(BaseModel):
     lineStatus: str
     collectionName: Optional[str] = None
 
-
-@router.put("/api/lineas-team/line-status")
-async def update_lineas_team_line_status(body: LineasLineStatusBody, user: dict = Depends(current_user)):
-    if not body.id:
-        raise HTTPException(400, "id requerido")
-    mysql_id, mongo_id = _find_id(body.id)
-    new_status = body.lineStatus.upper()
-    idx = int(body.lineIndex)
-    async with AsyncSessionLocal() as s:
-        if mysql_id:
-            r = await s.execute(text(
-                "UPDATE lineas_clientes SET "
-                "lineas_status = JSON_SET(COALESCE(lineas_status,'{}'), CONCAT('$.\"', :idx, '\"'), :st), "
-                "lines_data = JSON_SET(COALESCE(lines_data,'[]'), CONCAT('$[', :idx, '].estado'), :st), "
-                "updated_at = :now WHERE id = :id"
-            ), {"idx": str(idx), "st": new_status, "now": _utcnow(), "id": mysql_id})
-        else:
-            r = await s.execute(text(
-                "UPDATE lineas_clientes SET "
-                "lineas_status = JSON_SET(COALESCE(lineas_status,'{}'), CONCAT('$.\"', :idx, '\"'), :st), "
-                "lines_data = JSON_SET(COALESCE(lines_data,'[]'), CONCAT('$[', :idx, '].estado'), :st), "
-                "updated_at = :now WHERE mongo_id = :mid"
-            ), {"idx": str(idx), "st": new_status, "now": _utcnow(), "mid": mongo_id})
-        await s.commit()
-        if r.rowcount == 0:
-            raise HTTPException(404, "Registro no encontrado")
-    await _notify("lineas", "line-status")
-    return {"success": True, "message": "Estado de línea actualizado"}
 
 
 @router.get("/api/lineas-team/collections")

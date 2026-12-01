@@ -176,8 +176,10 @@ _VERSION_VACIA = ""  # agente sin ningún día cargado en la semana
 
 
 def _ip(request: Request) -> str:
-    return request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (
-        request.client.host if request.client else "")
+    # No leer X-Forwarded-For a mano: su primer valor lo pone el propio cliente y se puede
+    # falsificar (auditoría E2-7). uvicorn ya pone en request.client la IP real que
+    # manda nginx (confía solo en 127.0.0.1).
+    return request.client.host if request.client else ""
 
 
 # ── Modelos ─────────────────────────────────────────────────────

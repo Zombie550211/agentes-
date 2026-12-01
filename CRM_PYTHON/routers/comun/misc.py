@@ -59,12 +59,14 @@ async def protected(user: dict = Depends(current_user)):
 
 
 # ── GET /api/phones-unified ───────────────────────────────────────
+# Teléfonos y nombres de TODOS los clientes (cuadratura de teléfonos). Solo quien ve los
+# datos de todos los equipos: antes lo descargaba cualquier usuario (auditoría E2-3).
 @router.get("/api/phones-unified")
 async def phones_unified(
     month:  Optional[int] = Query(None),
     year:   Optional[int] = Query(None),
     source: Optional[str] = Query(None),
-    user:   dict = Depends(current_user),
+    user:   dict = Depends(rbac.requiere("paneles.ver_todo")),
 ):
     use_residencial = not source or source == "residencial"
     use_lineas      = not source or source == "lineas"
@@ -314,16 +316,6 @@ async def customers_agents_summary(user: dict = Depends(current_user)):
 
 
 # ── GET /api/supervisors-list ─────────────────────────────────────
-@router.get("/api/supervisors-list")
-async def supervisors_list(user: dict = Depends(current_user)):
-    if not rbac.tiene(user, "usuarios.gestionar"):
-        raise HTTPException(403, "No autorizado")
-    async with AsyncSessionLocal() as s:
-        r = await s.execute(text(
-            "SELECT DISTINCT username FROM users WHERE LOWER(role) LIKE '%supervisor%' ORDER BY username"
-        ))
-        sups = [row["username"] for row in r.mappings().all()]
-    return {"success": True, "supervisors": sorted(sups)}
 
 
 # ── GET /api/supervisors/:team ────────────────────────────────────

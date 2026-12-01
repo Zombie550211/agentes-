@@ -273,7 +273,15 @@ async def agents_list(seccion: str = "", user: dict = Depends(current_user)):
     sec = (seccion or "").strip().lower()
     if sec:
         users = [u for u in users if team_seccion(u.get("team", ""), u.get("role", "")) == sec]
-    return {"success": True, "agents": [_serialize(u) for u in users], "count": len(users)}
+    agentes = [_serialize(u) for u in users]
+    # Correo y permisos de cada cuenta: solo quien gestiona la lista de usuarios. Las
+    # pantallas que usan esta lista para selectores y rankings solo necesitan nombre y
+    # team (auditoría E2-6: antes cualquier agente recibía los correos de todo el personal).
+    if not rbac.tiene(user, "usuarios.ver_lista"):
+        for a in agentes:
+            a.pop("email", None)
+            a.pop("permissions", None)
+    return {"success": True, "agents": agentes, "count": len(agentes)}
 
 
 @router.get("/registro")
