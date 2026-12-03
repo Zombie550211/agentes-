@@ -1237,44 +1237,126 @@ async def exportar_xlsx(
     )
 
 
+_EXPORT_ANCHOS = {"ID": 8, "Fecha transferencia": 17, "Dirección": 20, "Cliente": 22,
+                  "Teléfono": 14, "Dirección cliente": 28, "Motivo": 26,
+                  "Nota del status": 28, "Fecha del status": 16}
+
+
+def _col_letra(n: int) -> str:
+    """1 → A, 27 → AA (para las referencias de celda del .xlsx)."""
+    s = ""
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def _xml_esc(v: str) -> str:
+    return (v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
+
+
 def _xlsx_bytes(filas: list[dict]) -> bytes:
-    from openpyxl import Workbook
-    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-    from openpyxl.utils import get_column_letter
+    """Genera un .xlsx (ZIP + XML) solo con la librería estándar: así el servidor no
+    necesita openpyxl. Cabecera con estilo (fondo azul, texto blanco), fila fija y
+    autofiltro. Los números van como celda numérica; el resto como texto en línea."""
+    import zipfile
 
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Transferencias"
-    azul = PatternFill("solid", fgColor="1F4E78")
-    blanco = Font(bold=True, color="FFFFFF")
-    _linea = Side(style="thin", color="E0E0E0")
-    borde = Border(left=_linea, right=_linea, top=_linea, bottom=_linea)
+    ncols = len(_EXPORT_COLUMNAS)
+    ult = _col_letra(ncols)
+    nfilas = len(filas) + 1
 
-    ws.append([et for _, et in _EXPORT_COLUMNAS])
-    for c in range(1, len(_EXPORT_COLUMNAS) + 1):
-        cell = ws.cell(row=1, column=c)
-        cell.fill, cell.font = azul, blanco
-        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        cell.border = borde
-    ws.row_dimensions[1].height = 30
+    def celda(ref: str, valor, estilo: str = "") -> str:
+        s = f' s="{estilo}"' if estilo else ""
+        if valor is None or valor == "" or isinstance(valor, bool):
+            return f'<c r="{ref}"{s}/>'
+        if isinstance(valor, (int, float)):
+            return f'<c r="{ref}"{s}><v>{valor}</v></c>'
+        return (f'<c r="{ref}"{s} t="inlineStr"><is>'
+                f'<t xml:space="preserve">{_xml_esc(str(valor))}</t></is></c>')
 
-    for f in filas:
-        ws.append([f.get(k) for k, _ in _EXPORT_COLUMNAS])
-    for row in ws.iter_rows(min_row=2, max_row=ws.max_row, max_col=len(_EXPORT_COLUMNAS)):
-        for cell in row:
-            cell.border = borde
-            cell.alignment = Alignment(vertical="top", wrap_text=True)
+    filas_xml = ["<row r=\"1\">" + "".join(
+        celda(f"{_col_letra(i + 1)}1", et, "1") for i, (_, et) in enumerate(_EXPORT_COLUMNAS)
+    ) + "</row>"]
+    for n, f in enumerate(filas, start=2):
+        filas_xml.append(f'<row r="{n}">' + "".join(
+            celda(f"{_col_letra(i + 1)}{n}", f.get(k)) for i, (k, _) in enumerate(_EXPORT_COLUMNAS)
+        ) + "</row>")
 
-    anchos = {"ID": 8, "Fecha transferencia": 17, "Dirección": 20, "Cliente": 22,
-              "Teléfono": 14, "Dirección cliente": 28, "Motivo": 26, "Nota del status": 28,
-              "Fecha del status": 16}
-    for i, (_, et) in enumerate(_EXPORT_COLUMNAS, start=1):
-        ws.column_dimensions[get_column_letter(i)].width = anchos.get(et, 18)
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:{get_column_letter(len(_EXPORT_COLUMNAS))}{ws.max_row}"
+    cols_xml = "".join(
+        f'<col min="{i + 1}" max="{i + 1}" width="{_EXPORT_ANCHOS.get(et, 18)}" customWidth="1"/>'
+        for i, (_, et) in enumerate(_EXPORT_COLUMNAS))
+
+    sheet = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<sheetViews><sheetView workbookViewId="0">'
+        '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+        '</sheetView></sheetViews>'
+        f'<cols>{cols_xml}</cols>'
+        f'<sheetData>{"".join(filas_xml)}</sheetData>'
+        f'<autoFilter ref="A1:{ult}{nfilas}"/>'
+        '</worksheet>'
+    )
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        '</Types>'
+    )
+    rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>'
+    )
+    workbook = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets><sheet name="Transferencias" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    )
+    wb_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        '</Relationships>'
+    )
+    styles = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<fonts count="2">'
+        '<font><sz val="11"/><name val="Calibri"/></font>'
+        '<font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font>'
+        '</fonts>'
+        '<fills count="3">'
+        '<fill><patternFill patternType="none"/></fill>'
+        '<fill><patternFill patternType="gray125"/></fill>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/></patternFill></fill>'
+        '</fills>'
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        '<cellXfs count="2">'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">'
+        '<alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+        '</cellXfs>'
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+        '</styleSheet>'
+    )
 
     buf = io.BytesIO()
-    wb.save(buf)
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", content_types)
+        z.writestr("_rels/.rels", rels)
+        z.writestr("xl/workbook.xml", workbook)
+        z.writestr("xl/_rels/workbook.xml.rels", wb_rels)
+        z.writestr("xl/styles.xml", styles)
+        z.writestr("xl/worksheets/sheet1.xml", sheet)
     return buf.getvalue()
 
 
