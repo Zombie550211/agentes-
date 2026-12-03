@@ -30,13 +30,15 @@ Visibilidad del historial:
   - agente              → las que hizo o recibió él.
 """
 import asyncio
+import io
 import os
 from datetime import datetime, timedelta, timezone
 import re
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
@@ -1133,6 +1135,147 @@ async def listar(seccion: str, desde: str = "", hasta: str = "", buscar: str = "
         f["puede_lineas"] = (gestion or receptor) and f["resultado"] == "completada" and \
             f["seccion_origen"] == "residencial" and not f["lineas"]
     return {"success": True, "transferencias": filas}
+
+
+# ── GET /api/transferencias/export.xlsx ─────────────────────────────
+# Exporta a Excel las transferencias de la sección (enviadas/recibidas) en un
+# rango, filtrando por los status elegidos. Solo gestión (transferencias.ver_todas):
+# un agente o supervisor no exporta datos de todos. openpyxl arma el .xlsx en memoria.
+_EXPORT_COLUMNAS = [
+    ("id", "ID"),
+    ("fecha", "Fecha transferencia"),
+    ("origen", "Dirección"),
+    ("agente_origen", "Agente que transfirió"),
+    ("team_origen", "Team origen"),
+    ("nombre_cliente", "Cliente"),
+    ("telefono", "Teléfono"),
+    ("direccion", "Dirección cliente"),
+    ("motivo", "Motivo"),
+    ("team_destino", "Team destino"),
+    ("agente_destino", "Agente que recibió"),
+    ("resultado", "Status"),
+    ("resultado_nota", "Nota del status"),
+    ("resultado_fecha", "Fecha del status"),
+    ("resultado_por", "Cerrada por"),
+    ("lineas", "Líneas vendidas"),
+    ("valor_linea", "Valor por línea"),
+]
+_EXPORT_MAX = 20000
+
+
+@router.get("/export.xlsx")
+async def exportar_xlsx(
+    seccion: str,
+    tipo: str = Query("", description="enviada | recibida | '' (ambas)"),
+    desde: str = "",
+    hasta: str = "",
+    estados: str = Query("", description="claves de status separadas por coma; 'pendiente' = sin cerrar"),
+    user: dict = Depends(current_user),
+):
+    if not rbac.tiene(user, "transferencias.ver_todas"):
+        raise HTTPException(403, "No autorizado")
+    seccion = _validar_seccion(seccion)
+
+    where = ["1=1"]
+    params: dict = {}
+    if tipo == "enviada":
+        where.append("t.seccion_origen = :sec"); params["sec"] = seccion
+    elif tipo == "recibida":
+        where.append("t.seccion_origen = :sec"); params["sec"] = _contraria(seccion)
+    else:
+        where.append("t.seccion_origen IN (:sec, :sec2)")
+        params["sec"], params["sec2"] = seccion, _contraria(seccion)
+
+    params.update(_rango_dias_sv(desde, hasta))
+    if "desde" in params:
+        where.append("t.created_at >= :desde")
+    if "hasta" in params:
+        where.append("t.created_at < :hasta")
+
+    # Status: solo claves conocidas (lista blanca RESULTADOS); 'pendiente' = sin resultado.
+    pedidos = [e.strip() for e in (estados or "").split(",") if e.strip()]
+    validos = [e for e in pedidos if e in RESULTADOS]
+    conds = []
+    if validos:
+        marcas = {f"st{i}": v for i, v in enumerate(validos)}
+        conds.append("t.resultado IN (" + ", ".join(":" + k for k in marcas) + ")")
+        params.update(marcas)
+    if "pendiente" in pedidos:
+        conds.append("(t.resultado IS NULL OR t.resultado = '')")
+    if conds:
+        where.append("(" + " OR ".join(conds) + ")")
+
+    async with AsyncSessionLocal() as s:
+        r = await s.execute(text(f"""
+            SELECT t.id, t.seccion_origen,
+                   DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i') AS fecha,
+                   t.created_by_nombre AS agente_origen, t.created_by_team AS team_origen,
+                   t.nombre_cliente, t.telefono, t.direccion, t.motivo,
+                   t.team_destino, t.agente_destino_nombre AS agente_destino,
+                   t.resultado, t.resultado_nota,
+                   DATE_FORMAT(t.resultado_at, '%Y-%m-%d %H:%i') AS resultado_fecha,
+                   t.resultado_por, t.lineas, t.valor_linea
+            FROM transferencias_llamadas t
+            WHERE {' AND '.join(where)}
+            ORDER BY t.created_at DESC
+            LIMIT {_EXPORT_MAX}
+        """), params)
+        filas = [dict(x) for x in r.mappings().all()]
+
+    for f in filas:
+        f["origen"] = "Residencial → Líneas" if f["seccion_origen"] == "residencial" else "Líneas → Residencial"
+        res = f.get("resultado")
+        f["resultado"] = RESULTADOS.get(res, res) if res else "Sin cerrar"
+        f["valor_linea"] = float(f["valor_linea"]) if f["valor_linea"] is not None else None
+
+    datos = await asyncio.to_thread(_xlsx_bytes, filas)
+    nombre = f"transferencias_{seccion}_{_hoy_sv().isoformat()}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(datos),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
+
+
+def _xlsx_bytes(filas: list[dict]) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Transferencias"
+    azul = PatternFill("solid", fgColor="1F4E78")
+    blanco = Font(bold=True, color="FFFFFF")
+    _linea = Side(style="thin", color="E0E0E0")
+    borde = Border(left=_linea, right=_linea, top=_linea, bottom=_linea)
+
+    ws.append([et for _, et in _EXPORT_COLUMNAS])
+    for c in range(1, len(_EXPORT_COLUMNAS) + 1):
+        cell = ws.cell(row=1, column=c)
+        cell.fill, cell.font = azul, blanco
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = borde
+    ws.row_dimensions[1].height = 30
+
+    for f in filas:
+        ws.append([f.get(k) for k, _ in _EXPORT_COLUMNAS])
+    for row in ws.iter_rows(min_row=2, max_row=ws.max_row, max_col=len(_EXPORT_COLUMNAS)):
+        for cell in row:
+            cell.border = borde
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+
+    anchos = {"ID": 8, "Fecha transferencia": 17, "Dirección": 20, "Cliente": 22,
+              "Teléfono": 14, "Dirección cliente": 28, "Motivo": 26, "Nota del status": 28,
+              "Fecha del status": 16}
+    for i, (_, et) in enumerate(_EXPORT_COLUMNAS, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = anchos.get(et, 18)
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(_EXPORT_COLUMNAS))}{ws.max_row}"
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
 
 
 # ── GET /api/transferencias/lineas-pendientes ───────────────────────

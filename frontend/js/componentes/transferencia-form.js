@@ -203,6 +203,10 @@
           '<label>Supervisor<select id="trf-f-sup"><option value="">Todos</option></select></label>' +
           '<label>Agente<select id="trf-f-agente"><option value="">Todos</option></select></label>' +
           '<button type="button" id="trf-f-limpiar" class="trf-f-limpiar">Limpiar filtros</button>' +
+          (esGestion()
+            ? '<button type="button" id="trf-export" class="trf-f-export" title="Descargar a Excel los status que elijas">' +
+                '<i class="ph ph-microsoft-excel-logo" aria-hidden="true"></i> Exportar a Excel</button>'
+            : '') +
         '</div>' +
         '<div class="trf-hist-body" id="trf-hist-body"></div>' +
       '</section>' +
@@ -263,6 +267,7 @@
       ['#trf-f-team', '#trf-f-sup', '#trf-f-agente'].forEach((id) => { q(id).value = ''; });
       pintarHistorial();
     });
+    if (q('#trf-export')) q('#trf-export').addEventListener('click', abrirExportar);
     q('form.trf-form').addEventListener('submit', onSubmit);
     q('#trf-buscar').addEventListener('input', function () {
       clearTimeout(busqTimer);
@@ -545,6 +550,87 @@
   }
   function esSupervisor() { return /supervisor/i.test(String(usuarioSesion().role || '')); }
   function miUsuario() { return String(usuarioSesion().username || '').toLowerCase(); }
+
+  // Gestión = ve y exporta TODAS las transferencias (roles Administrador / Back office;
+  // el backend revalida con transferencias.ver_todas y responde 403 si no lo es).
+  function esGestion() {
+    const r = String(usuarioSesion().role || '').toLowerCase();
+    return /admin/.test(r) || /back\s*office/.test(r) || r === 'bo';
+  }
+
+  // Status que puede tener una transferencia (para el diálogo de exportación): los de
+  // RESULTADOS más «Sin cerrar» (sin resultado todavía).
+  const EXPORT_ESTADOS = Object.keys(RESULTADOS)
+    .map((k) => ({ k: k, label: RESULTADOS[k].label }))
+    .concat([{ k: 'pendiente', label: 'Sin cerrar (pendiente)' }]);
+
+  /** Diálogo: elegir qué status exportar y descargar el .xlsx del periodo y tipo actuales. */
+  function abrirExportar() {
+    const { desde, hasta } = rango();
+    const dir = filtroTipo === 'recibida' ? 'recibidas' : 'enviadas';
+    const fondo = document.createElement('div');
+    fondo.className = 'trf-dlg-fondo';
+    fondo.innerHTML =
+      '<div class="trf-dlg trf-dlg-export" role="dialog" aria-modal="true" aria-labelledby="trf-exp-t">' +
+        '<div class="trf-dlg-rank-cab">' +
+          '<div><h3 class="trf-dlg-t" id="trf-exp-t">Exportar a Excel</h3>' +
+          '<p class="trf-dlg-sub">' + dir + ' · ' + corta(desde) + ' al ' + corta(hasta) +
+            '. Elige los status a incluir.</p></div>' +
+          '<button type="button" class="trf-dlg-x" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>' +
+        '</div>' +
+        '<div class="trf-exp-body">' +
+          '<label class="trf-exp-op trf-exp-todos"><input type="checkbox" id="trf-exp-todos" checked> <b>Todos</b></label>' +
+          EXPORT_ESTADOS.map((e) =>
+            '<label class="trf-exp-op"><input type="checkbox" class="trf-exp-est" value="' + esc(e.k) + '" checked> ' +
+              esc(e.label) + '</label>').join('') +
+        '</div>' +
+        '<div class="trf-dlg-msg" id="trf-exp-msg" role="status" aria-live="polite"></div>' +
+        '<div class="trf-dlg-pie">' +
+          '<button type="button" class="trf-pausa-btn trf-exp-cancel">Cancelar</button>' +
+          '<button type="button" class="trf-pausa-btn trf-exp-ok">Descargar Excel</button>' +
+        '</div>' +
+      '</div>';
+    const ests = () => Array.prototype.slice.call(fondo.querySelectorAll('.trf-exp-est'));
+    function cerrar() {
+      document.removeEventListener('keydown', onKey, true);
+      fondo.remove();
+      const b = q('#trf-export'); if (b && document.contains(b)) b.focus();
+    }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }
+    fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+    fondo.querySelector('.trf-dlg-x').addEventListener('click', cerrar);
+    fondo.querySelector('.trf-exp-cancel').addEventListener('click', cerrar);
+    const todos = fondo.querySelector('#trf-exp-todos');
+    todos.addEventListener('change', () => ests().forEach((c) => { c.checked = todos.checked; }));
+    ests().forEach((c) => c.addEventListener('change', () => {
+      todos.checked = ests().every((x) => x.checked);
+    }));
+    const okBtn = fondo.querySelector('.trf-exp-ok');
+    okBtn.addEventListener('click', async () => {
+      const estados = ests().filter((c) => c.checked).map((c) => c.value);
+      const msg = fondo.querySelector('#trf-exp-msg');
+      if (!estados.length) { msg.textContent = 'Elige al menos un status.'; return; }
+      okBtn.disabled = true; msg.textContent = 'Generando Excel…';
+      const qs = new URLSearchParams({ seccion: ORIGEN, tipo: filtroTipo, desde: desde, hasta: hasta, estados: estados.join(',') });
+      try {
+        const r = await fetch('/api/transferencias/export.xlsx?' + qs, { credentials: 'include' });
+        if (!r.ok) throw new Error('No se pudo exportar (' + r.status + ')');
+        const blob = await r.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'transferencias_' + ORIGEN + '_' + fechaISO(0) + '.xlsx';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        cerrar();
+      } catch (e) {
+        okBtn.disabled = false;
+        msg.textContent = (e && e.message) || 'No se pudo exportar.';
+      }
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(fondo);
+    fondo.querySelector('.trf-dlg-x').focus();
+  }
 
   /** KPIs del periodo y del filtro (enviadas / recibidas) que se ven en la tabla. */
   function pintarKpis(filas) {

@@ -240,3 +240,24 @@
   .trf-rep-nav{margin-left:0;width:100%;justify-content:space-between}
   .trf-rep-tabla{font-size:.74rem}
 }
+
+/* ── Exportar a Excel ─────────────────────────────────────────── */
+.trf-f-export{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:7px 12px;
+  border:1px solid #1f8a4c;border-radius:9px;background:#1f8a4c;color:#fff;font-size:.78rem;
+  font-weight:700;cursor:pointer;transition:background .15s,box-shadow .15s}
+.trf-f-export:hover{background:#17703d}
+.trf-f-export:focus-visible{outline:2px solid #0a3;outline-offset:2px}
+.trf-f-export i{font-size:1rem}
+.trf-dlg-export{width:min(100%,440px)}
+.trf-dlg-rank-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.trf-exp-body{display:flex;flex-direction:column;gap:2px;max-height:48vh;overflow:auto}
+.trf-exp-op{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;
+  font-size:.86rem;color:var(--texto-1,#0f172a);cursor:pointer}
+.trf-exp-op:hover{background:rgb(0 112 152 / .06)}
+.trf-exp-op input{width:16px;height:16px;cursor:pointer;accent-color:#1f8a4c}
+.trf-exp-todos{border-bottom:1px solid var(--borde,#e2e8f0);margin-bottom:4px;padding-bottom:10px}
+.trf-dlg-msg{min-height:1.1em;font-size:.78rem;color:#b42318}
+.trf-dlg-pie{display:flex;justify-content:flex-end;gap:10px}
+.trf-dlg-pie .trf-exp-ok{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
+.trf-dlg-pie .trf-exp-ok:hover{background:#17703d}
+.trf-dlg-pie .trf-exp-ok:disabled{opacity:.6;cursor:default}
