@@ -927,17 +927,21 @@ async def reporte(fecha: str = "", user: dict = Depends(current_user)):
                 if seg > 0:
                     a[estado + "_seg"] += seg
 
-        # 3) Pausa: intervalos [inicio, fin] que se solapan con el día.
+        # 3) Pausa: intervalos [inicio, fin] que se solapan con el día. `fin` NULL = en pausa
+        #    ahora: se resuelve en Python. (Antes el COALESCE(fin, :a) en SQL con un parámetro
+        #    datetime hacía que MySQL devolviera `fin` como texto cuando la pausa estaba abierta,
+        #    y min()/max() reventaba con TypeError str/datetime — 500 intermitente del reporte.)
         r = await s.execute(text(f"""
-            SELECT user_id, inicio, COALESCE(fin, :a) AS fin
+            SELECT user_id, inicio, fin
             FROM transferencias_pausa_log
-            WHERE inicio < :h AND COALESCE(fin, :a) > :d AND {enid}"""),
-            {"a": ahora, "d": desde, "h": hasta})
+            WHERE inicio < :h AND (fin IS NULL OR fin > :d) AND {enid}"""),
+            {"d": desde, "h": hasta})
         for x in r.mappings().all():
             a = agentes.get(x["user_id"])
             if not a:
                 continue
-            seg = int((min(x["fin"], fin_vent) - max(x["inicio"], desde)).total_seconds())
+            fin = x["fin"] if x["fin"] is not None else ahora
+            seg = int((min(fin, fin_vent) - max(x["inicio"], desde)).total_seconds())
             if seg > 0:
                 a["pausa_seg"] += seg
             if desde <= x["inicio"] < hasta:
