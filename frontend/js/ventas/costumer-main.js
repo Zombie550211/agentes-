@@ -1286,8 +1286,23 @@
   ];
   function _colTdias(lead){const g=grupoStatus(lead);return g==='reprog_pend'?'pending':g;}
   let _tdias={fuente:[],ym:''};
-  function pintarTablaDias(fuente,ym,nDias,hoy){
+  // Interruptor «Sumar colchón»: apagado, la tabla cuenta solo lo vendido en el mes; encendido,
+  // suma también las colchón (vendidas en un mes anterior, instaladas en este). Se recuerda.
+  let __tdiasColchon=false;
+  try{__tdiasColchon=localStorage.getItem('cl-tdias-colchon')==='1';}catch(_){}
+  document.addEventListener('change',function(e){
+    if(!e.target||e.target.id!=='cl-tdias-colchon')return;
+    __tdiasColchon=e.target.checked;
+    try{localStorage.setItem('cl-tdias-colchon',__tdiasColchon?'1':'0');}catch(_){}
+    pintarDiasActivas();
+  });
+  function pintarTablaDias(fuenteTodas,ym,nDias,hoy){
     const caja=document.getElementById('cl-tdias');if(!caja)return;
+    const enMes=function(l){return String(l.dia_instalacion||l.dia_venta||'').slice(0,7)===ym;};
+    const nCol=fuenteTodas.filter(function(l){return enMes(l)&&_esColchon(l);}).length;
+    const fuente=__tdiasColchon?fuenteTodas:fuenteTodas.filter(function(l){return !_esColchon(l);});
+    const sw=document.getElementById('cl-tdias-colchon');if(sw)sw.checked=__tdiasColchon;
+    const swN=document.getElementById('cl-tdias-col-n');if(swN)swN.textContent=_fmtN(nCol);
     _tdias={fuente:fuente,ym:ym};
     // Doble clic (o Enter) en un día: desglose de sus clientes; en una celda de status, abre en ese status.
     if(!caja._desgOk){
@@ -1320,7 +1335,8 @@
       '<th scope="col" class="cl-td-total">TOTAL</th></tr></thead><tbody>'+cuerpo+'</tbody>'+
       '<tfoot><tr><th scope="row">Total</th>'+COLS_TDIAS.map(function(c){return'<td>'+_fmtN(tot[c.k])+'</td>';}).join('')+
       '<td class="cl-td-total">'+_fmtN(tot.total)+'</td></tr></tfoot></table>'+
-      (otros?'<p class="cl-tdias-nota">TOTAL incluye '+_fmtN(otros)+(otros===1?' venta':' ventas')+' con otro status (Reasignada, Oficina, Reserva o Repro).</p>':'');
+      (otros?'<p class="cl-tdias-nota">TOTAL incluye '+_fmtN(otros)+(otros===1?' venta':' ventas')+' con otro status (Reasignada, Oficina, Reserva o Repro).</p>':'')+
+      (nCol?'<p class="cl-tdias-nota">'+(__tdiasColchon?'Incluye ':'No incluye ')+_fmtN(nCol)+(nCol===1?' venta colchón':' ventas colchón')+' (vendidas en un mes anterior).</p>':'');
     const mes=document.getElementById('cl-tdias-mes');if(mes)mes.textContent=_mesLargo(ym);
   }
   // Ventana con el desglose de un día de la tabla «Ventas por día»: clientes por status.
