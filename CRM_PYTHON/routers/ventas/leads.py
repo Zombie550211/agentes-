@@ -1854,14 +1854,24 @@ async def delete_lead(lead_id: str, user: dict = Depends(current_user)):
     if not _is_admin_or_bo(user):
         raise HTTPException(403, "No autorizado")
     mysql_id, mongo_id = _find_id(lead_id)
+    if mysql_id:
+        q_info = "SELECT nombre_cliente, agente, status FROM leads WHERE id = :id LIMIT 1"
+        q_del, params = "DELETE FROM leads WHERE id = :id", {"id": mysql_id}
+    else:
+        q_info = "SELECT nombre_cliente, agente, status FROM leads WHERE mongo_id = :id LIMIT 1"
+        q_del, params = "DELETE FROM leads WHERE mongo_id = :id", {"id": mongo_id}
     async with AsyncSessionLocal() as s:
-        if mysql_id:
-            r = await s.execute(text("DELETE FROM leads WHERE id = :id"), {"id": mysql_id})
-        else:
-            r = await s.execute(text("DELETE FROM leads WHERE mongo_id = :mid"), {"mid": mongo_id})
+        info = (await s.execute(text(q_info), params)).mappings().first()
+        if not info:
+            raise HTTPException(404, "Lead no encontrado")
+        r = await s.execute(text(q_del), params)
         await s.commit()
         if r.rowcount == 0:
             raise HTTPException(404, "Lead no encontrado")
+    # Borrar no se puede deshacer: queda registro de quién eliminó qué venta.
+    asyncio.create_task(_log_activity(
+        "Lead eliminado", info["nombre_cliente"] or "",
+        f"Venta eliminada (agente: {info['agente'] or '—'}, status: {info['status'] or '—'})", user))
     await _notify("residencial", "delete")
     return {"success": True, "message": "Lead eliminado"}
 

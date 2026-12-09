@@ -1960,6 +1960,7 @@
           '</div>'+
 
           '<footer class="ep-foot">'+
+            (canEdit?'<button class="em-btn em-btn-borrar" type="button" data-act="del-lead-modal" data-lid="'+lid+'" title="Eliminar esta venta"><i class="ph ph-trash" aria-hidden="true"></i> Eliminar venta</button>':'')+
             '<button class="em-btn em-btn-ghost" type="button" data-act="close-edit">Cancelar</button>'+
             (canEdit
               ?'<button class="em-btn em-btn-primary" type="button" data-act="guardar-inline" data-lid="'+lid+'" id="ile-save-'+lid+'">'+
@@ -2214,11 +2215,12 @@
   /* ── DELETE ── */
   window.deleteLead=async function(leadId){
     const lead=__allLeadsData.find(function(l){return String(l._id)===String(leadId);});
-    if(!lead){showToast('Lead no encontrado','error');return;}
-    if(!await window.confirmAsync('¿Eliminar a '+(lead.nombre_cliente||'este cliente')+'?','Esta acción no se puede deshacer.'))return;
-    const res=await AUTH.secureFetch('/api/leads/'+leadId,{method:'DELETE'});
-    if(res&&res.ok){showToast('Cliente eliminado ✓','ok');const idx=__allLeadsData.findIndex(function(l){return String(l._id)===String(leadId);});if(idx!==-1)__allLeadsData.splice(idx,1);applyFilters();}
-    else if(res){res.json().then(function(d){showToast(d.message||'No se pudo eliminar','error');}).catch(function(){showToast('No se pudo eliminar','error');});}
+    if(!lead){showToast('Lead no encontrado','error');return false;}
+    if(!await window.confirmAsync('¿Eliminar la venta de '+(lead.nombre_cliente||'este cliente')+'?','Esta acción no se puede deshacer.'))return false;
+    const res=await AUTH.secureFetch('/api/leads/'+encodeURIComponent(leadId),{method:'DELETE'});
+    if(res&&res.ok){showToast('Venta eliminada ✓','ok');const idx=__allLeadsData.findIndex(function(l){return String(l._id)===String(leadId);});if(idx!==-1)__allLeadsData.splice(idx,1);applyFilters();return true;}
+    if(res){res.json().then(function(d){showToast(d.detail||d.message||'No se pudo eliminar','error');}).catch(function(){showToast('No se pudo eliminar','error');});}
+    return false;
   };
 
   /* ── LIBERAR RESERVA ── */
@@ -3303,6 +3305,7 @@ function _cmDelegKey(_tipo, event) {
     case 'ile-remove': { event.stopPropagation();_ileRemoveImg(el.dataset.lid); break; }
     case 'ile-file-sel': { _ileFileSelect(event, el.dataset.lid); break; }
     case 'close-edit': { window.closeEditModal(); break; }
+    case 'del-lead-modal': { deleteLead(el.dataset.lid).then(function(ok){if(ok)window.closeEditModal();}); break; }
     case 'toggle-note': { var w=document.getElementById('ile-note-wrap-'+el.dataset.lid);if(w)w.style.display=w.style.display==='none'?'block':'none';; break; }
     case 'add-note': { addNoteToLead(); break; }
     case 'guardar-inline': { guardarInlineEdit(el.dataset.lid); break; }
