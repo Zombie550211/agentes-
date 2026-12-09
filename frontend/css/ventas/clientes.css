@@ -595,3 +595,34 @@ body.cl-vista-admin .cl-res-cab{flex-wrap:wrap;row-gap:6px}
 .cl-dias-volver{height:32px;padding:0 10px;border:0;border-radius:8px;background:rgb(0 112 152 / .08);color:#007098;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .cl-dias-volver[hidden]{display:none}
 @media (max-width:760px){ .cl-dias-nav{order:3;width:100%;margin:6px 0 0} }
+
+/* Administradores (8-dic-2026): la ficha del cliente sale del panel derecho; en su lugar irá
+   una tabla y la ficha se verá solo al presionar un cliente de la lista (pendiente). */
+body.cl-vista-admin #cl-detalle{display:none}
+
+/* Tabla «Ventas por día» (admins, en lugar de la ficha): Día | PENDING | ACTIVE | CANCEL | HOLD | TOTAL */
+.cl-tdias{margin:16px var(--space-6,24px) 0}
+.cl-tdias-caja{margin-top:12px}
+.cl-tdias-tabla{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.cl-res-card .cl-tdias-tabla thead,.cl-res-card .cl-tdias-tabla thead tr,.cl-res-card .cl-tdias-tabla thead th{background:transparent;box-shadow:none}
+.cl-tdias-tabla th,.cl-tdias-tabla td{padding:7px 12px;border-bottom:1px solid var(--cl-linea);text-align:right}
+.cl-tdias-tabla thead th{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--cl-gris);white-space:nowrap;border-bottom:1px solid rgb(20 33 42 / .16)}
+.cl-tdias-tabla thead th i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;vertical-align:baseline}
+.cl-tdias-tabla th:first-child{text-align:left}
+.cl-tdias-tabla tbody th{font-weight:600;color:var(--cl-tinta);white-space:nowrap}
+.cl-tdias-tabla .cl-td-dow{display:inline-block;min-width:34px;font-weight:500;color:#4b5a66}
+.cl-tdias-tabla td{color:var(--cl-tinta);font-weight:600}
+.cl-tdias-tabla td.cl-td-cero{color:#b8c1c8;font-weight:400}
+.cl-tdias-tabla .cl-td-total{font-weight:700;background:rgb(0 112 152 / .04)}
+.cl-tdias-tabla tbody tr:nth-child(even){background:rgb(20 33 42 / .015)}
+.cl-tdias-tabla tbody tr:hover{background:rgb(0 112 152 / .05)}
+.cl-tdias-tabla tr.es-finde th,.cl-tdias-tabla tr.es-finde .cl-td-dow{color:#8a96a0}
+.cl-tdias-tabla tr.es-hoy{background:rgb(54 164 202 / .12)}
+.cl-tdias-tabla tr.es-hoy th,.cl-tdias-tabla tr.es-hoy .cl-td-dow{color:#007098}
+.cl-td-hoy{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#007098;color:#fff;font-size:10.5px;font-weight:700}
+.cl-tdias-tabla tfoot th,.cl-tdias-tabla tfoot td{border-bottom:0;border-top:2px solid rgb(20 33 42 / .16);font-weight:700;color:var(--cl-tinta)}
+.cl-tdias-nota{margin:8px 0 0;font-size:12px;color:var(--cl-gris)}
+@media (max-width:1150px){ .cl-tdias{margin:12px var(--space-4,16px) 0} .cl-tdias-tabla th,.cl-tdias-tabla td{padding:6px 8px} }
+/* «Ventas que se instalan hoy» junto al título de la tabla Ventas por día */
+.cl-tdias-hoy{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:14px;padding:5px 6px 5px 12px;border-radius:999px;background:rgb(0 112 152 / .08);font-size:12.5px;font-weight:600;color:#007098;white-space:nowrap}
+.cl-tdias-hoy output{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 8px;border-radius:999px;background:#007098;color:#fff;font-family:"Inter",system-ui,sans-serif;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}

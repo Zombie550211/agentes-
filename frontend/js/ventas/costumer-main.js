@@ -1233,6 +1233,7 @@
     else if(__diasCache[ym])fuente=__diasCache[ym].filter(function(l){return mesRef(l)===ym&&_pasaFiltrosLista(l);});
     else{
       caja.innerHTML='<div class="cl-spark-vacio">Cargando '+escHTML(_mesLargo(ym))+'…</div>';
+      const td=document.getElementById('cl-tdias');if(td)td.innerHTML='<div class="cl-spark-vacio">Cargando '+escHTML(_mesLargo(ym))+'…</div>';
       fetchBootstrap(ym).then(function(d){
         __diasCache[ym]=normalizeLeads((d&&d.leads)||[]);
         if((__diasMes||__res.refMon)===ym)pintarDiasActivas();
@@ -1240,6 +1241,7 @@
       return;
     }
     const y=+ym.slice(0,4),m=+ym.slice(5,7),nDias=new Date(y,m,0).getDate(),hoy=_ymd(new Date());
+    pintarTablaDias(fuente,ym,nDias,hoy);
     const cuenta=new Array(nDias+1).fill(0);
     fuente.forEach(function(l){
       if(grupoStatus(l)!=='active')return;
@@ -1273,10 +1275,53 @@
       caja.addEventListener('mouseleave',function(){_tip(null);});
     }
   }
+  // Tabla «Ventas por día» (admins, en lugar de la ficha): una fila por día del mes (fecha de
+  // instalación) y columnas por Status de la venta. PENDING incluye Reprogramada pendiente.
+  // TOTAL = todas las del día; las de otros status (Reasignada, Oficina…) solo suman en TOTAL.
+  const COLS_TDIAS=[
+    {k:'pending',lbl:'PENDING',color:'#eab308'},
+    {k:'active',lbl:'ACTIVE',color:'#16a34a'},
+    {k:'cancelled',lbl:'CANCEL',color:'#dc2626'},
+    {k:'hold',lbl:'HOLD',color:'#8f9ca6'}
+  ];
+  function _colTdias(lead){const g=grupoStatus(lead);return g==='reprog_pend'?'pending':g;}
+  function pintarTablaDias(fuente,ym,nDias,hoy){
+    const caja=document.getElementById('cl-tdias');if(!caja)return;
+    const filas=[];for(let d=0;d<=nDias;d++)filas.push({pending:0,active:0,cancelled:0,hold:0,total:0});
+    let otros=0;
+    fuente.forEach(function(l){
+      const f=String(l.dia_instalacion||l.dia_venta||'').slice(0,10);
+      if(f.slice(0,7)!==ym)return;
+      const fila=filas[+f.slice(8,10)];if(!fila)return;
+      const c=_colTdias(l);fila.total++;
+      if(Object.prototype.hasOwnProperty.call(fila,c)&&c!=='total')fila[c]++;else otros++;
+    });
+    const tot={pending:0,active:0,cancelled:0,hold:0,total:0};
+    const celda=function(n,cls){return'<td class="'+(cls||'')+(n?'':' cl-td-cero')+'">'+_fmtN(n)+'</td>';};
+    let cuerpo='';
+    for(let d=1;d<=nDias;d++){
+      const f=ym+'-'+String(d).padStart(2,'0'),dow=new Date(y_(ym),m_(ym)-1,d).getDay(),r=filas[d];
+      COLS_TDIAS.forEach(function(c){tot[c.k]+=r[c.k];});tot.total+=r.total;
+      cuerpo+='<tr class="'+(f===hoy?'es-hoy':'')+(dow===0||dow===6?' es-finde':'')+'">'+
+        '<th scope="row"><span class="cl-td-dow">'+_DIAS_SEM[dow]+'</span> '+d+(f===hoy?' <span class="cl-td-hoy">Hoy</span>':'')+'</th>'+
+        COLS_TDIAS.map(function(c){return celda(r[c.k]);}).join('')+celda(r.total,'cl-td-total')+'</tr>';
+    }
+    caja.innerHTML='<table class="cl-tdias-tabla"><thead><tr><th scope="col">Día</th>'+
+      COLS_TDIAS.map(function(c){return'<th scope="col"><i style="background:'+c.color+'" aria-hidden="true"></i>'+c.lbl+'</th>';}).join('')+
+      '<th scope="col" class="cl-td-total">TOTAL</th></tr></thead><tbody>'+cuerpo+'</tbody>'+
+      '<tfoot><tr><th scope="row">Total</th>'+COLS_TDIAS.map(function(c){return'<td>'+_fmtN(tot[c.k])+'</td>';}).join('')+
+      '<td class="cl-td-total">'+_fmtN(tot.total)+'</td></tr></tfoot></table>'+
+      (otros?'<p class="cl-tdias-nota">TOTAL incluye '+_fmtN(otros)+(otros===1?' venta':' ventas')+' con otro status (Reasignada, Oficina, Reserva o Repro).</p>':'');
+    const mes=document.getElementById('cl-tdias-mes');if(mes)mes.textContent=_mesLargo(ym);
+  }
+  function y_(ym){return+ym.slice(0,4);}
+  function m_(ym){return+ym.slice(5,7);}
   function pintarActivasHoy(n,hoyYmd,nInstalan){
     // Tarjeta y pestaña «Active Hoy»: todas las ventas con fecha de instalación hoy (cualquier status).
     // n (Status Active + hoy) solo lo usa la gráfica por día, que mide las activas.
     const num=document.getElementById('cl-ah-num');if(num)num.textContent=_fmtN(nInstalan);
+    // «Ventas que se instalan hoy» (tabla Ventas por día): ventas con fecha de instalación hoy.
+    const vh=document.getElementById('cl-tdias-hoy-n');if(vh)vh.textContent=_fmtN(nInstalan);
     const f=document.getElementById('cl-ah-fecha');if(f)f.textContent='Hoy · '+_fechaCorta(hoyYmd);
     const t=document.getElementById('cl-tab-ahoy-n');if(t){t.textContent=nInstalan;t.hidden=!nInstalan;}
   }
@@ -1298,6 +1343,14 @@
   }
   function _fechaLarga(ymd){const p=String(ymd).split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
   // Opciones del desplegable Status de la ficha para administradores.
+  // Valor de la opción del desplegable Status para el status guardado: la base trae ACTIVE /
+  // COMPLETED / CANCELLED…, y sin esto el desplegable caía en la primera opción (Pending).
+  function _claveStatus(cur){
+    const raw=String(cur||'').trim().toLowerCase();
+    if(raw===STATUS_REPROG)return raw;
+    const g=normalizeStatus(cur);
+    return g==='active'||g==='completed'?'completed':(g||raw);
+  }
   function _opcStatusAdmin(cur){
     const o=[['pending','Pending'],['completed','Active'],['hold','Hold'],['reasignada','Reasignada'],['reprogramada','Reprogramada'],['oficina','Oficina'],['reserva','En Reserva'],['cancelled','Cancelled']];
     if(String(cur||'').toLowerCase()===STATUS_REPROG)o.splice(1,0,[STATUS_REPROG,'Reprogramada pendiente']);
@@ -1878,7 +1931,7 @@
                 _mSel('Riesgo','riesgo','<option value="">—</option>'+selOpt([['Alto','Alto'],['Medio','Medio'],['Bajo','Bajo'],['N/A','N/A']],lead.riesgo)))
             )+
             _pGroup('Gestión',
-              _pRow(2,_mSel('Status','status',selOpt(esVistaAdmin()?_opcStatusAdmin(lead.status):[['pending','Pending'],['completed','Active/Completed'],['oficina','Oficina'],['reserva','En Reserva'],['cancelled','Cancelled'],['hold','Hold'],['rescheduled','Rescheduled']],lead.status))+
+              _pRow(2,_mSel('Status','status',selOpt(esVistaAdmin()?_opcStatusAdmin(lead.status):[['pending','Pending'],['completed','Active/Completed'],['oficina','Oficina'],['reserva','En Reserva'],['cancelled','Cancelled'],['hold','Hold'],['rescheduled','Rescheduled']],_claveStatus(lead.status)))+
                 _mSel('Mercado','mercado','<option value="">Elige</option>'))+
               _pRow(2,_mSel('Supervisor','sup','<option value="">—</option>')+_mSel('Agente','agente','<option value="">— Agente —</option>'))+
               _pRow(1,_mSel('Motivo llamada','motivo','<option value="">—</option>'))
