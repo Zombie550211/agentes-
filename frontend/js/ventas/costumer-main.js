@@ -1180,13 +1180,68 @@
   // Status Active por DÍA DE INSTALACIÓN del mes elegido, con los mismos filtros que la tabla.
   const COLOR_ACTIVE='#007098';   // azul del logo (C interior); hoy va en el azul claro del logo
   const _DIAS_SEM=['Dom','Lun','Mar','Mier','Jue','Vie','Sab'];   // etiquetas del eje (pedido del 8-dic-2026)
+  // Filtro de mes propio de la gráfica (‹ mes ›): navega sin cambiar la lista. null = sigue el
+  // mes de la lista. Los meses que la lista no tiene cargados se piden aparte (bootstrap por
+  // instalación) y se guardan sin filtrar; los filtros de team/agente/servicio/mercado se
+  // aplican al pintar, igual que en updateKPIs.
+  let __diasMes=null;
+  const __diasCache={};
+  function _pasaFiltrosLista(l){
+    const fTeam=getVal('teamFilter'),fAgent=getVal('agentFilter'),fSvc=getVal('serviceFilter'),fMercado=getVal('mercadoFilter');
+    const nn=function(s){return String(s||'').replace(/[._]/g,' ').replace(/\s+/g,' ').trim().toLowerCase().split(' ').filter(Boolean).slice(0,2).join(' ');};
+    if(fTeam&&!_teamMatches(l,fTeam))return false;
+    if(fAgent&&nn(l.agente)!==nn(fAgent)&&nn(l.agenteNombre||'')!==nn(fAgent))return false;
+    if(fMercado&&l.mercado!==fMercado)return false;
+    if(fSvc){const su=fSvc.toUpperCase();if(String(l.servicios||'').toUpperCase().indexOf(su)===-1&&String(l.tipo_servicio||'').toUpperCase().indexOf(su)===-1)return false;}
+    return true;
+  }
+  function _mesesGrafica(ymActual){
+    const ms=[].map.call((document.getElementById('monthFilter')||{options:[]}).options,function(o){return o.value;})
+      .filter(function(v){return /^\d{4}-\d{2}$/.test(v);});
+    if(ymActual&&ms.indexOf(ymActual)<0)ms.push(ymActual);
+    if(__res.refMon&&ms.indexOf(__res.refMon)<0)ms.push(__res.refMon);
+    return ms.sort().reverse();   // más reciente primero, como el filtro Mes
+  }
+  function _pintarNavDias(ym){
+    const sel=document.getElementById('cl-dias-mes');if(!sel)return;
+    const ms=_mesesGrafica(ym);
+    sel.innerHTML=ms.map(function(v){return'<option value="'+v+'"'+(v===ym?' selected':'')+'>'+escHTML(_mesLargo(v))+'</option>';}).join('');
+    const i=ms.indexOf(ym);
+    const prev=document.getElementById('cl-dias-prev'),next=document.getElementById('cl-dias-next');
+    if(prev)prev.disabled=i<0||i>=ms.length-1;   // mes anterior = más abajo en la lista
+    if(next)next.disabled=i<=0;
+    const vol=document.getElementById('cl-dias-volver');if(vol)vol.hidden=!__diasMes||__diasMes===__res.refMon;
+  }
+  function _irMesDias(ym){
+    __diasMes=(ym&&ym!==__res.refMon)?ym:null;
+    pintarDiasActivas();
+  }
+  document.addEventListener('change',function(e){if(e.target&&e.target.id==='cl-dias-mes')_irMesDias(e.target.value);});
+  document.addEventListener('click',function(e){
+    const b=e.target.closest('#cl-dias-prev,#cl-dias-next,#cl-dias-volver');if(!b||b.disabled)return;
+    if(b.id==='cl-dias-volver'){_irMesDias(null);return;}
+    const ym=__diasMes||__res.refMon,ms=_mesesGrafica(ym),i=ms.indexOf(ym);
+    const destino=ms[b.id==='cl-dias-prev'?i+1:i-1];if(destino)_irMesDias(destino);
+  });
   function pintarDiasActivas(){
     const caja=document.getElementById('cl-dias-graf');if(!caja)return;
-    const ym=__res.refMon;
+    const ym=__diasMes||__res.refMon;
     if(!/^\d{4}-\d{2}$/.test(ym||'')){caja.innerHTML='';return;}
+    _pintarNavDias(ym);
+    let fuente;
+    if(ym===__res.refMon)fuente=__res.mes;
+    else if(__diasCache[ym])fuente=__diasCache[ym].filter(function(l){return mesRef(l)===ym&&_pasaFiltrosLista(l);});
+    else{
+      caja.innerHTML='<div class="cl-spark-vacio">Cargando '+escHTML(_mesLargo(ym))+'…</div>';
+      fetchBootstrap(ym).then(function(d){
+        __diasCache[ym]=normalizeLeads((d&&d.leads)||[]);
+        if((__diasMes||__res.refMon)===ym)pintarDiasActivas();
+      }).catch(function(){caja.innerHTML='<div class="cl-spark-vacio">No se pudo cargar '+escHTML(_mesLargo(ym))+'</div>';});
+      return;
+    }
     const y=+ym.slice(0,4),m=+ym.slice(5,7),nDias=new Date(y,m,0).getDate(),hoy=_ymd(new Date());
     const cuenta=new Array(nDias+1).fill(0);
-    __res.mes.forEach(function(l){
+    fuente.forEach(function(l){
       if(grupoStatus(l)!=='active')return;
       const f=String(l.dia_instalacion||l.dia_venta||'').slice(0,10);
       if(f.slice(0,7)===ym)cuenta[+f.slice(8,10)]++;
