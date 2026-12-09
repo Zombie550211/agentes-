@@ -466,3 +466,120 @@ body.cl-pagina{font-size:13px;--font-mono:"JetBrains Mono",ui-monospace,"SFMono-
 .cl-vd-ver:hover{color:var(--color-accent-2-700);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:1400px){ .cl-pagina .cl-resumen-graf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .cl-vd{grid-column:1 / -1} }
 @media (max-width:760px){ .cl-pagina .cl-resumen-graf{grid-template-columns:minmax(0,1fr)} }
+
+/* ══ Vista de administradores (8-dic-2026): ventas por fecha de instalación ══
+   Pestañas Active Hoy / Reasignada, tarjeta «Activas Hoy», tabla de % por status y
+   ventana «Reprogramar instalación». Las pinta costumer-main.js (aplicarVistaAdmin). */
+.cl-res-card[hidden],.cl-chip[hidden]{display:none}
+.cl-p-reasignada{background:#7c3aed}
+body.cl-vista-admin .cl-resumen-graf{grid-template-columns:minmax(190px,.85fr) minmax(190px,.85fr) minmax(330px,1.7fr) minmax(0,1fr)}
+.cl-ah{background:linear-gradient(160deg,#fff 55%,rgb(22 163 74 / .08))}
+.cl-ah .cl-res-num-xl{color:#15803d}
+.cl-ah .cl-res-sub{margin-top:8px}
+@media (max-width:1400px){
+  body.cl-vista-admin .cl-resumen-graf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body.cl-vista-admin .cl-vd{grid-column:auto}
+}
+@media (max-width:760px){ body.cl-vista-admin .cl-resumen-graf{grid-template-columns:minmax(0,1fr)} }
+
+/* Tabla de % por status */
+.cl-st-tot{font-size:12px;font-weight:600;color:var(--cl-gris);white-space:nowrap}
+.cl-st-tot output{font-family:"Inter",system-ui,sans-serif;font-size:15px;font-weight:700;color:var(--cl-tinta);font-variant-numeric:tabular-nums}
+.cl-st-caja{margin-top:10px}
+.cl-st-tabla{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.cl-st-tabla th,.cl-st-tabla td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--cl-linea)}
+.cl-res-card .cl-st-tabla thead,.cl-res-card .cl-st-tabla thead tr,.cl-res-card .cl-st-tabla thead th{background:transparent;box-shadow:none}
+.cl-st-tabla thead th{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--cl-gris)}
+.cl-st-tabla tbody th{font-weight:700;color:var(--cl-tinta);white-space:nowrap}
+.cl-st-tabla tbody th i{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;vertical-align:baseline}
+.cl-st-tabla .cl-st-n{text-align:right;width:52px;font-weight:600;white-space:nowrap}
+.cl-st-tabla .cl-st-pct{width:48%;white-space:nowrap}
+.cl-st-tabla .cl-st-pct b{display:inline-block;min-width:48px;text-align:right;font-weight:700;color:var(--cl-tinta)}
+.cl-st-barra{display:inline-block;width:calc(100% - 56px);height:8px;margin-right:6px;vertical-align:middle;border-radius:4px;background:rgb(20 33 42 / .06);overflow:hidden}
+.cl-st-barra span{display:block;height:100%;border-radius:4px}
+.cl-st-tabla tfoot th,.cl-st-tabla tfoot td{border-bottom:0;font-weight:700;color:var(--cl-tinta)}
+.cl-st-tabla tfoot .cl-st-pct{text-align:right}
+
+/* Insignia del Status de la venta (tarjetas, solo administradores) */
+.cl-stv-active{--sel-texto:#15803d;--sel-fondo:rgb(22 163 74 / .09);--sel-borde:rgb(22 163 74 / .3)}
+.cl-stv-pending{--sel-texto:#a16207;--sel-fondo:rgb(234 179 8 / .12);--sel-borde:rgb(234 179 8 / .45)}
+.cl-stv-hold{--sel-texto:var(--color-neutral-700);--sel-fondo:rgb(20 33 42 / .05);--sel-borde:rgb(20 33 42 / .18)}
+.cl-stv-reprog_pend{--sel-texto:#c2410c;--sel-fondo:rgb(234 88 12 / .08);--sel-borde:rgb(234 88 12 / .35)}
+.cl-stv-reasignada{--sel-texto:#6d28d9;--sel-fondo:rgb(124 58 237 / .08);--sel-borde:rgb(124 58 237 / .3)}
+.cl-stv-cancelled{--sel-texto:#b91c1c;--sel-fondo:rgb(220 38 38 / .08);--sel-borde:rgb(220 38 38 / .3)}
+.cl-stv-oficina{--sel-texto:#fff;--sel-fondo:var(--cl-oficina);--sel-borde:var(--cl-oficina)}
+
+/* Ventana «Reprogramar instalación» */
+.cl-repro-dlg{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px);width:min(420px,calc(100vw - 32px));padding:0;border:0;border-radius:14px;box-shadow:0 20px 60px rgb(20 33 42 / .3)}
+.cl-repro-dlg::backdrop{background:rgb(20 33 42 / .45)}
+.cl-repro-form{display:flex;flex-direction:column;gap:8px;padding:22px 24px}
+.cl-repro-form h3{display:flex;align-items:center;gap:8px;margin:0;font-family:"Inter",system-ui,sans-serif;font-size:17px;font-weight:700;color:var(--cl-tinta)}
+.cl-repro-form h3 i{color:var(--color-accent-2-600);font-size:20px}
+.cl-repro-cli{margin:0;font-size:14px;font-weight:600;color:var(--cl-tinta)}
+.cl-repro-act,.cl-repro-nota{margin:0;font-size:12.5px;color:var(--cl-gris)}
+.cl-repro-act b{color:var(--cl-tinta)}
+.cl-repro-form label{margin-top:6px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--cl-gris)}
+.cl-repro-form input[type=date]{height:42px;padding:0 12px;border:1px solid rgb(20 33 42 / .2);border-radius:8px;font:inherit;font-size:15px;color:var(--cl-tinta)}
+.cl-repro-form input[type=date]:focus-visible{outline:2px solid var(--color-accent-2-600);outline-offset:1px}
+.cl-repro-err{margin:0;padding:8px 10px;border-radius:8px;font-size:12.5px;color:#b91c1c;background:rgb(220 38 38 / .08)}
+.cl-repro-err[hidden]{display:none}
+.cl-repro-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.cl-repro-btns button{height:38px;padding:0 16px;border-radius:8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.cl-repro-no{border:1px solid rgb(20 33 42 / .16);background:#fff;color:var(--cl-tinta)}
+.cl-repro-si{border:1px solid var(--color-accent-2-600);background:var(--color-accent-2-600);color:#fff}
+.cl-repro-si:disabled{opacity:.6;cursor:wait}
+
+/* Administradores: en «Resumen de puntos» la gráfica va DEBAJO de los puntos y ocupa el alto
+   libre de la tarjeta (la tabla de % la hace más alta que antes). */
+body.cl-vista-admin .cl-res-card:has(#cl-fin-tit){display:flex;flex-direction:column}
+body.cl-vista-admin .cl-fin{flex:1;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(110px,1fr);align-items:stretch;gap:10px}
+body.cl-vista-admin .cl-spark{height:auto;min-height:110px}
+
+/* Gráfica «Ventas activas por día» (debajo de la ficha, solo administradores).
+   Una serie: barras finas verde Active, punta redondeada de 4px, 2px entre barras,
+   etiqueta solo en el máximo y en hoy, tooltip por barra. */
+.cl-dias{margin:16px var(--space-6,24px) var(--space-6,24px)}
+.cl-dias-graf{margin-top:14px}
+.cl-dias-barras{display:grid;grid-template-columns:repeat(var(--n,31),minmax(0,1fr));gap:2px;align-items:end;height:170px;padding-top:20px;border-bottom:1px solid rgb(20 33 42 / .14)}
+.cl-dia{position:relative;display:flex;align-items:flex-end;justify-content:center;height:100%;cursor:default}
+.cl-dia i{display:block;width:100%;max-width:22px;height:var(--h,0%);min-height:0;border-radius:4px 4px 0 0;background:#16a34a;transition:opacity .15s}
+.cl-dia:hover i{opacity:.75}
+.cl-dia.es-hoy i{background:#15803d;box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(21 128 61 / .45)}
+.cl-dia b{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--h,0%) + 2px);font-size:11px;font-weight:700;color:var(--cl-tinta);font-variant-numeric:tabular-nums;pointer-events:none}
+.cl-dias-eje{display:grid;grid-template-columns:repeat(var(--n,31),minmax(0,1fr));gap:2px;margin-top:5px;font-size:10.5px;line-height:1.25;color:var(--cl-gris);text-align:center;font-variant-numeric:tabular-nums}
+.cl-dias-eje .es-hoy{font-weight:700;color:#15803d}
+.cl-dias .cl-spark-vacio{height:150px}
+.cl-tip-tit{display:block;margin-bottom:4px;font-weight:700;text-transform:capitalize}
+@media (max-width:1150px){ .cl-dias{margin:12px var(--space-4,16px) var(--space-4,16px)} }
+@media (prefers-reduced-motion:reduce){ .cl-dia i{transition:none} }
+
+/* Administradores: la gráfica por día va justo debajo de la ficha (sin hueco); el panel entero
+   se desplaza en vez de solo la ficha. */
+body.cl-vista-admin .cl-panel-det{overflow-y:auto;overscroll-behavior:contain}
+body.cl-vista-admin .cl-detalle{flex:none;overflow:visible;padding-bottom:0}
+body.cl-vista-admin .cl-res-cab{flex-wrap:wrap;row-gap:6px}
+.cl-dias-eje span{display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden}
+.cl-dias-eje em{font-style:normal;font-size:9.5px;letter-spacing:-.01em}
+.cl-dias-eje .es-finde{color:var(--color-neutral-500,#8a96a0)}
+.cl-dias-eje .es-hoy{font-weight:700;color:#15803d}
+
+/* Etiquetas más legibles (8-dic-2026: «casi no se logran ver») */
+.cl-dias-barras{height:230px}
+.cl-dias-eje{margin-top:8px;font-size:13px;font-weight:600;color:var(--cl-tinta);line-height:1.3}
+.cl-dias-eje em{font-size:12px;font-weight:500;color:#4b5a66;letter-spacing:0}
+.cl-dias-eje .es-finde,.cl-dias-eje .es-finde em{color:#8a96a0}
+.cl-dias-eje .es-hoy,.cl-dias-eje .es-hoy em{color:#15803d;font-weight:700}
+.cl-dia b{font-size:13px}
+.cl-tip-tit{text-transform:none}
+@media (max-width:1300px){ .cl-dias-eje{font-size:11.5px} .cl-dias-eje em{font-size:10.5px} }
+
+/* Colores del logo de Connecting (8-dic-2026): barras en el azul oscuro de la C interior
+   (#007098 = --color-accent-2-500) y HOY en el azul claro de la C exterior (#36a4ca).
+   Número encima de cada barra. */
+.cl-dia i{background:#007098}
+.cl-dia.es-hoy i{background:#36a4ca;box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(54 164 202 / .55)}
+.cl-dia b{font-size:12px;font-weight:700;color:var(--cl-tinta);line-height:1}
+.cl-dia.es-hoy b{color:#007098}
+.cl-dias-eje .es-hoy,.cl-dias-eje .es-hoy em{color:#007098}
+.cl-dias-barras{padding-top:24px}
+@media (max-width:1300px){ .cl-dia b{font-size:10.5px} }

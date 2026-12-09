@@ -118,6 +118,7 @@
         window.__sesion.then(function(d){
           if(d&&d.user){
             _sesionUser=d.user;
+            try{aplicarVistaAdmin(true);}catch(_){}
             try{localStorage.setItem('user',JSON.stringify(d.user));}catch(_){}
             // Si ya hay una ficha abierta, repintarla para que tome el rol real (canEdit).
             try{if(typeof pintarDetalle==='function'&&__selLid)pintarDetalle();}catch(_){}
@@ -136,6 +137,24 @@
   // Backoffice trabaja el status de comisión, no el status de la venta (el servidor lo rechaza).
   function isBackoffice(role){const r=String(role||'').toLowerCase();return r.includes('backoffice')||r.includes('back office')||r.includes('back_office');}
   function isSupervisor(role){const r=String(role||'').toLowerCase();return['supervisor','supervisores','supervisora'].some(function(v){return r===v||r.includes(v);});}
+  /* ── VISTA DE ADMINISTRADORES (8-dic-2026) ──
+     Solo el rol Administrador (no backoffice, ICON ni BAMO). Para ellos la lista es de VENTAS
+     POR FECHA DE INSTALACIÓN y las pestañas Pending / Active / Hold / Reasignada, el KPI
+     «Activas Hoy» y la tabla de % van por el campo STATUS de la venta (no el de comisión). */
+  function isAdminPuro(role){const r=String(role||'').trim().toLowerCase();return r==='admin'||r==='administrator'||r.indexOf('administrador')===0;}
+  function esVistaAdmin(){const ud=getUserData();return isAdminPuro(ud.role||ud.rol);}
+  // Venta con la instalación reprogramada, pendiente de instalar. Se guarda como «pending_rp» y
+  // NO como «reprogramada…»: en el backend un status con «repro» es una venta REPROCESADA que no
+  // cuenta (pasa la comisión PENDING→REPRO y la sacan Ventas por equipo y CXC). «pending_rp» cuenta
+  // como Pending en todo el CRM; solo la vista de administradores la muestra aparte.
+  const STATUS_REPROG='pending_rp';
+  function grupoStatus(lead){
+    if(String(lead&&lead.status||'').trim().toLowerCase()===STATUS_REPROG)return'reprog_pend';
+    const s=normalizeStatus(lead&&lead.status);return s==='completed'||s==='active'?'active':s;
+  }
+  function esActiveHoy(lead,hoy){return grupoStatus(lead)==='active'&&String(lead.dia_instalacion||'').slice(0,10)===hoy;}
+  // Pestaña → grupo del campo Status (solo vista de administradores)
+  const _TABS_POR_STATUS={pending:'pending',completed:'active',hold:'hold',reasignada:'reasignada'};
 
   /* ── NORMALIZATION ── */
   function formatAutopago(val){const v=String(val===undefined||val===null?'':val).toLowerCase().trim();if(v==='true'||v==='1'||v==='sí'||v==='si'||v==='yes')return'Si';if(v==='false'||v==='0'||v==='no')return'No';return v;}
@@ -162,7 +181,7 @@
   // Grupo del status de comisión, con los nombres que usa esta página (completed, pending,
   // cancelled, hold, oficina, reserva, rescheduled). Igual que estado_comision.grupo() del backend.
   function grupoComision(v){const s=String(v||'').trim().toUpperCase();if(s.indexOf('ACTIVE')>=0||s.indexOf('COMPLET')===0||s==='ACTIVO'||s==='ACTIVA')return'completed';if(s.indexOf('CANCEL')===0||s==='CHARGEBACK')return'cancelled';if(s==='HOLD')return'hold';if(s==='OFICINA')return'oficina';if(s.indexOf('RESERV')===0)return'reserva';if(s.indexOf('REPRO')>=0||s.indexOf('RESCHED')===0)return'rescheduled';return'pending';}
-  function normalizeStatus(sv){const s=String(sv||'').trim().toLowerCase();if(!s)return'pending';if(s==='pending'||s==='pendiente'||s.includes('pend'))return'pending';if(s==='reserva'||s.includes('reser'))return'reserva';if(s==='cancelled'||s.includes('cancel'))return'cancelled';if(s==='hold'||s.includes('hold'))return'hold';if(s==='rescheduled'||s.includes('resched')||s.includes('reagend')||s.includes('repro'))return'rescheduled';if(s==='oficina'||(s.includes('active')&&s.includes('oficina')))return'oficina';if(s==='active'||s==='activo'||s==='activa')return'active';if(s==='completed'||s.includes('complet')||s.includes('cerrad'))return'completed';return s;}
+  function normalizeStatus(sv){const s=String(sv||'').trim().toLowerCase();if(!s)return'pending';if(s==='pending_rp')return s;/* Reprogramada pendiente: se conserva (ver STATUS_REPROG) */if(s==='pending'||s==='pendiente'||s.includes('pend'))return'pending';if(s==='reserva'||s.includes('reser'))return'reserva';if(s==='cancelled'||s.includes('cancel'))return'cancelled';if(s==='hold'||s.includes('hold'))return'hold';if(s==='rescheduled'||s.includes('resched')||s.includes('reagend')||s.includes('repro'))return'rescheduled';if(s==='oficina'||(s.includes('active')&&s.includes('oficina')))return'oficina';if(s==='active'||s==='activo'||s==='activa')return'active';if(s==='completed'||s.includes('complet')||s.includes('cerrad'))return'completed';return s;}
   function normalizeRiesgo(rv){const s=String(rv||'').trim().toLowerCase();if(s==='alto'||s==='high'||s==='h')return'Alto';if(s==='medio'||s==='medium'||s==='m')return'Medio';if(s==='bajo'||s==='low'||s==='l')return'Bajo';return String(rv||'');}
   function pickField(obj,keys,fallback){if(!obj)return fallback!==undefined?fallback:'';for(let i=0;i<keys.length;i++){const v=obj[keys[i]];if(v!==undefined&&v!==null&&String(v).trim()!=='')return v;}return fallback!==undefined?fallback:'';}
 
@@ -486,6 +505,7 @@
     const userName=String(ud.nombre||ud.name||ud.username||'').trim();
     const userUsername=String(ud.username||'').trim();
     const isAdm=isAdminOrBackoffice(role),isAgt=isAgent(role),isSup=isSupervisor(role);
+    const vistaAdm=isAdminPuro(role);
     const d=new Date(),padZ=function(n){return String(n).padStart(2,'0');};
     const today=d.getFullYear()+'-'+padZ(d.getMonth()+1)+'-'+padZ(d.getDate());
     const curMon=d.getFullYear()+'-'+padZ(d.getMonth()+1);
@@ -586,6 +606,12 @@
 
       if(activeStatusTab&&activeStatusTab!=='all'){
         if(soloHoy){if(String(lead.dia_venta||'').slice(0,10)!==hoyStr)return false;}
+        else if(activeStatusTab==='active_hoy'){if(!esActiveHoy(lead,hoyStr))return false;}
+        else if(vistaAdm&&_TABS_POR_STATUS[activeStatusTab]){
+          // Pending incluye las reprogramadas pendientes (siguen sin instalarse).
+          const g=grupoStatus(lead),quiere=_TABS_POR_STATUS[activeStatusTab];
+          if(g!==quiere&&!(quiere==='pending'&&g==='reprog_pend'))return false;
+        }
         else if(activeStatusTab==='colchon'){if(!lead._es_colchon_route)return false;}
         else if(activeStatusTab==='completed'){if(lead.status_grupo!=='completed')return false;}
         else if(activeStatusTab==='pending'){if(lead.status_grupo!=='pending')return false;}
@@ -594,7 +620,7 @@
 
       // Mes = mes de instalación (ver mesRef); la pestaña Colchón deja solo las vendidas antes.
       // La pestaña Hoy no mira el mes: una venta de hoy puede instalarse el mes que viene.
-      if(month && !__searchResultsOnly && !soloHoy && mesRef(lead)!==month)return false;
+      if(month && !__searchResultsOnly && !soloHoy && activeStatusTab!=='active_hoy' && mesRef(lead)!==month)return false;
       // Día exacto de venta / de instalación (calendarios junto al Mes).
       if(fVenta && String(lead.dia_venta||'').slice(0,10)!==fVenta)return false;
       if(fInst && String(lead.dia_instalacion||'').slice(0,10)!==fInst)return false;
@@ -638,7 +664,7 @@
   };
 
   /* ── STATUS CONFIG ── */
-  const STATUS_CFG={completed:{label:'Completed',cls:'badge-active'},active:{label:'Completed',cls:'badge-active'},oficina:{label:'Oficina',cls:'badge-oficina'},pending:{label:'Pending',cls:'badge-pending'},reserva:{label:'Reserva',cls:'badge-pending'},cancelled:{label:'Cancelled',cls:'badge-cancelled'},hold:{label:'Hold',cls:'badge-hold'},rescheduled:{label:'Rescheduled',cls:'badge-hold'}};
+  const STATUS_CFG={completed:{label:'Completed',cls:'badge-active'},active:{label:'Completed',cls:'badge-active'},oficina:{label:'Oficina',cls:'badge-oficina'},pending:{label:'Pending',cls:'badge-pending'},reserva:{label:'Reserva',cls:'badge-pending'},cancelled:{label:'Cancelled',cls:'badge-cancelled'},hold:{label:'Hold',cls:'badge-hold'},rescheduled:{label:'Rescheduled',cls:'badge-hold'},reasignada:{label:'Reasignada',cls:'badge-hold'},pending_rp:{label:'Reprogramada pendiente',cls:'badge-pending'}};
 
   function badgeHTML(status,isColchon){
     const cfg=STATUS_CFG[status]||{label:status,cls:'badge-hold'};
@@ -655,7 +681,10 @@
     // «active» es sinónimo antiguo de completed: sin esto la lista no encontraba su opción y
     // mostraba «Pending» (la primera) en una venta activa.
     const _cur=currentStatus==='active'?'completed':currentStatus;
-    const allOpts=[{value:'pending',label:'Pending'},{value:'completed',label:'Completed'},{value:'cancelled',label:'Cancelled'},{value:'hold',label:'Hold'},{value:'oficina',label:'Oficina'},{value:'reserva',label:'Reserva'}];
+    const allOpts=isAdminPuro(role)
+      // Administradores (8-dic-2026): + Reasignada y Reprogramada (abre el calendario).
+      ?(currentStatus===STATUS_REPROG?[{value:STATUS_REPROG,label:'Reprogramada pendiente'}]:[]).concat([{value:'pending',label:'Pending'},{value:'completed',label:'Active'},{value:'hold',label:'Hold'},{value:'reasignada',label:'Reasignada'},{value:'reprogramada',label:'Reprogramada'},{value:'cancelled',label:'Cancelled'},{value:'oficina',label:'Oficina'},{value:'reserva',label:'Reserva'}])
+      :[{value:'pending',label:'Pending'},{value:'completed',label:'Completed'},{value:'cancelled',label:'Cancelled'},{value:'hold',label:'Hold'},{value:'oficina',label:'Oficina'},{value:'reserva',label:'Reserva'}];
     const opts=allOpts.map(function(o){return'<option value="'+o.value+'"'+(o.value===_cur?' selected':'')+'>'+o.label+'</option>';}).join('');
     const colchonAttr=isColchon?' data-is-colchon="1"':'';
     const colchonChip=isColchon?'<span class="cl-colchon">Colchón</span>':'';
@@ -806,10 +835,29 @@
   function _ajustarAlto(){
     const m=document.getElementById('cl-maestro');if(!m)return;
     if(window.matchMedia('(max-width:900px)').matches){m.style.removeProperty('--cl-alto');return;}
+    // Administradores: los dos paneles miden lo que mide la columna derecha (resumen + ficha +
+    // gráfica por día), así la lista corta justo donde termina la gráfica, sin blanco debajo.
+    if(document.body.classList.contains('cl-vista-admin')){
+      const det=document.getElementById('cl-panel-det');
+      if(det){
+        let h=0;
+        Array.prototype.forEach.call(det.children,function(c){
+          if(c.hidden||c.offsetParent===null)return;
+          const cs=getComputedStyle(c);
+          if(cs.position==='absolute'||cs.position==='fixed')return;   // adornos (guirnalda) flotan encima
+          h+=c.offsetHeight+parseFloat(cs.marginTop||0)+parseFloat(cs.marginBottom||0);
+        });
+        const ds=getComputedStyle(det);
+        h+=parseFloat(ds.paddingTop||0)+parseFloat(ds.paddingBottom||0)+parseFloat(ds.borderTopWidth||0)+parseFloat(ds.borderBottomWidth||0);
+        m.style.setProperty('--cl-alto',Math.max(520,Math.ceil(h))+'px');
+        return;
+      }
+    }
     const top=m.getBoundingClientRect().top+window.scrollY;
     m.style.setProperty('--cl-alto',Math.max(520,window.innerHeight-top-16)+'px');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_initMaestro);else _initMaestro();
+  window._clAjustarAlto=_ajustarAlto;
 
   /* ── LISTA DE TARJETAS + FICHA DEL CLIENTE (rediseño maestro-detalle, 24-nov-2026) ──
      A la izquierda una tarjeta por cliente en #costumer-tbody (mismo id que tenía el <tbody>);
@@ -823,6 +871,8 @@
   function _servArr(lead){var s=lead.servicios;if(Array.isArray(s))return s.map(function(x){return String(x||'').trim();}).filter(Boolean);var str=String(s||'').trim();return str?[str]:[];}
   function _ptsNum(lead){if(lead.puntaje===''||lead.puntaje===null||lead.puntaje===undefined)return null;const n=parseFloat(String(lead.puntaje).replace(',','.'));return isNaN(n)?null:n;}
   function _ptsCls(p){return p===null?'cl-pts-nada':p>=1?'cl-pts-alto':p>=0.5?'cl-pts-medio':'cl-pts-bajo';}
+  const _LBL_STATUS={active:'Active',pending:'Pending',reprog_pend:'Reprog. pendiente',hold:'Hold',reasignada:'Reasignada',oficina:'Oficina',reserva:'Reserva',cancelled:'Cancelled',rescheduled:'Repro'};
+  function _badgeStatus(lead){const g=grupoStatus(lead);return'<span class="cl-badge cl-stv cl-stv-'+escHTML(g)+'" title="Status de la venta">'+escHTML(_LBL_STATUS[g]||g)+'</span>';}
   function _badgeComision(valor){const v=LISTA_COMISION.indexOf(valor)>=0?valor:'';return'<span class="cl-badge '+(v?comisionCls(v):'cl-badge-nada')+'">'+(v?escHTML(v):'Sin status')+'</span>';}
   function _mesLargo(ym){if(!/^\d{4}-\d{2}$/.test(ym||''))return'—';const p=ym.split('-');const t=new Date(+p[0],+p[1]-1,1).toLocaleDateString('es-MX',{month:'short',year:'numeric'}).replace('.','');return t.charAt(0).toUpperCase()+t.slice(1);}
   function _txt(x){const s=String(x==null?'':x).trim();return s&&s.toUpperCase()!=='N/A'?escHTML(s):'<span class="cl-nada">—</span>';}
@@ -857,6 +907,7 @@
       '</span>'+
       '<span class="cl-card-pts '+_ptsCls(pts)+'"><b>'+(pts!==null?escHTML(pts.toFixed(2)):'—')+'</b><small>pts</small></span>'+
       '<span class="cl-card-pie">'+
+        (esVistaAdmin()?_badgeStatus(lead):'')+
         _badgeComision(lead.status_comision)+
         (merc&&merc!=='N/A'?'<span class="cl-card-merc">'+escHTML(merc)+'</span>':'')+
         '<span class="cl-card-fechas" title="Día de venta → día de instalación">'+
@@ -1047,6 +1098,7 @@
   }
 
   function pintarDistribucion(){
+    if(esVistaAdmin()){pintarTablaStatus();return;}
     const tot=document.getElementById('cl-dist-total');if(!tot)return;
     const c={activas:0,pend:0,cancel:0,hold:0,oficina:0,otros:0};
     __res.mes.forEach(function(l){c[_grupoRes(l.status_grupo)]++;});
@@ -1092,6 +1144,162 @@
       });
       el.addEventListener('mouseleave',function(){_tip(null);});
     });
+  }
+
+  /* ── Vista de administradores: tarjeta «Activas Hoy», tabla de % por status y Reprogramar ── */
+  const TABLA_STATUS=[
+    {k:'active',lbl:'ACTIVE',color:'#16a34a'},
+    {k:'pending',lbl:'PENDING',color:'#eab308'},
+    {k:'reprog_pend',lbl:'REPROGRAMADA PEND.',color:'#ea580c'},
+    {k:'hold',lbl:'HOLD',color:'#8f9ca6'},
+    {k:'reasignada',lbl:'REASIGNADA',color:'#7c3aed'}
+  ];
+  function pintarTablaStatus(){
+    const caja=document.getElementById('cl-st-tabla');if(!caja)return;
+    const c={active:0,pending:0,reprog_pend:0,hold:0,reasignada:0},total=__res.mes.length;let otros=0;
+    __res.mes.forEach(function(l){const g=grupoStatus(l);if(Object.prototype.hasOwnProperty.call(c,g))c[g]++;else otros++;});
+    const ancho=function(n){return total?(n/total*100):0;};
+    const fila=function(color,lbl,n,titulo){
+      return'<tr'+(titulo?' title="'+escHTML(titulo)+'"':'')+'><th scope="row"><i style="background:'+color+'" aria-hidden="true"></i>'+lbl+'</th>'+
+        '<td class="cl-st-n">'+_fmtN(n)+'</td>'+
+        '<td class="cl-st-pct"><span class="cl-st-barra" aria-hidden="true"><span style="width:'+ancho(n).toFixed(1)+'%;background:'+color+'"></span></span><b>'+ancho(n).toFixed(1)+'%</b></td></tr>';
+    };
+    caja.innerHTML='<table class="cl-st-tabla"><thead><tr><th scope="col">Status</th><th scope="col">Ventas</th><th scope="col">%</th></tr></thead><tbody>'+
+      TABLA_STATUS.map(function(g){return fila(g.color,g.lbl,c[g.k]);}).join('')+
+      (otros?fila('#cbd5e1','OTROS',otros,'Cancelled, Oficina, Reserva y Repro'):'')+
+      '</tbody><tfoot><tr><th scope="row">Total</th><td class="cl-st-n">'+_fmtN(total)+'</td><td class="cl-st-pct">'+(total?'100%':'—')+'</td></tr></tfoot></table>';
+    const tot=document.getElementById('cl-st-total');if(tot)tot.textContent=_fmtN(total);
+    pintarDiasActivas();
+    const sub=document.getElementById('cl-st-sub');
+    if(sub){const fi=getVal('fechaInstFilter');sub.textContent=fi?'Instalaciones del '+_fechaCorta(fi):'Por fecha de instalación · '+_mesLargo(__res.refMon);}
+  }
+  // Gráfica «Ventas activas por día» (debajo de la ficha, solo administradores): ventas con
+  // Status Active por DÍA DE INSTALACIÓN del mes elegido, con los mismos filtros que la tabla.
+  const COLOR_ACTIVE='#007098';   // azul del logo (C interior); hoy va en el azul claro del logo
+  const _DIAS_SEM=['Dom','Lun','Mar','Mier','Jue','Vie','Sab'];   // etiquetas del eje (pedido del 8-dic-2026)
+  function pintarDiasActivas(){
+    const caja=document.getElementById('cl-dias-graf');if(!caja)return;
+    const ym=__res.refMon;
+    if(!/^\d{4}-\d{2}$/.test(ym||'')){caja.innerHTML='';return;}
+    const y=+ym.slice(0,4),m=+ym.slice(5,7),nDias=new Date(y,m,0).getDate(),hoy=_ymd(new Date());
+    const cuenta=new Array(nDias+1).fill(0);
+    __res.mes.forEach(function(l){
+      if(grupoStatus(l)!=='active')return;
+      const f=String(l.dia_instalacion||l.dia_venta||'').slice(0,10);
+      if(f.slice(0,7)===ym)cuenta[+f.slice(8,10)]++;
+    });
+    let total=0,max=0,diaMax=0;
+    for(let d=1;d<=nDias;d++){total+=cuenta[d];if(cuenta[d]>max){max=cuenta[d];diaMax=d;}}
+    const t=document.getElementById('cl-dias-total');if(t)t.textContent=_fmtN(total);
+    const sub=document.getElementById('cl-dias-sub');if(sub)sub.textContent='Status Active · por fecha de instalación · '+_mesLargo(ym);
+    if(!total){caja.innerHTML='<div class="cl-spark-vacio">Sin ventas activas en este mes</div>';return;}
+    const ymd=function(d){return ym+'-'+String(d).padStart(2,'0');};
+    let barras='',eje='';
+    for(let d=1;d<=nDias;d++){
+      const f=ymd(d),esHoy=f===hoy,n=cuenta[d];
+      const etiqueta=n>0;   // número encima de cada barra con ventas (pedido del 8-dic-2026)
+      barras+='<span class="cl-dia'+(esHoy?' es-hoy':'')+'" data-dia="'+f+'" data-n="'+n+'" style="--h:'+(max?n/max*100:0).toFixed(1)+'%">'+
+        (etiqueta?'<b>'+n+'</b>':'')+'<i></i></span>';
+      const dow=new Date(y,m-1,d).getDay();
+      eje+='<span class="'+(esHoy?'es-hoy':'')+(dow===0||dow===6?' es-finde':'')+'"'+(esHoy?' title="Hoy"':'')+'><em>'+_DIAS_SEM[dow]+'</em>'+d+'</span>';
+    }
+    caja.style.setProperty('--n',nDias);
+    caja.innerHTML='<div class="cl-dias-barras" role="img" aria-label="'+escHTML('Ventas activas por día de instalación, '+_mesLargo(ym)+': '+_fmtN(total)+' en total, máximo '+max+' el día '+diaMax)+'">'+barras+'</div>'+
+      '<div class="cl-dias-eje" aria-hidden="true">'+eje+'</div>';
+    if(!caja._hoverOk){
+      caja._hoverOk=true;
+      caja.addEventListener('mousemove',function(e){
+        const b=e.target.closest('.cl-dia');if(!b){_tip(null);return;}
+        const fl=_fechaLarga(b.dataset.dia);_tip('<span class="cl-tip-tit">'+escHTML(fl.charAt(0).toUpperCase()+fl.slice(1))+'</span>'+_tipFila(COLOR_ACTIVE,'Activas',_fmtN(+b.dataset.n)),e.clientX,e.clientY);
+      });
+      caja.addEventListener('mouseleave',function(){_tip(null);});
+    }
+  }
+  function pintarActivasHoy(n,hoyYmd){
+    const num=document.getElementById('cl-ah-num');if(num)num.textContent=_fmtN(n);
+    const f=document.getElementById('cl-ah-fecha');if(f)f.textContent='Hoy · '+_fechaCorta(hoyYmd);
+    const t=document.getElementById('cl-tab-ahoy-n');if(t){t.textContent=n;t.hidden=!n;}
+  }
+  // Muestra u oculta lo que es solo de administradores. conDatos: repintar si ya hay datos.
+  function aplicarVistaAdmin(conDatos){
+    const adm=esVistaAdmin();
+    document.querySelectorAll('[data-solo-admin]').forEach(function(e){e.hidden=!adm;});
+    const dist=document.getElementById('cl-card-dist');if(dist)dist.hidden=adm;
+    document.body.classList.toggle('cl-vista-admin',adm);
+    if(adm)__mesPorVenta=false;
+    // La altura sigue al contenido de la columna derecha (cambia al elegir otro cliente o mes).
+    if(adm&&window.ResizeObserver&&!aplicarVistaAdmin._obs){
+      aplicarVistaAdmin._obs=new ResizeObserver(function(){if(window._clAjustarAlto)window._clAjustarAlto();});
+      ['cl-detalle','cl-card-dias'].forEach(function(id){const e=document.getElementById(id);if(e)aplicarVistaAdmin._obs.observe(e);});
+      const rg=document.querySelector('.cl-resumen-graf');if(rg)aplicarVistaAdmin._obs.observe(rg);
+    }
+    if(window._clAjustarAlto)window._clAjustarAlto();
+    if(conDatos&&__allLeadsData.length)applyFilters();
+  }
+  function _fechaLarga(ymd){const p=String(ymd).split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+  // Opciones del desplegable Status de la ficha para administradores.
+  function _opcStatusAdmin(cur){
+    const o=[['pending','Pending'],['completed','Active'],['hold','Hold'],['reasignada','Reasignada'],['reprogramada','Reprogramada'],['oficina','Oficina'],['reserva','En Reserva'],['cancelled','Cancelled']];
+    if(String(cur||'').toLowerCase()===STATUS_REPROG)o.splice(1,0,[STATUS_REPROG,'Reprogramada pendiente']);
+    if(normalizeStatus(cur)==='rescheduled')o.push([cur,'Rescheduled']);
+    return o;
+  }
+  // «Reprogramada» no se guarda: abre el calendario, cambia la fecha de instalación y la
+  // venta queda «Reprogramada pendiente» (pending_rp) hasta que se instale y pase a Active.
+  document.addEventListener('change',function(e){
+    const t=e.target;
+    if(t&&t.id&&t.id.indexOf('ile-status-')===0&&t.value==='reprogramada')abrirReprogramar(t);
+  });
+  function abrirReprogramar(sel,lidOpt){
+    const lid=lidOpt||sel.id.slice('ile-status-'.length);
+    const lead=__allLeadsData.find(function(l){return String(l._id)===lid;});
+    if(!lead){sel.value='pending';return;}
+    // Valor a devolver al desplegable si se cancela («active» es la opción «completed»).
+    const previo=normalizeStatus(lead.status)==='active'?'completed':lead.status;
+    const viejo=document.getElementById('cl-repro-dlg');if(viejo)viejo.remove();
+    const hoy=_ymd(new Date()),actual=String(lead.dia_instalacion||'').slice(0,10);
+    const dlg=document.createElement('dialog');
+    dlg.id='cl-repro-dlg';dlg.className='cl-repro-dlg';dlg.setAttribute('aria-labelledby','cl-repro-tit');
+    dlg.innerHTML='<form class="cl-repro-form" novalidate>'+
+      '<h3 id="cl-repro-tit"><i class="ph ph-calendar-plus" aria-hidden="true"></i>Reprogramar instalación</h3>'+
+      '<p class="cl-repro-cli">'+escHTML(lead.nombre_cliente||'')+'</p>'+
+      '<p class="cl-repro-act">Instalación actual: <b>'+(actual?escHTML(_fechaLarga(actual)):'sin fecha')+'</b></p>'+
+      '<label for="cl-repro-fecha">Nueva fecha de instalación</label>'+
+      '<input type="date" id="cl-repro-fecha" required min="'+hoy+'"'+(actual&&actual>hoy?' value="'+escHTML(actual)+'"':'')+'>'+
+      '<p class="cl-repro-nota">Al guardar, la venta queda como <b>Reprogramada pendiente</b> con la nueva fecha. Cuando se instale, cámbiala a <b>Active</b>.</p>'+
+      '<p class="cl-repro-err" id="cl-repro-err" role="alert" hidden></p>'+
+      '<div class="cl-repro-btns"><button type="button" class="cl-repro-no" id="cl-repro-no">Cancelar</button>'+
+      '<button type="submit" class="cl-repro-si" id="cl-repro-si">Reprogramar</button></div>'+
+    '</form>';
+    document.body.appendChild(dlg);
+    let hecho=false;
+    const cerrar=function(){if(!hecho)sel.value=previo||'pending';if(dlg.open)dlg.close();dlg.remove();sel.focus();};
+    dlg.querySelector('#cl-repro-no').addEventListener('click',cerrar);
+    dlg.addEventListener('cancel',function(ev){ev.preventDefault();cerrar();});
+    dlg.querySelector('form').addEventListener('submit',async function(ev){
+      ev.preventDefault();
+      const f=dlg.querySelector('#cl-repro-fecha').value,err=dlg.querySelector('#cl-repro-err'),btn=dlg.querySelector('#cl-repro-si');
+      const aviso=function(t){err.textContent=t;err.hidden=false;};
+      if(!f)return aviso('Elige la nueva fecha de instalación.');
+      if(f<hoy)return aviso('La nueva fecha no puede ser anterior a hoy.');
+      if(f===actual)return aviso('Elige una fecha distinta a la actual.');
+      btn.disabled=true;btn.textContent='Guardando…';
+      const res=await AUTH.secureFetch('/api/leads/'+encodeURIComponent(lid),{method:'PUT',body:JSON.stringify({status:STATUS_REPROG,dia_instalacion:f})});
+      if(res&&res.ok){
+        hecho=true;lead.status=STATUS_REPROG;lead.dia_instalacion=f;
+        if(![].some.call(sel.options,function(o){return o.value===STATUS_REPROG;})){const op=document.createElement('option');op.value=STATUS_REPROG;op.textContent='Reprogramada pendiente';sel.insertBefore(op,sel.options[1]||null);}
+        sel.value=STATUS_REPROG;
+        const di=document.getElementById('ile-di-'+lid);if(di)di.value=f;
+        showToast('Instalación reprogramada al '+_fechaLarga(f)+' · Reprogramada pendiente ✓','ok');
+        cerrar();applyFilters();
+      }else{
+        btn.disabled=false;btn.textContent='Reprogramar';
+        const e2=res?await res.json().catch(function(){return{};}):{};
+        aviso(e2.detail||'No se pudo reprogramar. Intenta de nuevo.');
+      }
+    });
+    dlg.showModal();
+    dlg.querySelector('#cl-repro-fecha').focus();
   }
 
   function _seriePuntos(){
@@ -1157,8 +1365,8 @@
 
   // «Ver ventas de hoy» abre la pestaña Hoy de la lista.
   document.addEventListener('click',function(e){
-    if(!e.target.closest('#cl-vd-ver'))return;
-    const t=document.querySelector('#quickStatusChips [data-status="hoy"]');if(t){t.click();t.scrollIntoView({block:'nearest',inline:'nearest'});}
+    const b=e.target.closest('#cl-vd-ver,#cl-ah-ver');if(!b)return;
+    const t=document.querySelector('#quickStatusChips [data-status="'+(b.id==='cl-ah-ver'?'active_hoy':'hoy')+'"]');if(t){t.click();t.scrollIntoView({block:'nearest',inline:'nearest'});}
   });
   document.addEventListener('click',function(e){
     const b=e.target.closest('#cl-rangos [data-rango]');if(!b)return;
@@ -1189,6 +1397,8 @@
     const userName=String(ud.nombre||ud.name||ud.username||'').trim();
     const userUsername=String(ud.username||'').trim();
     const isAdm=isAdminOrBackoffice(role),isAgt=isAgent(role),isSup=isSupervisor(role);
+    const vistaAdm=isAdminPuro(role);
+    let activasHoy=0;               // KPI «Activas Hoy» (admins): Status Active + instalación hoy
     const normName=function(s){return String(s||'').replace(/[._]/g,' ').replace(/\s+/g,' ').trim().toLowerCase().split(' ').filter(Boolean).slice(0,2).join(' ');};
 
     const _kpiSrc=__kpiLeadsData.length?__kpiLeadsData:__allLeadsData;
@@ -1211,6 +1421,7 @@
       if(fMercado&&l.mercado!==fMercado)return;
       if(fSvc){const su=fSvc.toUpperCase();if(String(l.servicios||'').toUpperCase().indexOf(su)===-1&&String(l.tipo_servicio||'').toUpperCase().indexOf(su)===-1)return;}
       filtrados.push(l);
+      if(esActiveHoy(l,today))activasHoy++;
       if(String(l.dia_venta||'').slice(0,10)===today){
         vendidasHoy++;
         const excl=(l._raw||{}).excluir_de_reporte;
@@ -1228,7 +1439,8 @@
         if(fVenta&&dv!==fVenta)return;
         if(fInst&&String(l.dia_instalacion||'').slice(0,10)!==fInst)return;
       // KPIs, tarjetas y gráficas: por DÍA DE VENTA (solo las filas de la lista van por instalación).
-      } else if((_ym(l.dia_venta)||_ym(l.createdAt||l.created_at))!==refMon)return;
+      // Administradores: también los KPIs y la tabla de % van por mes de INSTALACIÓN.
+      } else if((vistaAdm?mesRef(l):(_ym(l.dia_venta)||_ym(l.createdAt||l.created_at)))!==refMon)return;
       delMes.push(l);
       const dvYM=toYM(l.dia_venta),diYM=toYM(l.dia_instalacion);
       if(dvYM&&diYM&&dvYM<diYM)kpi.colchon++;
@@ -1250,6 +1462,7 @@
     animateCount('costumer-colchon',kpi.colchon);
     pintarResumen(delMes,filtrados,refMon);
     pintarVentasDia(vDia,today);
+    pintarActivasHoy(activasHoy,today);
     const nHoy=document.getElementById('cl-tab-hoy-n');if(nHoy){nHoy.textContent=vendidasHoy;nHoy.hidden=!vendidasHoy;}
   }
   function animateCount(id,to){const el=document.getElementById(id);if(!el)return;const from=parseInt(el.textContent,10)||0;const dur=500,start=performance.now();function step(now){const p=Math.min((now-start)/dur,1);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}
@@ -1261,6 +1474,7 @@
     const lead=__allLeadsData.find(function(l){return String(l._id)===leadId;});
     if(!lead){showToast('Lead no encontrado','error');return;}
     if(String(leadId).startsWith('tmp-')){showToast('Este lead no tiene ID válido — recarga la página','error');return;}
+    if(newStatus==='reprogramada'){abrirReprogramar(selectEl,leadId);return;}
     const oldStatus=lead.status;
     const oldCls=(STATUS_CFG[oldStatus]||{cls:'badge-hold'}).cls;
     const newCls=(STATUS_CFG[newStatus]||{cls:'badge-hold'}).cls;
@@ -1602,7 +1816,7 @@
                 _mSel('Riesgo','riesgo','<option value="">—</option>'+selOpt([['Alto','Alto'],['Medio','Medio'],['Bajo','Bajo'],['N/A','N/A']],lead.riesgo)))
             )+
             _pGroup('Gestión',
-              _pRow(2,_mSel('Status','status',selOpt([['pending','Pending'],['completed','Active/Completed'],['oficina','Oficina'],['reserva','En Reserva'],['cancelled','Cancelled'],['hold','Hold'],['rescheduled','Rescheduled']],lead.status))+
+              _pRow(2,_mSel('Status','status',selOpt(esVistaAdmin()?_opcStatusAdmin(lead.status):[['pending','Pending'],['completed','Active/Completed'],['oficina','Oficina'],['reserva','En Reserva'],['cancelled','Cancelled'],['hold','Hold'],['rescheduled','Rescheduled']],lead.status))+
                 _mSel('Mercado','mercado','<option value="">Elige</option>'))+
               _pRow(2,_mSel('Supervisor','sup','<option value="">—</option>')+_mSel('Agente','agente','<option value="">— Agente —</option>'))+
               _pRow(1,_mSel('Motivo llamada','motivo','<option value="">—</option>'))
@@ -2529,6 +2743,7 @@
 
   async function loadInitialData(){
     if(!AUTH.check())return;
+    aplicarVistaAdmin(false);
 
     if(__casosMode){
       var resCa=await AUTH.secureFetch('/api/casos/pendientes?full=1');
@@ -2766,7 +2981,7 @@
     const monthFilterEl=document.getElementById('monthFilter');
     if(monthFilterEl)monthFilterEl.addEventListener('change',async function(){
       const m=this.value;
-      __mesPorVenta=!!m; // mes elegido → por día de venta
+      __mesPorVenta=!!m&&!esVistaAdmin(); // mes elegido → por día de venta (administradores: siempre por instalación)
       // Todos → onlyTwoMonths=true (sin colchones); mes específico → false (incluye colchones)
       if(!m){onlyTwoMonths=true;if(tmBtn){tmBtn.textContent='Todos los meses';tmBtn.classList.add('active');}}
       else{onlyTwoMonths=false;__allDataLoaded=false;if(tmBtn){tmBtn.textContent='Solo 2 meses';tmBtn.classList.remove('active');}
