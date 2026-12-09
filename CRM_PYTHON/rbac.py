@@ -64,6 +64,9 @@ ACCIONES = [
      "Ver las ventas de todos los equipos y gestionar su status y comisión como supervisor.", [SUP, SUP_LIN]),
     ("ventas.cambiar_status", "Ventas", "Cambiar el status de una venta",
      "Sin este permiso solo se cambia el status de comisión (así trabaja Back Office).", [ADMIN, ICON, SUP, SUP_LIN]),
+    ("ventas.status_administrador", "Ventas", "Poner status Reasignada / Reprogramada",
+     "Status de la vista de administradores en Clientes: Reasignada y Reprogramada pendiente "
+     "(reprogramar la instalación).", [ADMIN]),
     ("ventas.moderar_comentarios", "Ventas", "Editar o borrar comentarios de otros", "", [ADMIN, BO]),
     # ── Líneas ──
     ("lineas.gestion", "Líneas", "Gestionar todos los clientes de Líneas",
@@ -178,6 +181,18 @@ def tiene(user_o_rol, accion: str) -> bool:
 def exigir(user: dict, accion: str, mensaje: str = "No tienes permiso para esta acción") -> None:
     if not tiene(user, accion):
         raise HTTPException(403, mensaje)
+
+
+# Status de la vista de administradores en Clientes (8-dic-2026). «pending_rp» = Reprogramada
+# pendiente (no lleva «repro»: un status con «repro» es venta REPROCESADA y no cuenta).
+STATUS_SOLO_ADMIN = frozenset({"reasignada", "pending_rp"})
+
+
+def exigir_status_admin(user: dict, status) -> None:
+    """La pantalla solo ofrece estos status a administradores; aquí se exige en el servidor
+    para TODA ruta que escriba leads.status (editar, status, crear, cambios masivos)."""
+    if str(status or "").strip().lower() in STATUS_SOLO_ADMIN and not tiene(user, "ventas.status_administrador"):
+        raise HTTPException(403, "Solo un administrador puede poner ese status")
 
 
 def requiere(accion: str, mensaje: str = "No tienes permiso para esta acción"):

@@ -56,6 +56,7 @@ def _is_admin_or_bo(user: dict) -> bool:
     return rbac.tiene(user, "ventas.gestion")
 
 
+
 # Backoffice trabaja el status de COMISIÓN, no el status de la venta (05-10-2026): el
 # servidor no le deja cambiar `status` y lo que intente no se guarda ni se registra.
 _BO_NO_STATUS = "Backoffice no puede cambiar el status del cliente (solo el status de comisión)"
@@ -598,6 +599,7 @@ async def _count_llamadas_vencidas(user: dict) -> int:
 
 @router.post("/api/leads")
 async def create_lead(body: LeadCreateBody, user: dict = Depends(current_user)):
+    rbac.exigir_status_admin(user, body.status)
     # Bloqueo por llamadas pendientes DESACTIVADO: al agente se le sigue
     # notificando (frontend/js/llamadas-bloqueo.js) pero puede crear leads.
     # Para reactivarlo, restaurar:
@@ -1577,6 +1579,7 @@ async def update_lead_status(
         raise HTTPException(403, _BO_NO_STATUS)
     if not body.status:
         raise HTTPException(400, "status requerido")
+    rbac.exigir_status_admin(user, body.status)
     mysql_id, mongo_id = _find_id(lead_id)
     async with AsyncSessionLocal() as s:
         # Pasar a Repro saca la venta de los conteos si su comisión seguía en PENDING.
@@ -1743,6 +1746,8 @@ async def update_lead(
             raise HTTPException(403, _BO_NO_STATUS)
     if not data:
         raise HTTPException(400, "Sin campos para actualizar")
+    if "status" in data:
+        rbac.exigir_status_admin(user, data["status"])
 
     sets = []
     params: dict = {"now": _utcnow(), "by": user.get("username", "system")}
@@ -1924,6 +1929,9 @@ async def crm_agente(raw_request: Request, user: dict = Depends(current_user)):
         request_data = await raw_request.json()
     except Exception:
         request_data = {}
+    if not isinstance(request_data, dict):
+        request_data = {}
+    rbac.exigir_status_admin(user, request_data.get("status"))
 
     target_agent = str(
         request_data.get("agenteAsignado") or request_data.get("agente") or ""

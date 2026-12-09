@@ -51,6 +51,7 @@ async def bulk_status_by_phone(body: BulkByPhoneBody, user: dict = Depends(curre
         raise HTTPException(400, "Se requiere array de teléfonos")
     if not body.newStatus:
         raise HTTPException(400, "Se requiere newStatus")
+    rbac.exigir_status_admin(user, body.newStatus)
 
     input_phones = list({p for p in map(_normalize_phone, body.phones) if len(p) == 10})
     if not input_phones:
@@ -136,6 +137,7 @@ async def bulk_status_by_name(body: BulkByNameBody, user: dict = Depends(current
         raise HTTPException(400, "Se requiere array de nombres")
     if not body.newStatus:
         raise HTTPException(400, "Se requiere newStatus")
+    rbac.exigir_status_admin(user, body.newStatus)
 
     normalized_names = list({n for n in map(_normalize_name, body.names) if len(n) >= 3})
     if not normalized_names:

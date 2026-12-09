@@ -152,7 +152,10 @@
     if(String(lead&&lead.status||'').trim().toLowerCase()===STATUS_REPROG)return'reprog_pend';
     const s=normalizeStatus(lead&&lead.status);return s==='completed'||s==='active'?'active':s;
   }
-  function esActiveHoy(lead,hoy){return grupoStatus(lead)==='active'&&String(lead.dia_instalacion||'').slice(0,10)===hoy;}
+  function esActiveHoy(lead,hoy){return grupoStatus(lead)==='active'&&esInstalaHoy(lead,hoy);}
+  // Pestaña y tarjeta «Active Hoy»: TODAS las ventas con fecha de instalación hoy, sea cual sea
+  // su status. La gráfica por día cuenta solo las de Status Active.
+  function esInstalaHoy(lead,hoy){return String(lead.dia_instalacion||'').slice(0,10)===hoy;}
   // Pestaña → grupo del campo Status (solo vista de administradores)
   const _TABS_POR_STATUS={pending:'pending',completed:'active',hold:'hold',reasignada:'reasignada'};
 
@@ -606,7 +609,7 @@
 
       if(activeStatusTab&&activeStatusTab!=='all'){
         if(soloHoy){if(String(lead.dia_venta||'').slice(0,10)!==hoyStr)return false;}
-        else if(activeStatusTab==='active_hoy'){if(!esActiveHoy(lead,hoyStr))return false;}
+        else if(activeStatusTab==='active_hoy'){if(!esInstalaHoy(lead,hoyStr))return false;}
         else if(vistaAdm&&_TABS_POR_STATUS[activeStatusTab]){
           // Pending incluye las reprogramadas pendientes (siguen sin instalarse).
           const g=grupoStatus(lead),quiere=_TABS_POR_STATUS[activeStatusTab];
@@ -1215,10 +1218,12 @@
       caja.addEventListener('mouseleave',function(){_tip(null);});
     }
   }
-  function pintarActivasHoy(n,hoyYmd){
-    const num=document.getElementById('cl-ah-num');if(num)num.textContent=_fmtN(n);
+  function pintarActivasHoy(n,hoyYmd,nInstalan){
+    // Tarjeta y pestaña «Active Hoy»: todas las ventas con fecha de instalación hoy (cualquier status).
+    // n (Status Active + hoy) solo lo usa la gráfica por día, que mide las activas.
+    const num=document.getElementById('cl-ah-num');if(num)num.textContent=_fmtN(nInstalan);
     const f=document.getElementById('cl-ah-fecha');if(f)f.textContent='Hoy · '+_fechaCorta(hoyYmd);
-    const t=document.getElementById('cl-tab-ahoy-n');if(t){t.textContent=n;t.hidden=!n;}
+    const t=document.getElementById('cl-tab-ahoy-n');if(t){t.textContent=nInstalan;t.hidden=!nInstalan;}
   }
   // Muestra u oculta lo que es solo de administradores. conDatos: repintar si ya hay datos.
   function aplicarVistaAdmin(conDatos){
@@ -1399,6 +1404,7 @@
     const isAdm=isAdminOrBackoffice(role),isAgt=isAgent(role),isSup=isSupervisor(role);
     const vistaAdm=isAdminPuro(role);
     let activasHoy=0;               // KPI «Activas Hoy» (admins): Status Active + instalación hoy
+    let instalanHoy=0;              // pestaña «Active Hoy»: todas las que se instalan hoy
     const normName=function(s){return String(s||'').replace(/[._]/g,' ').replace(/\s+/g,' ').trim().toLowerCase().split(' ').filter(Boolean).slice(0,2).join(' ');};
 
     const _kpiSrc=__kpiLeadsData.length?__kpiLeadsData:__allLeadsData;
@@ -1422,6 +1428,7 @@
       if(fSvc){const su=fSvc.toUpperCase();if(String(l.servicios||'').toUpperCase().indexOf(su)===-1&&String(l.tipo_servicio||'').toUpperCase().indexOf(su)===-1)return;}
       filtrados.push(l);
       if(esActiveHoy(l,today))activasHoy++;
+      if(esInstalaHoy(l,today))instalanHoy++;
       if(String(l.dia_venta||'').slice(0,10)===today){
         vendidasHoy++;
         const excl=(l._raw||{}).excluir_de_reporte;
@@ -1462,7 +1469,7 @@
     animateCount('costumer-colchon',kpi.colchon);
     pintarResumen(delMes,filtrados,refMon);
     pintarVentasDia(vDia,today);
-    pintarActivasHoy(activasHoy,today);
+    pintarActivasHoy(activasHoy,today,instalanHoy);
     const nHoy=document.getElementById('cl-tab-hoy-n');if(nHoy){nHoy.textContent=vendidasHoy;nHoy.hidden=!vendidasHoy;}
   }
   function animateCount(id,to){const el=document.getElementById(id);if(!el)return;const from=parseInt(el.textContent,10)||0;const dur=500,start=performance.now();function step(now){const p=Math.min((now-start)/dur,1);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}
