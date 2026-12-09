@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, Response, HTTPException, Depends
 from pydantic import BaseModel
 from typing import List, Optional
+import asyncio
 import bcrypt as _bcrypt
 from database_mysql import AsyncSessionLocal
 from sqlalchemy import text
@@ -121,6 +122,15 @@ def _verify_pwd(plain: str, hashed: str) -> bool:
         return _bcrypt.checkpw(plain[:72].encode(), hashed.encode())
     except Exception:
         return False
+
+# bcrypt (rounds=12) tarda ~0.25 s de CPU. Con 1 worker, llamarlo directo en una ruta async
+# congelaba TODO el CRM mientras tanto (picos de login en la mañana, o login bombardeado):
+# se corre en un hilo aparte y el servidor sigue atendiendo al resto (9-dic-2026).
+async def _averify_pwd(plain: str, hashed: str) -> bool:
+    return await asyncio.to_thread(_verify_pwd, plain, hashed)
+
+async def _ahash_pwd(plain: str) -> str:
+    return await asyncio.to_thread(_hash_pwd, plain)
 
 MAINTENANCE_FILE = Path(__file__).parent.parent.parent.parent / "maintenance.json"
 
@@ -268,11 +278,11 @@ async def login(request: Request, body: LoginBody, response: Response):
             log_login_fail(body.username, ip)
             raise HTTPException(403, "Cuenta suspendida. Contacta al administrador.")
 
-    if not user or not _verify_pwd(body.password, user.get("password", "")):
+    if not user or not await _averify_pwd(body.password, user.get("password", "")):
         if user:
             await _login_fallo_cuenta(user["id"])
         else:
-            _verify_pwd(body.password, _HASH_FALSO)   # mismo tiempo de respuesta exista o no
+            await _averify_pwd(body.password, _HASH_FALSO)   # mismo tiempo de respuesta exista o no
             _login_registra_fallo(body.username)
         log_login_fail(body.username, ip)
         raise HTTPException(401, "Credenciales inválidas")
@@ -491,7 +501,7 @@ async def register(body: RegisterBody, user: dict = Depends(rbac.requiere("usuar
         if exists.first():
             raise HTTPException(409, "El usuario ya existe")
 
-        hashed = _hash_pwd(body.password)
+        hashed = await _ahash_pwd(body.password)
 
         team_key = _norm_team_key(body.team)
         normalized_team = TEAM_CODE_MAP.get(team_key, body.team.strip())
@@ -572,7 +582,7 @@ async def forgot_password(request: Request, body: ForgotPasswordBody):
         return {"success": True, "message": "Si el usuario existe, recibirás un código en tu correo."}
 
     code       = _gen_code()
-    code_hash  = _hash_code(code)
+    code_hash  = await _ahash_pwd(code)
     expires_at = _utcnow() + _dt.timedelta(seconds=_RESET_EXPIRY_SECS)
     expiry_min = _RESET_EXPIRY_SECS // 60
 
@@ -666,14 +676,14 @@ async def verify_reset_code(request: Request, body: VerifyCodeBody):
         await s.execute(text("UPDATE users SET reset_code_attempts = reset_code_attempts + 1 WHERE username = :u"), {"u": username})
         await s.commit()
 
-    if not _verify_code(code, row["reset_code_hash"]):
+    if not await _averify_pwd(code, row["reset_code_hash"]):
         remaining = _MAX_ATTEMPTS - (attempts + 1)
         msg = (f"Código incorrecto. Te quedan {remaining} intento{'s' if remaining != 1 else ''}."
                if remaining > 0 else "Código incorrecto. Sin intentos restantes. Solicita un nuevo código.")
         raise HTTPException(400, msg)
 
     reset_token      = _gen_reset_token()
-    reset_token_hash = _hash_code(reset_token)
+    reset_token_hash = await _ahash_pwd(reset_token)
     token_expiry     = now + _dt.timedelta(seconds=_RESET_TOKEN_SECS)
 
     async with AsyncSessionLocal() as s:
@@ -729,10 +739,10 @@ async def reset_password(request: Request, body: ResetPasswordBody):
         if row.get("reset_token_used"):
             raise HTTPException(400, "Este token ya fue utilizado.")
 
-        if not _verify_code(reset_token, row["reset_token_hash"]):
+        if not await _averify_pwd(reset_token, row["reset_token_hash"]):
             raise HTTPException(400, "Token de recuperación inválido.")
 
-        hashed = _hash_pwd(new_password)
+        hashed = await _ahash_pwd(new_password)
         async with AsyncSessionLocal() as s:
             await s.execute(text("""
                 UPDATE users SET
@@ -773,7 +783,7 @@ async def reset_password(request: Request, body: ResetPasswordBody):
     if not user_doc:
         raise HTTPException(404, "Usuario no encontrado")
 
-    hashed = _hash_pwd(new_password)
+    hashed = await _ahash_pwd(new_password)
     async with AsyncSessionLocal() as s:
         await s.execute(text("UPDATE users SET password_hash = :h WHERE id = :id"), {"h": hashed, "id": user_doc["id"]})
         await marcar_cambio_password(s, user_doc["id"])

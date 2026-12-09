@@ -16,6 +16,7 @@ en el otro). Sus usuarios NO pueden entrar al CRM:
 Los usuarios del portal los crean y gestionan los administradores del CRM
 (/api/portal/usuarios, página crear-cuenta.html → pestaña Portal).
 """
+import asyncio
 import hashlib
 import hmac
 import re
@@ -174,7 +175,7 @@ async def login(request: Request, body: LoginIn, response: Response):
         r = await s.execute(text("SELECT id, username, nombre, password_hash, activo, version FROM portal_users"
                                  " WHERE LOWER(username) = :u"), {"u": clave})
         u = r.mappings().first()
-        if not u or not u["activo"] or not _ok(body.password, u["password_hash"]):
+        if not u or not u["activo"] or not await asyncio.to_thread(_ok, body.password, u["password_hash"]):
             e = _fallos.setdefault(clave, {"n": 0, "hasta": 0})
             e["n"] += 1
             if e["n"] >= _MAX_FALLOS:
@@ -271,7 +272,7 @@ async def crear_usuario(body: UsuarioIn, request: Request, admin: dict = Depends
             await s.execute(text("""
                 INSERT INTO portal_users (username, nombre, password_hash, solo_lectura, creado, creado_por)
                 VALUES (:u, :n, :h, :sl, :c, :por)
-            """), {"u": body.username, "n": body.nombre.strip(), "h": _hash(body.password),
+            """), {"u": body.username, "n": body.nombre.strip(), "h": await asyncio.to_thread(_hash, body.password),
                    "sl": 1 if body.solo_lectura else 0,
                    "c": ahora_sv().replace(tzinfo=None), "por": admin.get("username", "")})
             await s.commit()
@@ -288,7 +289,7 @@ async def cambiar_usuario(uid: int, body: UsuarioCambio, request: Request, admin
     if body.nombre is not None:
         sets.append("nombre = :n"); params["n"] = body.nombre.strip()
     if body.password is not None:
-        sets.append("password_hash = :h"); params["h"] = _hash(body.password)
+        sets.append("password_hash = :h"); params["h"] = await asyncio.to_thread(_hash, body.password)
     if body.activo is not None:
         sets.append("activo = :a"); params["a"] = 1 if body.activo else 0
     if body.solo_lectura is not None:

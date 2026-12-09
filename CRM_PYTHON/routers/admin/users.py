@@ -1,3 +1,4 @@
+import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from database_mysql import AsyncSessionLocal
@@ -451,7 +452,7 @@ async def update_credentials(user_id: str, body: UpdateCredentialsBody, response
         if body.password:
             from politica_password import exigir
             exigir(body.password, body.username or prev["username"])
-            hashed = _bcrypt.hashpw(body.password[:72].encode(), _bcrypt.gensalt(rounds=12)).decode()
+            hashed = (await asyncio.to_thread(_bcrypt.hashpw, body.password[:72].encode(), _bcrypt.gensalt(rounds=12))).decode()
             set_parts.append("password_hash = :password_hash")
             params["password_hash"] = hashed
 
@@ -520,7 +521,7 @@ async def activar_acceso(user_id: str, body: ActivarAccesoBody, user: dict = Dep
                               {"u": username, "id": uid})
         if dup.first():
             raise HTTPException(409, "El nombre de usuario ya está en uso")
-        hashed = _bcrypt.hashpw(body.password[:72].encode(), _bcrypt.gensalt(rounds=12)).decode()
+        hashed = (await asyncio.to_thread(_bcrypt.hashpw, body.password[:72].encode(), _bcrypt.gensalt(rounds=12))).decode()
         await s.execute(text("""
             UPDATE users SET username = :u, password_hash = :p, acceso_crm = 1, updated_at = :now
             WHERE id = :id AND acceso_crm = 0
