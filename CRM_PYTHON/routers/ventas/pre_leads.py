@@ -233,7 +233,7 @@ async def upload_pre_lead_image(
     if not _is_procesamiento(user.get("role", "")) and (own[0] or "") != user.get("username"):
         raise HTTPException(404, "Lead no encontrado")
 
-    data = await image.read()
+    data = await image.read(_MAX_IMG_BYTES + 1)   # acotado: no cargar más que el tope
     if len(data) > _MAX_IMG_BYTES:
         raise HTTPException(413, "Imagen demasiado grande (máx 20 MB)")
 

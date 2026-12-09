@@ -105,7 +105,8 @@ async def upload_media(
     user:     dict = Depends(current_user),
 ):
     cat  = category or request.headers.get("x-media-category", "general")
-    data = await file.read()
+    # read(N+1): se corta al pasar el tope en vez de cargar entero en memoria lo que mande el cliente.
+    data = await file.read(_MAX_BYTES + 1)
     if len(data) > _MAX_BYTES:
         raise HTTPException(413, f"Archivo demasiado grande (max {_MAX_MB} MB)")
 

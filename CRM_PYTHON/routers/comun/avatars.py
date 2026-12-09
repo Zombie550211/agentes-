@@ -87,6 +87,21 @@ def _mime_de(path: Path) -> str:
             "webp": "image/webp", "gif": "image/gif"}.get(path.suffix.lower().lstrip("."), "image/png")
 
 
+# Seguridad (9-dic-2026): el avatar se valida por su firma real (no por el content-type ni la
+# extensión que manda el navegador) y con tope de tamaño; antes aceptaba cualquier archivo de
+# cualquier tamaño de cualquier usuario con sesión.
+_MAX_AVATAR_BYTES = 8 * 1024 * 1024
+_FIRMAS_AVATAR = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"),
+                  (b"GIF87a", "image/gif"), (b"GIF89a", "image/gif"))
+
+
+def _mime_por_firma(data: bytes) -> str | None:
+    """Tipo de imagen según los primeros bytes; None si no es PNG/JPG/GIF/WEBP."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return next((mime for firma, mime in _FIRMAS_AVATAR if data.startswith(firma)), None)
+
+
 def _infer_ext(mime: str, fallback: str = "png") -> str:
     return _MIME_EXT.get((mime or "").lower(), fallback)
 
@@ -182,8 +197,12 @@ async def upload_avatar(
     if not username:
         raise HTTPException(401, "No autenticado")
 
-    data     = await avatar.read()
-    mimetype = avatar.content_type or "image/png"
+    data = await avatar.read(_MAX_AVATAR_BYTES + 1)
+    if len(data) > _MAX_AVATAR_BYTES:
+        raise HTTPException(413, "La foto pasa de 8 MB")
+    mimetype = _mime_por_firma(data)
+    if not mimetype:
+        raise HTTPException(415, "La foto debe ser una imagen PNG, JPG, GIF o WEBP")
     sanitized = re.sub(r"[^a-zA-Z0-9_.\-]", "_", avatar.filename or "avatar.png") or "avatar.png"
     base_name = sanitized.rsplit(".", 1)[0] or "avatar"
 

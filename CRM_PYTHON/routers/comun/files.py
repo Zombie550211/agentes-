@@ -154,7 +154,7 @@ async def upload_file(
     user:   dict = Depends(current_user),
 ):
     try:
-        data = await file.read()
+        data = await file.read(_MAX_UPLOAD_BYTES + 1)   # acotado: no cargar más que el tope
         if len(data) > _MAX_UPLOAD_BYTES:
             raise HTTPException(413, "Archivo demasiado grande (max 50 MB)")
 
