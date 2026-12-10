@@ -301,7 +301,7 @@
   function pintarAgentes(){
     const txt=AG_TXT[agGrupo],lista=document.getElementById('ri-ag-lista');if(!lista)return;
     document.getElementById('ri-ag-tit').textContent=txt.tit;
-    document.querySelectorAll('.ri-ag-filtros button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.g===agGrupo));});
+    document.querySelectorAll('.ri-agentes .ri-ag-filtros button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.g===agGrupo));});
     lista.className='ri-ag-lista ri-ag-g-'+agGrupo;
     // Mercado de esta gráfica: chips con cuántas ventas del status elegido tiene cada uno.
     const delStatus=fuente.filter(function(l){return grupo(l)===agGrupo;});
@@ -511,7 +511,7 @@
       try{localStorage.setItem('cl-tdias-colchon',sumarColchon?'1':'0');}catch(_){}
       conAnimacion(pintar);
     });
-    document.querySelector('.ri-ag-filtros').addEventListener('click',function(e){
+    document.querySelector('.ri-agentes .ri-ag-filtros').addEventListener('click',function(e){
       const b=e.target.closest('button[data-g]');if(!b||b.dataset.g===agGrupo)return;
       agGrupo=b.dataset.g;conAnimacion(pintarAgentes);
     });
