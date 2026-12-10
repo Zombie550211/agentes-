@@ -332,3 +332,11 @@
 .ri-merc[aria-selected="true"] small{color:rgb(255 255 255 / .8)}
 .ri-merc:focus-visible{outline:2px solid #007098;outline-offset:2px}
 @media (max-width:600px){ .ri-mercados{grid-template-columns:1fr} }
+/* Mercado dentro de la tabla (11-dic-2026): chips compactos junto a «Sumar colchón». */
+.ri-card-tabla .cl-tdias-opc{flex-wrap:wrap;gap:12px 20px}
+.ri-mercados{display:inline-flex;grid-template-columns:none;gap:4px;padding:3px;border-radius:10px;background:rgb(20 33 42 / .05);margin-left:auto}
+.ri-merc{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:0;border-radius:8px;background:none;box-shadow:none;font:inherit;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--cl-gris);cursor:pointer}
+.ri-merc b{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgb(20 33 42 / .07);color:inherit}
+.ri-merc:hover{color:var(--cl-tinta)}
+.ri-merc[aria-selected="true"]{background:#007098;color:#fff;box-shadow:0 2px 6px -2px rgb(0 112 152 / .6)}
+.ri-merc[aria-selected="true"] b{background:rgb(255 255 255 / .22)}

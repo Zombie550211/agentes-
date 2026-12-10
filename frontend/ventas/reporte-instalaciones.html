@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210z">
+  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261211a">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/logout-handler.js"></script>
@@ -45,13 +45,6 @@
       </div>
     </header>
 
-    <!-- Mercado: filtra toda la página (tarjetas, tabla, teams, agentes y Excel). -->
-    <div class="ri-mercados" role="tablist" aria-label="Mercado">
-      <button type="button" role="tab" class="ri-merc" data-m="todo" aria-selected="true"><span>Todo</span><b id="ri-m-todo">—</b><small>ventas del mes</small></button>
-      <button type="button" role="tab" class="ri-merc" data-m="ICON" aria-selected="false"><span>ICON</span><b id="ri-m-ICON">—</b><small>ventas del mes</small></button>
-      <button type="button" role="tab" class="ri-merc" data-m="BAMO" aria-selected="false"><span>BAMO</span><b id="ri-m-BAMO">—</b><small>ventas del mes</small></button>
-    </div>
-
     <!-- Consolidado por status: % de las ventas del mes en cada status (js → pintar). -->
     <section class="ri-consol" aria-labelledby="ri-consol-tit">
       <div class="ri-consol-cab">
@@ -70,6 +63,12 @@
     <section class="ri-card ri-card-tabla" aria-labelledby="ri-tabla-tit">
       <div class="cl-tdias-opc">
         <h2 id="ri-tabla-tit">Ventas por día</h2>
+        <!-- Mercado: filtra SOLO esta tabla. Todo = todas las ventas, sin excepción de mercado. -->
+        <div class="ri-mercados" role="tablist" aria-label="Mercado de la tabla">
+          <button type="button" role="tab" class="ri-merc" data-m="todo" aria-selected="true">Todo <b id="ri-m-todo">—</b></button>
+          <button type="button" role="tab" class="ri-merc" data-m="ICON" aria-selected="false">ICON <b id="ri-m-ICON">—</b></button>
+          <button type="button" role="tab" class="ri-merc" data-m="BAMO" aria-selected="false">BAMO <b id="ri-m-BAMO">—</b></button>
+        </div>
         <label class="cl-tdias-sw" title="Colchón: vendidas en un mes anterior que se instalan en este mes">
           <input type="checkbox" role="switch" id="cl-tdias-colchon">
           <span class="cl-tdias-sw-pista" aria-hidden="true"></span>
@@ -124,6 +123,6 @@
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>
-<script src="/js/ventas/reporte-instalaciones.js?v=20261210s" defer></script>
+<script src="/js/ventas/reporte-instalaciones.js?v=20261210t" defer></script>
 </body>
 </html>
