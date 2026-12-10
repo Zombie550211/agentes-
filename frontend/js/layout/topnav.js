@@ -53,6 +53,7 @@
       { label: 'Formulario', href: '/ventas/formulario-registro.html', seccion: 'res' },
       { label: 'Transferir llamada', href: '/ventas/transferencia.html', seccion: 'res' },
       { label: 'Lista de Clientes', href: '/ventas/costumer.html', seccion: 'res' },
+      { label: 'Reporte de instalaciones', href: '/ventas/reporte-instalaciones.html', seccion: 'res', roles: 'admin', accion: 'ventas.status_administrador' },
       { label: 'Promociones activas', href: '/ventas/promociones-validas.html', seccion: 'res' },
       { label: 'Llamadas y Ventas por Team', href: '/ventas/llamadas-ventas.html', seccion: 'res', roles: 'equipo', accion: 'llamadas_ventas.ver' },
     ] },

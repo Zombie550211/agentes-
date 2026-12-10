@@ -1,0 +1,189 @@
+/* Reporte de instalaciones (ventas/reporte-instalaciones.html).
+   Ventas de Residencial del mes por FECHA DE INSTALACIÓN y Status de la venta:
+   una fila por día con PENDING | ACTIVE | CANCEL | HOLD | TOTAL. Doble clic (o Enter) en un
+   día abre sus clientes por status. «Sumar colchón» decide si cuentan las ventas vendidas
+   en un mes anterior que se instalan en este (se recuerda en el navegador).
+   Antes vivía en la lista de clientes (costumer-main.js); se separó el 10-dic-2026. */
+(function(){
+  'use strict';
+
+  const COLS=[
+    {k:'pending',lbl:'PENDING',color:'#eab308'},
+    {k:'active',lbl:'ACTIVE',color:'#16a34a'},
+    {k:'cancelled',lbl:'CANCEL',color:'#dc2626'},
+    {k:'hold',lbl:'HOLD',color:'#8f9ca6'}
+  ];
+  const DIAS_SEM=['Dom','Lun','Mar','Mier','Jue','Vie','Sab'];
+  const LBL_OTROS={reasignada:'Reasignada',oficina:'Oficina',reserva:'Reserva',repro:'Repro'};
+
+  let mesActual='';          // YYYY-MM que se ve
+  let leadsMes=[];           // ventas del mes pedido (todas, antes del filtro de colchón)
+  let fuente=[];             // lo que cuenta la tabla (respeta «Sumar colchón»)
+  let sumarColchon=false;
+  try{sumarColchon=localStorage.getItem('cl-tdias-colchon')==='1';}catch(_){}
+  const cache={};
+
+  // ── utilidades ──
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function fmtN(n){return Number(n||0).toLocaleString('es-SV');}
+  function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function mesLargo(ym){const p=ym.split('-');const t=new Date(+p[0],+p[1]-1,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1);}
+  function fechaLarga(f){const p=String(f).split('-');const t=new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1);}
+  function sumarMes(ym,n){const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+  function fechaInst(l){return String(l.dia_instalacion||l.dia_venta||'').slice(0,10);}
+  function esColchon(l){const dv=String(l.dia_venta||'').slice(0,7),di=String(l.dia_instalacion||'').slice(0,7);return !!(dv&&di&&dv!==di);}
+  // Grupo del Status de la venta (mismo criterio que la vista de administradores de la lista).
+  function grupo(l){
+    const s=String(l.status||'').trim().toLowerCase();
+    if(s==='pending_rp'||s.indexOf('pend')>=0)return'pending';
+    if(s.indexOf('cancel')>=0)return'cancelled';
+    if(s.indexOf('hold')>=0)return'hold';
+    if(s.indexOf('reasign')>=0)return'reasignada';
+    if(s==='oficina'||s.indexOf('oficina')>=0)return'oficina';
+    if(s.indexOf('reser')>=0)return'reserva';
+    if(s.indexOf('repro')>=0||s.indexOf('resched')>=0||s.indexOf('reagend')>=0)return'repro';
+    if(s==='active'||s==='activo'||s==='activa'||s.indexOf('complet')>=0||s.indexOf('cerrad')>=0)return'active';
+    return s?'otros':'pending';
+  }
+  function servicios(l){const s=l.servicios;if(Array.isArray(s))return s.filter(Boolean).join(', ');return String(s||'');}
+  function telefono(l){let t=String(l.telefono_principal||l.telefono||'').replace(/\D/g,'');if(t.length>10)t=t.slice(-10);return t.length===10?t.slice(0,3)+'-'+t.slice(3,6)+'-'+t.slice(6):t;}
+
+  // ── datos ──
+  async function cargarMes(ym){
+    if(cache[ym])return cache[ym];
+    const r=await fetch('/api/leads/bootstrap?month='+encodeURIComponent(ym)+'&seccion=residencial&salesTeams=1&por=instalacion',{credentials:'include'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    cache[ym]=(d&&d.leads)||[];
+    return cache[ym];
+  }
+
+  async function mostrar(ym){
+    mesActual=ym;
+    pintarSelectorMes();
+    const caja=document.getElementById('cl-tdias');
+    caja.innerHTML='<div class="ri-vacio">Cargando '+esc(mesLargo(ym))+'…</div>';
+    try{
+      const todos=await cargarMes(ym);
+      if(mesActual!==ym)return;
+      leadsMes=todos.filter(function(l){return fechaInst(l).slice(0,7)===ym;});
+      pintar();
+    }catch(e){
+      caja.innerHTML='<div class="ri-vacio">No se pudo cargar '+esc(mesLargo(ym))+'. Revisa tu conexión y recarga la página.</div>';
+    }
+  }
+
+  // ── pintar ──
+  function pintarSelectorMes(){
+    const sel=document.getElementById('ri-mes');
+    const hoyYm=ymd(new Date()).slice(0,7);
+    let ops='';
+    for(let i=-12;i<=2;i++){const m=sumarMes(hoyYm,i);ops+='<option value="'+m+'"'+(m===mesActual?' selected':'')+'>'+esc(mesLargo(m))+'</option>';}
+    if(ops.indexOf('value="'+mesActual+'"')<0)ops='<option value="'+mesActual+'" selected>'+esc(mesLargo(mesActual))+'</option>'+ops;
+    sel.innerHTML=ops;
+  }
+
+  function pintar(){
+    const ym=mesActual,y=+ym.slice(0,4),m=+ym.slice(5,7),nDias=new Date(y,m,0).getDate(),hoy=ymd(new Date());
+    const nCol=leadsMes.filter(esColchon).length;
+    fuente=sumarColchon?leadsMes:leadsMes.filter(function(l){return !esColchon(l);});
+    const sw=document.getElementById('cl-tdias-colchon');if(sw)sw.checked=sumarColchon;
+    const swN=document.getElementById('cl-tdias-col-n');if(swN)swN.textContent=fmtN(nCol);
+
+    const filas=[];for(let d=0;d<=nDias;d++)filas.push({pending:0,active:0,cancelled:0,hold:0,total:0});
+    let otros=0,nHoy=0;
+    fuente.forEach(function(l){
+      const f=fechaInst(l);const fila=filas[+f.slice(8,10)];if(!fila)return;
+      const c=grupo(l);fila.total++;
+      if(f===hoy)nHoy++;
+      if(c in fila&&c!=='total')fila[c]++;else otros++;
+    });
+    const tot={pending:0,active:0,cancelled:0,hold:0,total:0};
+    const celda=function(n,cls,col){return'<td class="'+(cls||'')+(n?'':' cl-td-cero')+'"'+(col?' data-col="'+col+'"':'')+'>'+fmtN(n)+'</td>';};
+    let cuerpo='';
+    for(let d=1;d<=nDias;d++){
+      const f=ym+'-'+String(d).padStart(2,'0'),dow=new Date(y,m-1,d).getDay(),r=filas[d];
+      COLS.forEach(function(c){tot[c.k]+=r[c.k];});tot.total+=r.total;
+      cuerpo+='<tr data-dia="'+f+'"'+(r.total?' tabindex="0" title="Doble clic para ver los clientes del día"':'')+' class="'+(r.total?'cl-td-con':'')+(f===hoy?' es-hoy':'')+(dow===0||dow===6?' es-finde':'')+'">'+
+        '<th scope="row"><span class="cl-td-dow">'+DIAS_SEM[dow]+'</span> '+d+(f===hoy?' <span class="cl-td-hoy">Hoy</span>':'')+'</th>'+
+        COLS.map(function(c){return celda(r[c.k],'',c.k);}).join('')+celda(r.total,'cl-td-total')+'</tr>';
+    }
+    document.getElementById('cl-tdias').innerHTML='<table class="cl-tdias-tabla"><thead><tr><th scope="col">Día</th>'+
+      COLS.map(function(c){return'<th scope="col"><i style="background:'+c.color+'" aria-hidden="true"></i>'+c.lbl+'</th>';}).join('')+
+      '<th scope="col" class="cl-td-total">TOTAL</th></tr></thead><tbody>'+cuerpo+'</tbody>'+
+      '<tfoot><tr><th scope="row">Total</th>'+COLS.map(function(c){return'<td>'+fmtN(tot[c.k])+'</td>';}).join('')+
+      '<td class="cl-td-total">'+fmtN(tot.total)+'</td></tr></tfoot></table>'+
+      (otros?'<p class="cl-tdias-nota">TOTAL incluye '+fmtN(otros)+(otros===1?' venta':' ventas')+' con otro status (Reasignada, Oficina, Reserva o Repro).</p>':'')+
+      (nCol?'<p class="cl-tdias-nota">'+(sumarColchon?'Incluye ':'No incluye ')+fmtN(nCol)+(nCol===1?' venta colchón':' ventas colchón')+' (vendidas en un mes anterior).</p>':'');
+
+    // Tarjetas de arriba
+    const setK=function(id,v){const e=document.getElementById(id);if(e)e.textContent=fmtN(v);};
+    setK('ri-total',tot.total);COLS.forEach(function(c){setK('ri-k-'+c.k,tot[c.k]);});
+    const hoyEl=document.getElementById('ri-hoy');
+    if(hoyEl)hoyEl.textContent=hoy.slice(0,7)===ym?fmtN(nHoy):'—';
+  }
+
+  // Ventana con los clientes de un día, agrupados por status.
+  function abrirDia(dia,col){
+    const leads=fuente.filter(function(l){return fechaInst(l)===dia;});
+    if(!leads.length)return;
+    const GRUPOS=COLS.concat([{k:'otros',lbl:'OTROS',color:'#64748b'}]);
+    const por={};GRUPOS.forEach(function(g){por[g.k]=[];});
+    leads.forEach(function(l){const c=grupo(l);(por[c]||por.otros).push(l);});
+    const nom=function(l){return String(l.nombre_cliente||'').toLowerCase();};
+    GRUPOS.forEach(function(g){por[g.k].sort(function(a,b){return nom(a)<nom(b)?-1:nom(a)>nom(b)?1:0;});});
+    let filtro=(col&&por[col]&&por[col].length)?col:'todos';
+    const viejo=document.getElementById('cl-desg-dlg');if(viejo)viejo.remove();
+    const dlg=document.createElement('dialog');
+    dlg.id='cl-desg-dlg';dlg.className='cl-desg-dlg';dlg.setAttribute('aria-labelledby','cl-desg-tit');
+    dlg.innerHTML='<header class="cl-desg-cab"><div><h3 id="cl-desg-tit"><i class="ph ph-calendar-check" aria-hidden="true"></i>'+esc(fechaLarga(dia))+'</h3>'+
+        '<p>'+fmtN(leads.length)+(leads.length===1?' venta':' ventas')+' con instalación este día</p></div>'+
+        '<button type="button" class="cl-desg-x" data-desg="cerrar" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></header>'+
+      '<nav class="cl-desg-chips" aria-label="Filtrar por status"></nav><div class="cl-desg-cuerpo"></div>';
+    const chips=dlg.querySelector('.cl-desg-chips'),cuerpo=dlg.querySelector('.cl-desg-cuerpo');
+    function pintarDlg(){
+      chips.innerHTML='<button type="button" data-desg-f="todos" aria-pressed="'+(filtro==='todos')+'">Todos <b>'+fmtN(leads.length)+'</b></button>'+
+        GRUPOS.filter(function(g){return por[g.k].length;}).map(function(g){
+          return'<button type="button" data-desg-f="'+g.k+'" aria-pressed="'+(filtro===g.k)+'"><i style="background:'+g.color+'" aria-hidden="true"></i>'+g.lbl+' <b>'+fmtN(por[g.k].length)+'</b></button>';
+        }).join('');
+      cuerpo.innerHTML=GRUPOS.filter(function(g){return por[g.k].length&&(filtro==='todos'||filtro===g.k);}).map(function(g){
+        return'<section class="cl-desg-grupo"><h4><i style="background:'+g.color+'" aria-hidden="true"></i>'+g.lbl+' <span>'+fmtN(por[g.k].length)+'</span></h4>'+
+          '<table class="cl-desg-tabla"><thead><tr><th scope="col">Nombre</th><th scope="col">Servicio</th><th scope="col">Teléfono</th></tr></thead><tbody>'+
+          por[g.k].map(function(l){
+            const sv=servicios(l),tl=telefono(l),g2=grupo(l);
+            return'<tr><td>'+esc(l.nombre_cliente||'—')+
+              (g.k==='otros'?' <span class="cl-desg-st">'+esc(LBL_OTROS[g2]||l.status||'')+'</span>':'')+'</td>'+
+              '<td>'+(sv?esc(sv):'<span class="cl-nada">—</span>')+'</td>'+
+              '<td class="cl-desg-tel">'+(tl?esc(tl):'<span class="cl-nada">—</span>')+'</td></tr>';
+          }).join('')+'</tbody></table></section>';
+      }).join('');
+    }
+    pintarDlg();
+    const cerrar=function(){if(dlg.open)dlg.close();dlg.remove();};
+    dlg.addEventListener('click',function(e){
+      if(e.target===dlg||e.target.closest('[data-desg="cerrar"]')){cerrar();return;}
+      const b=e.target.closest('[data-desg-f]');if(b){filtro=b.dataset.desgF;pintarDlg();}
+    });
+    dlg.addEventListener('cancel',function(ev){ev.preventDefault();cerrar();});
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  }
+
+  // ── eventos ──
+  function iniciar(){
+    const caja=document.getElementById('cl-tdias');
+    const abrir=function(e){const tr=e.target.closest('tr[data-dia]');if(!tr)return;const td=e.target.closest('td[data-col]');abrirDia(tr.dataset.dia,td?td.dataset.col:null);};
+    caja.addEventListener('dblclick',abrir);
+    caja.addEventListener('keydown',function(e){if(e.key==='Enter')abrir(e);});
+    document.getElementById('cl-tdias-colchon').addEventListener('change',function(e){
+      sumarColchon=e.target.checked;
+      try{localStorage.setItem('cl-tdias-colchon',sumarColchon?'1':'0');}catch(_){}
+      pintar();
+    });
+    document.getElementById('ri-prev').addEventListener('click',function(){mostrar(sumarMes(mesActual,-1));});
+    document.getElementById('ri-next').addEventListener('click',function(){mostrar(sumarMes(mesActual,1));});
+    document.getElementById('ri-mes').addEventListener('change',function(e){mostrar(e.target.value);});
+    mostrar(ymd(new Date()).slice(0,7));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
+})();
