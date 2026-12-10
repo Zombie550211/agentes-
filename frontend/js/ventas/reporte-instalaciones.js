@@ -21,7 +21,10 @@
   let mercado='todo';        // 'todo', 'ICON' o 'BAMO': filtra SOLO la tabla por día
   let fuenteTabla=[];        // lo que cuenta la tabla (fuente + mercado)
   try{const m=localStorage.getItem('ri-mercado');if(m==='ICON'||m==='BAMO')mercado=m;}catch(_){}
-  function delMercado(ls){return mercado==='todo'?ls:ls.filter(function(l){return String(l.mercado||'').trim().toUpperCase()===mercado;});}
+  function deMercado(ls,m){return m==='todo'?ls:ls.filter(function(l){return String(l.mercado||'').trim().toUpperCase()===m;});}
+  function delMercado(ls){return deMercado(ls,mercado);}
+  let agMercado='todo';      // mercado de la gráfica por agente (independiente del de la tabla)
+  try{const m=localStorage.getItem('ri-ag-mercado');if(m==='ICON'||m==='BAMO')agMercado=m;}catch(_){}
   let leadsAnt=null;         // ventas del mes anterior (para comparar teams); null si no cargó
   let fuente=[];             // lo que cuenta la tabla (respeta «Sumar colchón»)
   let sumarColchon=false;
@@ -108,7 +111,7 @@
     const mt=function(id,v){const e=document.getElementById(id);if(e){e.textContent=fmtN(v);e.dataset.k=id;e.dataset.v=v;}};
     mt('ri-m-todo',conCol(leadsMes).length);
     ['ICON','BAMO'].forEach(function(m){mt('ri-m-'+m,conCol(leadsMes).filter(function(l){return String(l.mercado||'').trim().toUpperCase()===m;}).length);});
-    document.querySelectorAll('.ri-merc').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.m===mercado));});
+    document.querySelectorAll('.ri-merc[data-m]').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.m===mercado));});
     // La página (tarjetas, teams, agentes) usa todas las ventas; solo la tabla se filtra por mercado.
     fuente=conCol(leadsMes);
     fuenteTabla=delMercado(fuente);
@@ -284,21 +287,25 @@
     document.getElementById('ri-ag-tit').textContent=txt.tit;
     document.querySelectorAll('.ri-ag-filtros button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.g===agGrupo));});
     lista.className='ri-ag-lista ri-ag-g-'+agGrupo;
+    // Mercado de esta gráfica: chips con cuántas ventas del status elegido tiene cada uno.
+    const delStatus=fuente.filter(function(l){return grupo(l)===agGrupo;});
+    ['todo','ICON','BAMO'].forEach(function(m){const e=document.getElementById('ri-agm-'+m);if(e){const v=deMercado(delStatus,m).length;e.textContent=fmtN(v);e.dataset.k='ri-agm-'+agGrupo+'-'+m;e.dataset.v=v;}});
+    document.querySelectorAll('.ri-merc[data-agm]').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.agm===agMercado));});
     const por={},team={},cli={};let total=0;
-    fuente.forEach(function(l){
-      if(grupo(l)!==agGrupo)return;
+    deMercado(delStatus,agMercado).forEach(function(l){
       const a=nombreAgente(l);por[a]=(por[a]||0)+1;if(!team[a])team[a]=teamDe(l);(cli[a]=cli[a]||[]).push(l);total++;
     });
     agClientes=cli;agTeam=team;
     const btnTodo=document.getElementById('ri-ag-exp-todo');if(btnTodo)btnTodo.disabled=!total;
     const rank=Object.keys(por).sort(function(a,b){return por[b]-por[a]||a.localeCompare(b);});
     const sub=document.getElementById('ri-ag-sub'),mas=document.getElementById('ri-ag-mas');
+    const enMerc=agMercado==='todo'?'':' de '+agMercado;
     if(!rank.length){
-      sub.textContent='Sin '+txt.varias+' en '+mesLargo(mesActual)+'.';
+      sub.textContent='Sin '+txt.varias+enMerc+' en '+mesLargo(mesActual)+'.';
       lista.innerHTML='<p class="ri-ag-vacio">No hay '+txt.varias+' para mostrar.</p>';mas.hidden=true;return;
     }
     const prom=total/rank.length;
-    sub.textContent=fmtN(total)+' '+(total===1?txt.una:txt.varias)+' de '+fmtN(rank.length)+(rank.length===1?' agente':' agentes')+
+    sub.textContent=fmtN(total)+' '+(total===1?txt.una:txt.varias)+enMerc+' de '+fmtN(rank.length)+(rank.length===1?' agente':' agentes')+
       ' · promedio '+prom.toLocaleString('es-SV',{maximumFractionDigits:1})+' por agente · '+mesLargo(mesActual);
     const vis=agTodos?rank:rank.slice(0,AG_VISIBLES),max=por[rank[0]];
     const filas=vis.map(function(a,i){
@@ -380,7 +387,7 @@
       ws['!cols']=[{wch:22},{wch:24},{wch:9},{wch:9},{wch:14},{wch:18},{wch:32},{wch:14},{wch:18}];
       const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,ST_NOMBRE[agGrupo]);
       const quien=agentes.length===1?nombreArchivo(agentes[0]):'todos-los-agentes';
-      X.writeFile(wb,'clientes-'+nombreArchivo(ST_NOMBRE[agGrupo])+'_'+quien+'_'+mesActual+'.xlsx');
+      X.writeFile(wb,'clientes-'+nombreArchivo(ST_NOMBRE[agGrupo])+'_'+quien+(agMercado==='todo'?'':'_'+agMercado.toLowerCase())+'_'+mesActual+'.xlsx');
     }catch(e){
       btn.textContent='No se pudo exportar';setTimeout(function(){btn.innerHTML=txtAnt;btn.disabled=false;},2500);return;
     }
@@ -501,10 +508,15 @@
       const todos=Object.keys(agClientes).sort(function(a,b){return agClientes[b].length-agClientes[a].length||a.localeCompare(b);});
       exportar(todos,e.currentTarget);
     });
-    document.querySelector('.ri-mercados').addEventListener('click',function(e){
+    document.querySelector('.ri-card-tabla .ri-mercados').addEventListener('click',function(e){
       const b=e.target.closest('button[data-m]');if(!b||b.dataset.m===mercado)return;
       mercado=b.dataset.m;try{localStorage.setItem('ri-mercado',mercado);}catch(_){}
       conAnimacion(pintar);
+    });
+    document.querySelector('.ri-ag-mercados').addEventListener('click',function(e){
+      const b=e.target.closest('button[data-agm]');if(!b||b.dataset.agm===agMercado)return;
+      agMercado=b.dataset.agm;try{localStorage.setItem('ri-ag-mercado',agMercado);}catch(_){}
+      conAnimacion(pintarAgentes);
     });
     document.getElementById('ri-ag-mas').addEventListener('click',function(){agTodos=!agTodos;conAnimacion(pintarAgentes);});
     document.getElementById('ri-prev').addEventListener('click',function(){mostrar(sumarMes(mesActual,-1));});

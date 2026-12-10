@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261211a">
+  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261211b">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/logout-handler.js"></script>
@@ -100,6 +100,12 @@
           <h2 id="ri-ag-tit">Activaciones por agente</h2>
           <p id="ri-ag-sub" class="ri-box-sub"></p>
         </div>
+        <!-- Mercado: filtra SOLO esta gráfica (y sus Excel). Todo = sin excepción de mercado. -->
+        <div class="ri-mercados ri-ag-mercados" role="tablist" aria-label="Mercado de la gráfica por agente">
+          <button type="button" role="tab" class="ri-merc" data-agm="todo" aria-selected="true">Todo <b id="ri-agm-todo">—</b></button>
+          <button type="button" role="tab" class="ri-merc" data-agm="ICON" aria-selected="false">ICON <b id="ri-agm-ICON">—</b></button>
+          <button type="button" role="tab" class="ri-merc" data-agm="BAMO" aria-selected="false">BAMO <b id="ri-agm-BAMO">—</b></button>
+        </div>
         <div class="ri-ag-filtros" role="tablist" aria-label="Status de la gráfica por agente">
           <button type="button" role="tab" data-g="active" aria-selected="true"><i class="ri-pt ri-pt-active" aria-hidden="true"></i>Active</button>
           <button type="button" role="tab" data-g="pending" aria-selected="false"><i class="ri-pt ri-pt-pending" aria-hidden="true"></i>Pending</button>
@@ -123,6 +129,6 @@
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>
-<script src="/js/ventas/reporte-instalaciones.js?v=20261210t" defer></script>
+<script src="/js/ventas/reporte-instalaciones.js?v=20261211a" defer></script>
 </body>
 </html>
