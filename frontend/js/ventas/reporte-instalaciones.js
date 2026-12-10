@@ -18,6 +18,7 @@
 
   let mesActual='';          // YYYY-MM que se ve
   let leadsMes=[];           // ventas del mes pedido (todas, antes del filtro de colchón)
+  let leadsAnt=null;         // ventas del mes anterior (para comparar teams); null si no cargó
   let fuente=[];             // lo que cuenta la tabla (respeta «Sumar colchón»)
   let sumarColchon=false;
   try{sumarColchon=localStorage.getItem('cl-tdias-colchon')==='1';}catch(_){}
@@ -75,9 +76,11 @@
     const caja=document.getElementById('cl-tdias');
     caja.innerHTML='<div class="ri-vacio">Cargando '+esc(mesLargo(ym))+'…</div>';
     try{
-      const todos=await cargarMes(ym);
+      const ymA=sumarMes(ym,-1);
+      const res=await Promise.all([cargarMes(ym),cargarMes(ymA).catch(function(){return null;})]);
       if(mesActual!==ym)return;
-      leadsMes=todos.filter(function(l){return fechaInst(l).slice(0,7)===ym;});
+      leadsMes=res[0].filter(function(l){return fechaInst(l).slice(0,7)===ym;});
+      leadsAnt=res[1]?res[1].filter(function(l){return fechaInst(l).slice(0,7)===ymA;}):null;
       conAnimacion(pintar);
     }catch(e){
       caja.innerHTML='<div class="ri-vacio">No se pudo cargar '+esc(mesLargo(ym))+'. Revisa tu conexión y recarga la página.</div>';
@@ -157,21 +160,33 @@
       if(!rankT.length)cajaT.innerHTML='<p class="ri-box-vacio">Sin ventas activas este mes.</p>';
       else{
         const t=rankT[0];
-        cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b data-k="gana" data-v="'+teams[t]+'">'+fmtN(teams[t])+'</b> activas</span></div>'+
+        // Mes anterior, con el mismo criterio de colchón: diferencia de activas por team.
+        let antT=null;
+        if(leadsAnt){antT={};(sumarColchon?leadsAnt:leadsAnt.filter(function(l){return !esColchon(l);})).forEach(function(l){
+          if(grupo(l)!=='active')return;const x=teamDe(l)||'Sin team';antT[x]=(antT[x]||0)+1;});}
+        const delta=function(x){
+          if(!antT)return'';const d=teams[x]-(antT[x]||0);
+          return'<span class="ri-delta '+(d>0?'sube':d<0?'baja':'igual')+'" title="Mes anterior: '+fmtN(antT[x]||0)+' activas">'+
+            (d>0?'▲ '+fmtN(d):d<0?'▼ '+fmtN(-d):'= 0')+'</span>';
+        };
+        // Eje de valores con números redondos y aire arriba para la etiqueta de la barra más alta.
+        const maxV=teams[rankT[0]]||1,crudo=maxV*1.15/4,mag=Math.pow(10,Math.floor(Math.log10(crudo)));
+        const paso=[1,2,2.5,5,10].map(function(k){return k*mag;}).filter(function(k){return k>=crudo;})[0];
+        const ejeMax=Math.ceil(maxV*1.15/paso)*paso;
+        cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b data-k="gana" data-v="'+teams[t]+'">'+fmtN(teams[t])+'</b> activas '+delta(t)+(antT?' <small>vs. mes anterior</small>':'')+'</span></div>'+
           // Gráfica de barras: todos los teams, del que más activa al que menos.
-          '<ol class="ri-barras" aria-label="Ventas activas por team">'+rankT.map(function(x,i){
+          '<ol class="ri-barras" aria-label="Ventas activas por team" data-ax="'+ejeMax+'" data-paso="'+paso+'" data-prom="'+(activas.length/rankT.length)+'">'+rankT.map(function(x,i){
             return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' activas">'+
               '<span class="ri-barra-pista"><b data-k="bn|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</b><span class="ri-barra" data-bar="'+esc(x)+'" data-v="'+teams[x]+'"></span></span>'+
-              '<span class="ri-barra-team"><i>'+(i+1)+'</i>'+esc(x.replace(/^TEAM\s+/i,''))+'</span></li>';
+              '<span class="ri-barra-team"><i>'+(i+1)+'</i>'+esc(x.replace(/^TEAM\s+/i,''))+'</span>'+delta(x)+'</li>';
           }).join('')+'</ol>'+
           // Tabla de teams (siempre visible), del primero al último.
-          '<table class="ri-team-tabla"><thead><tr><th>#</th><th>Team</th><th>Activas</th><th>%</th></tr></thead><tbody>'+
+          '<table class="ri-team-tabla"><thead><tr><th>#</th><th>Team</th><th>Activas</th><th>%</th>'+(antT?'<th>vs. mes ant.</th>':'')+'</tr></thead><tbody>'+
           rankT.map(function(x,i){return'<tr'+(i===0?' class="ri-barra-1"':'')+'><td>'+(i+1)+'</td><td>'+esc(x)+'</td><td data-k="tt|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</td><td data-k="tp|'+esc(x)+'" data-f="pct" data-v="'+(teams[x]/activas.length*100)+'">'+
-            (activas.length?(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'%':'—')+'</td></tr>';}).join('')+
-          '</tbody><tfoot><tr><td></td><td>Total</td><td data-k="ttot" data-v="'+activas.length+'">'+fmtN(activas.length)+'</td><td>100%</td></tr></tfoot></table>';
+            (activas.length?(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'%':'—')+'</td>'+(antT?'<td>'+delta(x)+'</td>':'')+'</tr>';}).join('')+
+          '</tbody><tfoot><tr><td></td><td>Total</td><td data-k="ttot" data-v="'+activas.length+'">'+fmtN(activas.length)+'</td><td>100%</td>'+(antT?'<td></td>':'')+'</tr></tfoot></table>';
         // Ancho de cada barra por JS (style del DOM, permitido por la CSP sin 'unsafe-inline').
-        const max=teams[rankT[0]]||1;
-        cajaT.querySelectorAll('.ri-barra').forEach(function(e){e.style.height=(Number(e.dataset.v)/max*100)+'%';});
+        cajaT.querySelectorAll('.ri-barra').forEach(function(e){e.style.height=(Number(e.dataset.v)/ejeMax*100)+'%';});
         trazarTendencia();
       }
     }
@@ -271,45 +286,55 @@
     })(t0);
   }
 
-  // Línea de tendencia de la gráfica de teams: pasa por el centro de la tapa de cada barra 3D.
+  // Gráfica de teams, capas en SVG medidas sobre las barras reales:
+  //  · detrás: cuadrícula y eje de valores (números redondos);
+  //  · delante: línea del promedio de activas por team y línea de tendencia por la tapa de cada barra.
   const SVG_NS='http://www.w3.org/2000/svg';
+  function capa(ol,cls,primero){
+    let svg=ol.querySelector('svg.'+cls);
+    if(!svg){svg=document.createElementNS(SVG_NS,'svg');svg.setAttribute('class',cls);svg.setAttribute('aria-hidden','true');
+      if(primero)ol.insertBefore(svg,ol.firstChild);else ol.appendChild(svg);}
+    return svg;
+  }
   function trazarTendencia(){
     const ol=document.querySelector('#ri-team .ri-barras');if(!ol)return;
-    const bs=Array.prototype.slice.call(ol.querySelectorAll('.ri-barra'));
-    let svg=ol.querySelector('svg.ri-tendencia');
-    if(bs.length<2){if(svg)svg.remove();return;}
-    if(!svg){
-      svg=document.createElementNS(SVG_NS,'svg');svg.setAttribute('class','ri-tendencia');svg.setAttribute('aria-hidden','true');
-      svg.appendChild(document.createElementNS(SVG_NS,'path'));ol.appendChild(svg);
-    }
-    const r0=ol.getBoundingClientRect();
-    svg.setAttribute('width',r0.width);svg.setAttribute('height',r0.height);
-    svg.setAttribute('viewBox','0 0 '+r0.width+' '+r0.height);
+    const bs=Array.prototype.slice.call(ol.querySelectorAll('.ri-barra'));if(!bs.length)return;
+    const r0=ol.getBoundingClientRect(),W=r0.width,H=r0.height;
+    const pr=ol.querySelector('.ri-barra-pista').getBoundingClientRect();
+    const yBase=pr.bottom-r0.top,yTope=pr.top-r0.top,ax=Number(ol.dataset.ax)||1,paso=Number(ol.dataset.paso)||1;
+    const yDe=function(v){return yBase-(v/ax)*(yBase-yTope);};
+    const fija=function(svg){svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox','0 0 '+W+' '+H);};
+    // Detrás: cuadrícula + eje.
+    const eje=capa(ol,'ri-eje',true);fija(eje);
+    let g='';
+    for(let v=0;v<=ax+1e-9;v+=paso){const y=yDe(v).toFixed(1);
+      g+='<line x1="30" x2="'+W+'" y1="'+y+'" y2="'+y+'"'+(v===0?' class="ri-eje-base"':'')+'/>'+
+         '<text x="24" y="'+y+'" dy="4" text-anchor="end">'+fmtN(Math.round(v*10)/10)+'</text>';}
+    eje.innerHTML=g;
+    // Delante: promedio + tendencia.
+    const svg=capa(ol,'ri-tendencia',false);fija(svg);
+    const prom=Number(ol.dataset.prom)||0,yP=yDe(prom).toFixed(1);
+    let h='<line class="ri-prom" x1="30" x2="'+W+'" y1="'+yP+'" y2="'+yP+'"/>'+
+          '<text class="ri-prom-txt" x="'+(W-2)+'" y="'+yP+'" dy="-5" text-anchor="end">Promedio '+prom.toLocaleString('es-SV',{maximumFractionDigits:1})+'</text>';
     const pts=bs.map(function(b){const r=b.getBoundingClientRect();return[r.left-r0.left+r.width/2+6,r.top-r0.top-6];});
-    // Curva suave monótona (Fritsch-Carlson): toca cada tapa y nunca sube ni baja de más entre
-    // dos barras (entre dos barras iguales va recta), así la línea es fiel a la gráfica.
-    const n=pts.length,dx=[],m=[],t=[];
-    for(let i=0;i<n-1;i++){dx[i]=pts[i+1][0]-pts[i][0];m[i]=(pts[i+1][1]-pts[i][1])/(dx[i]||1);}
-    t[0]=m[0];t[n-1]=m[n-2];
-    for(let i=1;i<n-1;i++)t[i]=(m[i-1]*m[i]<=0)?0:(m[i-1]+m[i])/2;
-    for(let i=0;i<n-1;i++){
-      if(m[i]===0){t[i]=0;t[i+1]=0;continue;}
-      const a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;
-      if(h>9){const k=3/Math.sqrt(h);t[i]=k*a*m[i];t[i+1]=k*b*m[i];}
+    if(pts.length>1){
+      // Curva monótona (Fritsch-Carlson): toca cada tapa y entre dos barras iguales va recta.
+      const n=pts.length,dx=[],m=[],t=[];
+      for(let i=0;i<n-1;i++){dx[i]=pts[i+1][0]-pts[i][0];m[i]=(pts[i+1][1]-pts[i][1])/(dx[i]||1);}
+      t[0]=m[0];t[n-1]=m[n-2];
+      for(let i=1;i<n-1;i++)t[i]=(m[i-1]*m[i]<=0)?0:(m[i-1]+m[i])/2;
+      for(let i=0;i<n-1;i++){
+        if(m[i]===0){t[i]=0;t[i+1]=0;continue;}
+        const a=t[i]/m[i],b=t[i+1]/m[i],q=a*a+b*b;
+        if(q>9){const k=3/Math.sqrt(q);t[i]=k*a*m[i];t[i+1]=k*b*m[i];}
+      }
+      let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+      for(let i=0;i<n-1;i++){const k=dx[i]/3;
+        d+=' C'+(pts[i][0]+k).toFixed(1)+' '+(pts[i][1]+t[i]*k).toFixed(1)+' '+(pts[i+1][0]-k).toFixed(1)+' '+
+          (pts[i+1][1]-t[i+1]*k).toFixed(1)+' '+pts[i+1][0].toFixed(1)+' '+pts[i+1][1].toFixed(1);}
+      h+='<path class="ri-tend" d="'+d+'"/>'+pts.map(function(p){return'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4"/>';}).join('');
     }
-    let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
-    for(let i=0;i<n-1;i++){
-      const h=dx[i]/3;
-      d+=' C'+(pts[i][0]+h).toFixed(1)+' '+(pts[i][1]+t[i]*h).toFixed(1)+' '+
-        (pts[i+1][0]-h).toFixed(1)+' '+(pts[i+1][1]-t[i+1]*h).toFixed(1)+' '+pts[i+1][0].toFixed(1)+' '+pts[i+1][1].toFixed(1);
-    }
-    svg.firstChild.setAttribute('d',d);
-    const cs=svg.querySelectorAll('circle');
-    pts.forEach(function(p,i){
-      const c=cs[i]||svg.appendChild(document.createElementNS(SVG_NS,'circle'));
-      c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',4);
-    });
-    for(let i=pts.length;i<cs.length;i++)cs[i].remove();
+    svg.innerHTML=h;
   }
   window.addEventListener('resize',trazarTendencia);
 

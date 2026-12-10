@@ -231,3 +231,19 @@
 .ri-tendencia path{fill:none;stroke:#1e293b;stroke-width:2;stroke-linecap:round;stroke-dasharray:5 4;opacity:.75}
 .ri-tendencia circle{fill:#fff;stroke:#1e293b;stroke-width:2}
 @media (prefers-reduced-motion:reduce){ .ri-barra{transition:none} .ri-cambio,.ri-nuevo{animation:none} }
+/* Gráfica de teams: eje, cuadrícula, promedio y comparación con el mes anterior (10-dic-2026). */
+.ri-barras{padding-left:34px}
+.ri-barras li{position:relative;z-index:1}
+.ri-eje{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+.ri-eje line{stroke:rgb(20 33 42 / .08);stroke-width:1}
+.ri-eje line.ri-eje-base{stroke:rgb(20 33 42 / .25)}
+.ri-eje text{font-size:10.5px;fill:var(--cl-gris);font-variant-numeric:tabular-nums}
+.ri-tendencia path.ri-tend{fill:none;stroke:#1e293b;stroke-width:2;stroke-linecap:round;stroke-dasharray:5 4;opacity:.75}
+.ri-tendencia line.ri-prom{stroke:#d97706;stroke-width:1.5;stroke-dasharray:2 4}
+.ri-tendencia text.ri-prom-txt{font-size:10.5px;font-weight:600;fill:#b45309}
+.ri-delta{display:inline-block;font-size:11px;font-weight:700;font-style:normal;white-space:nowrap}
+.ri-delta.sube{color:#15803d}
+.ri-delta.baja{color:#b91c1c}
+.ri-delta.igual{color:var(--cl-gris)}
+.ri-barras li>.ri-delta{display:block;text-align:center;margin-top:-2px}
+.ri-team-gana small{font-size:11px;color:var(--cl-gris)}
