@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210h">
+  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210i">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/logout-handler.js"></script>
@@ -45,13 +45,18 @@
       </div>
     </header>
 
-    <section class="ri-kpis" aria-label="Resumen del mes">
-      <div class="ri-kpi ri-kpi-hoy"><span>Se instalan hoy</span><output id="ri-hoy">—</output></div>
-      <div class="ri-kpi"><span>Ventas del mes</span><output id="ri-total">—</output></div>
-      <div class="ri-kpi"><span><i style="background:#16a34a" aria-hidden="true"></i>Active</span><output id="ri-k-active">—</output></div>
-      <div class="ri-kpi"><span><i style="background:#eab308" aria-hidden="true"></i>Pending</span><output id="ri-k-pending">—</output></div>
-      <div class="ri-kpi"><span><i style="background:#dc2626" aria-hidden="true"></i>Cancelled</span><output id="ri-k-cancelled">—</output></div>
-      <div class="ri-kpi"><span><i style="background:#8f9ca6" aria-hidden="true"></i>Hold</span><output id="ri-k-hold">—</output></div>
+    <!-- Consolidado por status: % de las ventas del mes en cada status (js → pintar). -->
+    <section class="ri-consol" aria-labelledby="ri-consol-tit">
+      <div class="ri-consol-cab">
+        <h2 id="ri-consol-tit">Consolidado por status</h2>
+        <span class="ri-consol-sub"><output id="ri-total">—</output> ventas del mes · <output id="ri-hoy">—</output> se instalan hoy</span>
+      </div>
+      <div class="ri-kpis">
+        <div class="ri-kpi"><span><i style="background:#16a34a" aria-hidden="true"></i>Active</span><output id="ri-k-active">—</output><small id="ri-n-active"></small></div>
+        <div class="ri-kpi"><span><i style="background:#dc2626" aria-hidden="true"></i>Cancel</span><output id="ri-k-cancelled">—</output><small id="ri-n-cancelled"></small></div>
+        <div class="ri-kpi"><span><i style="background:#8f9ca6" aria-hidden="true"></i>Hold</span><output id="ri-k-hold">—</output><small id="ri-n-hold"></small></div>
+        <div class="ri-kpi"><span><i style="background:#eab308" aria-hidden="true"></i>Pending</span><output id="ri-k-pending">—</output><small id="ri-n-pending"></small></div>
+      </div>
     </section>
 
     <div class="ri-cuerpo">
@@ -100,6 +105,6 @@
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>
-<script src="/js/ventas/reporte-instalaciones.js?v=20261210d" defer></script>
+<script src="/js/ventas/reporte-instalaciones.js?v=20261210e" defer></script>
 </body>
 </html>

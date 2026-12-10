@@ -21,7 +21,6 @@
 .ri-card h2{margin:0;font-size:16px;font-weight:700}
 .ri-vacio{padding:32px;text-align:center;font-size:13px;color:var(--cl-gris)}
 .cl-nada{color:#b8c1c8}
-@media (max-width:1100px){ .ri-kpis{grid-template-columns:repeat(3,minmax(0,1fr))} }
 @media (max-width:600px){ .ri-kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .ri{padding:8px 12px 24px} }
 
 /* Tabla «Ventas por día» (admins, en lugar de la ficha): Día | PENDING | ACTIVE | CANCEL | HOLD | TOTAL */
@@ -162,3 +161,12 @@
 .ri-team-gana{background:rgb(0 112 152 / .06);border:1px solid rgb(0 112 152 / .15)}
 .ri-team-gana strong{font-family:"Inter",system-ui,sans-serif;font-size:18px;color:var(--cl-tinta)}
 .ri-team-gana span{color:var(--cl-gris)}
+/* Consolidado por status (10-dic-2026): 4 tarjetas en %, bajo su título. */
+.ri-consol{display:flex;flex-direction:column;gap:10px}
+.ri-consol-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ri-consol-cab h2{margin:0;font-size:16px;font-weight:700}
+.ri-consol-sub{font-size:12.5px;color:var(--cl-gris)}
+.ri-consol-sub output{font-weight:700;color:var(--cl-tinta)}
+.ri-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ri-kpi small{font-size:12px;color:var(--cl-gris)}
+@media (max-width:700px){ .ri-kpis{grid-template-columns:repeat(2,minmax(0,1fr))} }

@@ -118,7 +118,13 @@
 
     // Tarjetas de arriba
     const setK=function(id,v){const e=document.getElementById(id);if(e)e.textContent=fmtN(v);};
-    setK('ri-total',tot.total);COLS.forEach(function(c){setK('ri-k-'+c.k,tot[c.k]);});
+    // Consolidado por status: % sobre todas las ventas del mes (las de otro status cuentan en el total).
+    setK('ri-total',tot.total);
+    COLS.forEach(function(c){
+      const pct=tot.total?tot[c.k]/tot.total*100:0;
+      const e=document.getElementById('ri-k-'+c.k);if(e)e.textContent=tot.total?pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%':'—';
+      const n=document.getElementById('ri-n-'+c.k);if(n)n.textContent=fmtN(tot[c.k])+(tot[c.k]===1?' venta':' ventas');
+    });
     const hoyEl=document.getElementById('ri-hoy');
     if(hoyEl)hoyEl.textContent=hoy.slice(0,7)===ym?fmtN(nHoy):'—';
     pintarRecuadros();
