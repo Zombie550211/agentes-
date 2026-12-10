@@ -1189,8 +1189,9 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
         // Agregar event listeners para expandir/colapsar
         document.querySelectorAll('.expandable-row').forEach(row => {
           row.addEventListener('click', function(e) {
-            // No expandir si se hace clic en el select o botón
-            if (e.target.closest('select') || e.target.closest('button')) return;
+            // No expandir si se hace clic en el select o en otro botón (borrar…).
+            // La flecha .row-arrow también es un <button>, pero ella sí despliega.
+            if (e.target.closest('select') || (e.target.closest('button') && !e.target.closest('.row-arrow'))) return;
             
             const rowIndex = this.getAttribute('data-row-index');
             const detailsRow = document.querySelector(`.details-row[data-row-index="${rowIndex}"]`);
