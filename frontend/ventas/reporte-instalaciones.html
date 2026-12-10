@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210y">
+  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210z">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/logout-handler.js"></script>
@@ -44,6 +44,13 @@
         <button type="button" class="ri-flecha" id="ri-next" aria-label="Mes siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
       </div>
     </header>
+
+    <!-- Mercado: filtra toda la página (tarjetas, tabla, teams, agentes y Excel). -->
+    <div class="ri-mercados" role="tablist" aria-label="Mercado">
+      <button type="button" role="tab" class="ri-merc" data-m="todo" aria-selected="true"><span>Todo</span><b id="ri-m-todo">—</b><small>ventas del mes</small></button>
+      <button type="button" role="tab" class="ri-merc" data-m="ICON" aria-selected="false"><span>ICON</span><b id="ri-m-ICON">—</b><small>ventas del mes</small></button>
+      <button type="button" role="tab" class="ri-merc" data-m="BAMO" aria-selected="false"><span>BAMO</span><b id="ri-m-BAMO">—</b><small>ventas del mes</small></button>
+    </div>
 
     <!-- Consolidado por status: % de las ventas del mes en cada status (js → pintar). -->
     <section class="ri-consol" aria-labelledby="ri-consol-tit">
@@ -117,6 +124,6 @@
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>
-<script src="/js/ventas/reporte-instalaciones.js?v=20261210r" defer></script>
+<script src="/js/ventas/reporte-instalaciones.js?v=20261210s" defer></script>
 </body>
 </html>

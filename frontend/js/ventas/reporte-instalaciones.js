@@ -18,6 +18,9 @@
 
   let mesActual='';          // YYYY-MM que se ve
   let leadsMes=[];           // ventas del mes pedido (todas, antes del filtro de colchón)
+  let mercado='todo';        // 'todo', 'ICON' o 'BAMO': filtra toda la página
+  try{const m=localStorage.getItem('ri-mercado');if(m==='ICON'||m==='BAMO')mercado=m;}catch(_){}
+  function delMercado(ls){return mercado==='todo'?ls:ls.filter(function(l){return String(l.mercado||'').trim().toUpperCase()===mercado;});}
   let leadsAnt=null;         // ventas del mes anterior (para comparar teams); null si no cargó
   let fuente=[];             // lo que cuenta la tabla (respeta «Sumar colchón»)
   let sumarColchon=false;
@@ -99,8 +102,15 @@
 
   function pintar(){
     const ym=mesActual,y=+ym.slice(0,4),m=+ym.slice(5,7),nDias=new Date(y,m,0).getDate(),hoy=ymd(new Date());
-    const nCol=leadsMes.filter(esColchon).length;
-    fuente=sumarColchon?leadsMes:leadsMes.filter(function(l){return !esColchon(l);});
+    // Tarjetas de mercado: ventas del mes de cada uno (con el mismo criterio de colchón).
+    const conCol=function(ls){return sumarColchon?ls:ls.filter(function(l){return !esColchon(l);});};
+    const mt=function(id,v){const e=document.getElementById(id);if(e){e.textContent=fmtN(v);e.dataset.k=id;e.dataset.v=v;}};
+    mt('ri-m-todo',conCol(leadsMes).length);
+    ['ICON','BAMO'].forEach(function(m){mt('ri-m-'+m,conCol(leadsMes).filter(function(l){return String(l.mercado||'').trim().toUpperCase()===m;}).length);});
+    document.querySelectorAll('.ri-merc').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.m===mercado));});
+    const base=delMercado(leadsMes);
+    const nCol=base.filter(esColchon).length;
+    fuente=conCol(base);
     const sw=document.getElementById('cl-tdias-colchon');if(sw)sw.checked=sumarColchon;
     const swN=document.getElementById('cl-tdias-col-n');if(swN)swN.textContent=fmtN(nCol);
 
@@ -163,7 +173,7 @@
         const t=rankT[0];
         // Mes anterior, con el mismo criterio de colchón: diferencia de activas por team.
         let antT=null;
-        if(leadsAnt){antT={};(sumarColchon?leadsAnt:leadsAnt.filter(function(l){return !esColchon(l);})).forEach(function(l){
+        if(leadsAnt){antT={};(sumarColchon?delMercado(leadsAnt):delMercado(leadsAnt).filter(function(l){return !esColchon(l);})).forEach(function(l){
           if(grupo(l)!=='active')return;const x=teamDe(l)||'Sin team';antT[x]=(antT[x]||0)+1;});}
         const delta=function(x){
           if(!antT)return'';const d=teams[x]-(antT[x]||0);
@@ -349,7 +359,7 @@
     const filas=[];
     agentes.forEach(function(a){
       ordenClientes(agClientes[a]||[]).forEach(function(l){
-        filas.push({'Agente':a,'Team':agTeam[a]||'','Status':ST_NOMBRE[agGrupo],
+        filas.push({'Agente':a,'Team':agTeam[a]||'','Mercado':String(l.mercado||''),'Status':ST_NOMBRE[agGrupo],
           'Fecha de venta':String(l.dia_venta||'').slice(0,10),'Fecha de instalación':String(l.dia_instalacion||'').slice(0,10),
           'Nombre':String(l.nombre_cliente||''),'Teléfono':telefono(l),'Número de cuenta':String(l.numero_cuenta||'').trim()});
       });
@@ -359,10 +369,10 @@
     try{
       const X=await cargarXlsx();
       const ws=X.utils.json_to_sheet(filas);
-      ws['!cols']=[{wch:22},{wch:24},{wch:9},{wch:14},{wch:18},{wch:32},{wch:14},{wch:18}];
+      ws['!cols']=[{wch:22},{wch:24},{wch:9},{wch:9},{wch:14},{wch:18},{wch:32},{wch:14},{wch:18}];
       const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,ST_NOMBRE[agGrupo]);
       const quien=agentes.length===1?nombreArchivo(agentes[0]):'todos-los-agentes';
-      X.writeFile(wb,'clientes-'+nombreArchivo(ST_NOMBRE[agGrupo])+'_'+quien+'_'+mesActual+'.xlsx');
+      X.writeFile(wb,'clientes-'+nombreArchivo(ST_NOMBRE[agGrupo])+'_'+quien+(mercado==='todo'?'':'_'+mercado.toLowerCase())+'_'+mesActual+'.xlsx');
     }catch(e){
       btn.textContent='No se pudo exportar';setTimeout(function(){btn.innerHTML=txtAnt;btn.disabled=false;},2500);return;
     }
@@ -482,6 +492,11 @@
       // Todos los agentes del status elegido (no solo los 20 visibles).
       const todos=Object.keys(agClientes).sort(function(a,b){return agClientes[b].length-agClientes[a].length||a.localeCompare(b);});
       exportar(todos,e.currentTarget);
+    });
+    document.querySelector('.ri-mercados').addEventListener('click',function(e){
+      const b=e.target.closest('button[data-m]');if(!b||b.dataset.m===mercado)return;
+      mercado=b.dataset.m;try{localStorage.setItem('ri-mercado',mercado);}catch(_){}
+      conAnimacion(pintar);
     });
     document.getElementById('ri-ag-mas').addEventListener('click',function(){agTodos=!agTodos;conAnimacion(pintarAgentes);});
     document.getElementById('ri-prev').addEventListener('click',function(){mostrar(sumarMes(mesActual,-1));});
