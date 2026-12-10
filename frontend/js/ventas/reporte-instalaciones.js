@@ -277,13 +277,13 @@
     const sub=document.getElementById('ri-ag-sub'),mas=document.getElementById('ri-ag-mas');
     if(!rank.length){
       sub.textContent='Sin '+txt.varias+' en '+mesLargo(mesActual)+'.';
-      lista.innerHTML='<li class="ri-ag-vacio">No hay '+txt.varias+' para mostrar.</li>';mas.hidden=true;return;
+      lista.innerHTML='<p class="ri-ag-vacio">No hay '+txt.varias+' para mostrar.</p>';mas.hidden=true;return;
     }
     const prom=total/rank.length;
     sub.textContent=fmtN(total)+' '+(total===1?txt.una:txt.varias)+' de '+fmtN(rank.length)+(rank.length===1?' agente':' agentes')+
       ' · promedio '+prom.toLocaleString('es-SV',{maximumFractionDigits:1})+' por agente · '+mesLargo(mesActual);
     const vis=agTodos?rank:rank.slice(0,AG_VISIBLES),max=por[rank[0]];
-    lista.innerHTML=vis.map(function(a,i){
+    const filas=vis.map(function(a,i){
       const pct=por[a]/total*100;
       const abierto=agAbiertos.has(a);
       return'<li class="'+(abierto?'abierto':'')+'"><div class="ri-ag-fila" title="'+esc(a)+': '+fmtN(por[a])+' '+(por[a]===1?txt.una:txt.varias)+' ('+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%)">'+
@@ -293,7 +293,11 @@
         '<b data-k="ag-'+agGrupo+'|'+esc(a)+'" data-v="'+por[a]+'">'+fmtN(por[a])+'</b>'+
         '<em data-k="agp-'+agGrupo+'|'+esc(a)+'" data-f="pct" data-v="'+pct+'">'+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%</em></div>'+
         (abierto?detalleAgente(a):'')+'</li>';
-    }).join('');
+    });
+    // Dos columnas independientes (1…k a la izquierda, el resto a la derecha): al desplegar un
+    // agente solo crece su columna.
+    const k=Math.ceil(filas.length/2);
+    lista.innerHTML='<ol class="ri-ag-col">'+filas.slice(0,k).join('')+'</ol>'+(filas.length>k?'<ol class="ri-ag-col" start="'+(k+1)+'">'+filas.slice(k).join('')+'</ol>':'');
     // Barras: ancho por JS (style del DOM; la CSP no necesita 'unsafe-inline'), con transición desde 0.
     const bs=lista.querySelectorAll('.ri-ag-barra');
     bs.forEach(function(e){e.style.width='0%';});
