@@ -88,3 +88,9 @@
 .cl-tdias-sw input:checked+.cl-tdias-sw-pista::after{transform:translateX(14px)}
 .cl-tdias-sw input:focus-visible+.cl-tdias-sw-pista{outline:2px solid #007098;outline-offset:2px}
 .cl-tdias-sw output{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 7px;border-radius:999px;background:rgb(20 33 42 / .07);font-size:12px;font-weight:700;color:#4b5a66;font-variant-numeric:tabular-nums}
+
+/* Columnas repartidas parejo (10-dic-2026): Fecha angosta a la izquierda y los números
+   centrados en su columna, para que no quede un hueco entre Fecha y PENDING HOY. */
+.ri .cl-tdias-tabla{table-layout:fixed}
+.ri .cl-tdias-tabla th:first-child{width:150px}
+.ri .cl-tdias-tabla td,.ri .cl-tdias-tabla thead th:not(:first-child),.ri .cl-tdias-tabla tfoot td{text-align:center}
