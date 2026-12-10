@@ -1523,7 +1523,6 @@ _MOVIDAS: dict[str, str] = {
     "residencial/formulario-registro.html": "/ventas/formulario-registro.html",
     "residencial/inicio.html": "/ventas/inicio.html",
     "residencial/llamadas-ventas.html": "/ventas/llamadas-ventas.html",
-    "residencial/normativas-tipificacion.html": "/ventas/normativas-tipificacion.html",
     "residencial/promociones-validas.html": "/ventas/promociones-validas.html",
     "residencial/transferencia.html": "/ventas/transferencia.html",
     "residencial/auditoria.html": "/estadisticas/auditoria.html",
