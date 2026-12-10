@@ -1199,6 +1199,15 @@ async def _security_headers(request: Request, call_next):
             "; frame-src 'self' http://localhost:8777 http://127.0.0.1:8777 http://localhost:8010")
         resp.headers["Permissions-Policy"] = (
             'geolocation=(), camera=(), microphone=("http://localhost:8777"), payment=(), usb=()')
+    # Aislamiento entre sitios: otra página no puede quedarse con una referencia a esta
+    # ventana (COOP) ni incrustar/leer nuestros recursos desde otro dominio (CORP).
+    resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    resp.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    # Las respuestas de la API traen datos de clientes (nombres, teléfonos, PIN…): que el
+    # navegador no las guarde en disco (PCs compartidas del call center). Las que ya fijan
+    # su propia caché (imágenes de /api/files…) se respetan.
+    if request.url.path.startswith("/api/") and "cache-control" not in resp.headers:
+        resp.headers["Cache-Control"] = "no-store"
     if _IS_PROD:
         resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return resp

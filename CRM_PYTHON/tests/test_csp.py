@@ -84,3 +84,14 @@ def test_sin_urls_javascript():
             for m in re.finditer(r"""href\s*=\s*\\?["']\s*javascript:""", txt, re.I):
                 malos.append(f"{f.relative_to(FRONTEND)}:{txt.count(chr(10), 0, m.start()) + 1}")
     assert not malos, "href=\"javascript:…\" (la CSP lo bloquea):\n" + "\n".join(malos)
+
+
+def test_api_no_se_guarda_en_cache_y_aislamiento_entre_sitios():
+    # Datos de clientes: el navegador no debe guardar las respuestas de la API en disco.
+    c = TestClient(main.app)
+    r = c.get("/api/auth/verify")
+    assert r.headers.get("cache-control") == "no-store"
+    assert r.headers.get("cross-origin-opener-policy") == "same-origin"
+    assert r.headers.get("cross-origin-resource-policy") == "same-origin"
+    # Las páginas mantienen su propia política de caché.
+    assert "no-store" not in (c.get("/js/core/acciones.js").headers.get("cache-control") or "")
