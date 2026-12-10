@@ -196,3 +196,12 @@
 .ri-barras li{align-items:stretch}
 .ri-barra{max-width:56px;margin:0 auto}
 .ri-barras li .ri-barra-pista b{text-align:center}
+/* Tabla de teams bajo la gráfica: siempre visible. */
+.ri-team-tabla{width:100%;margin-top:14px;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ri-team-tabla th{padding:6px 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--cl-gris);text-align:left;border-bottom:1px solid var(--cl-linea)}
+.ri-team-tabla td{padding:7px 8px;border-bottom:1px solid var(--cl-linea)}
+.ri-team-tabla th:first-child,.ri-team-tabla td:first-child{width:28px;color:var(--cl-gris);text-align:center}
+.ri-team-tabla th:nth-child(n+3),.ri-team-tabla td:nth-child(n+3){text-align:right;width:70px}
+.ri-team-tabla tr.ri-barra-1 td{font-weight:700;color:#007098}
+.ri-team-tabla tfoot td{font-weight:700;border-bottom:0}
+.ri-barras{min-height:200px}

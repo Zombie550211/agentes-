@@ -159,7 +159,12 @@
             return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' activas">'+
               '<span class="ri-barra-pista"><b>'+fmtN(teams[x])+'</b><span class="ri-barra" data-v="'+teams[x]+'"></span></span>'+
               '<span class="ri-barra-team"><i>'+(i+1)+'</i>'+esc(x.replace(/^TEAM\s+/i,''))+'</span></li>';
-          }).join('')+'</ol>';
+          }).join('')+'</ol>'+
+          // Tabla de teams (siempre visible), del primero al último.
+          '<table class="ri-team-tabla"><thead><tr><th>#</th><th>Team</th><th>Activas</th><th>%</th></tr></thead><tbody>'+
+          rankT.map(function(x,i){return'<tr'+(i===0?' class="ri-barra-1"':'')+'><td>'+(i+1)+'</td><td>'+esc(x)+'</td><td>'+fmtN(teams[x])+'</td><td>'+
+            (activas.length?(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'%':'—')+'</td></tr>';}).join('')+
+          '</tbody><tfoot><tr><td></td><td>Total</td><td>'+fmtN(activas.length)+'</td><td>100%</td></tr></tfoot></table>';
         // Ancho de cada barra por JS (style del DOM, permitido por la CSP sin 'unsafe-inline').
         const max=teams[rankT[0]]||1;
         cajaT.querySelectorAll('.ri-barra').forEach(function(e){e.style.height=(Number(e.dataset.v)/max*100)+'%';});
