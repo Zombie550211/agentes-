@@ -173,9 +173,9 @@
           (rankT.length>1?'<ol class="ri-rank ri-rank-sec" start="2">'+rankT.slice(1,4).map(function(x){return'<li><span>'+esc(x)+'</span><b>'+fmtN(teams[x])+'</b></li>';}).join('')+'</ol>':'');
       }
     }
-    // Top 3 agentes que más activan.
+    // Top 4 agentes que más activan.
     const ags={},agTeam={};activas.forEach(function(l){const a=nombreAgente(l);ags[a]=(ags[a]||0)+1;agTeam[a]=String(l.team||'').trim();});
-    const rankA=Object.keys(ags).sort(function(a,b){return ags[b]-ags[a]||a.localeCompare(b);}).slice(0,3);
+    const rankA=Object.keys(ags).sort(function(a,b){return ags[b]-ags[a]||a.localeCompare(b);}).slice(0,4);
     const cajaA=document.getElementById('ri-top');
     if(cajaA){
       cajaA.innerHTML=!rankA.length?'<p class="ri-box-vacio">Sin ventas activas este mes.</p>':
