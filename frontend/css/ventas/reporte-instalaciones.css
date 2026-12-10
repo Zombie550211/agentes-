@@ -137,3 +137,9 @@
 .ri-podio li b{background:rgb(22 163 74 / .1);color:#15803d}
 @media (max-width:1250px){ .ri-cuerpo{grid-template-columns:1fr} .ri-card-tabla{width:auto} .ri-lado{position:static} }
 @media (max-width:700px){ .ri-lado{grid-template-columns:1fr} }
+/* Recuadros uno debajo de otro y tabla más ancha (10-dic-2026). */
+.ri-lado{grid-template-columns:1fr}
+.ri-box{min-height:0}
+.ri-box-cuerpo{max-height:none}
+.ri .cl-tdias-tabla th:first-child{width:150px}
+.ri .cl-tdias-tabla th:not(:first-child),.ri .cl-tdias-tabla td{width:150px}
