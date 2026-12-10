@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/selector.css?v=20261008a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/clientes.css?v=20261208t">
+  <link rel="stylesheet" href="/css/ventas/clientes.css?v=20261210a">
   <link rel="stylesheet" href="/css/componentes/auditoria-cliente.css?v=20261112b">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
@@ -234,25 +234,6 @@
 
       <!-- Ficha del cliente seleccionado (la pinta costumer-main.js → pintarDetalle) -->
       <div id="cl-detalle" class="cl-detalle" aria-live="polite"></div>
-
-      <!-- Solo administradores: ventas por día y status, en lugar de la ficha (costumer-main.js → pintarTablaDias).
-           Mismo mes que la gráfica de abajo (‹ mes ›). -->
-      <section class="cl-res-card cl-tdias" id="cl-card-tdias" aria-labelledby="cl-tdias-tit" data-solo-admin hidden>
-        <div class="cl-res-cab">
-          <h3 id="cl-tdias-tit">Ventas por día</h3>
-          <span class="cl-tdias-hoy" title="Ventas con fecha de instalación hoy">Ventas que se instalan hoy <output id="cl-tdias-hoy-n">0</output></span>
-          <span class="cl-st-tot" id="cl-tdias-mes"></span>
-        </div>
-        <div class="cl-tdias-opc">
-          <span class="cl-res-sub">Por fecha de instalación · Status de la venta</span>
-          <label class="cl-tdias-sw" title="Colchón: vendidas en un mes anterior que se instalan en este mes">
-            <input type="checkbox" role="switch" id="cl-tdias-colchon">
-            <span class="cl-tdias-sw-pista" aria-hidden="true"></span>
-            Sumar colchón <output id="cl-tdias-col-n">0</output>
-          </label>
-        </div>
-        <div class="cl-tdias-caja" id="cl-tdias"></div>
-      </section>
 
       <!-- Solo administradores: ventas activas por día de instalación (costumer-main.js → pintarDiasActivas). -->
       <section class="cl-res-card cl-dias" id="cl-card-dias" aria-labelledby="cl-dias-tit" data-solo-admin hidden>
@@ -679,7 +660,7 @@
 <script src="/js/componentes/selector.js?v=20261008a" defer></script>
 <!-- CRM CORE SCRIPT -->
 <script src="/js/componentes/auditoria-cliente.js?v=20261112e" defer></script>
-<script src="/js/ventas/costumer-main.js?v=20261208u" defer></script>
+<script src="/js/ventas/costumer-main.js?v=20261210a" defer></script>
 <script src="/js/inline/residencial-costumer-3.js"></script>
 
 <!-- Modal edición cliente -->
