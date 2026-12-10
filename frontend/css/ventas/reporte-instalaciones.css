@@ -284,3 +284,30 @@
 @media (max-width:900px){ .ri-ag-lista{columns:1} }
 @media (prefers-reduced-motion:reduce){ .ri-ag-barra{transition:none} }
 .ri-ag-mas[hidden]{display:none}
+/* Activaciones por agente: lista desplegable por agente + exportar a Excel (10-dic-2026).
+   Una sola columna para que el detalle tenga espacio. */
+.ri-ag-lista{columns:1}
+.ri-ag-lista li{display:block;padding:0;font-size:12.5px}
+.ri-ag-fila{display:grid;grid-template-columns:26px minmax(180px,26%) 1fr 40px 54px;align-items:center;gap:12px;padding:7px 0}
+.ri-ag-nom{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:2px 6px;margin:-2px -6px;border:0;border-radius:8px;background:none;font:inherit;font-weight:600;color:inherit;text-align:left;cursor:pointer}
+.ri-ag-nom:hover{background:rgb(0 112 152 / .06)}
+.ri-ag-nom:focus-visible{outline:2px solid #007098;outline-offset:1px}
+.ri-ag-nom>span{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ri-ag-flecha{flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);opacity:.5;transition:transform .2s}
+.ri-ag-lista li.abierto .ri-ag-flecha{transform:rotate(45deg)}
+.ri-ag-lista li.abierto>.ri-ag-fila{background:rgb(0 112 152 / .04)}
+.ri-ag-lista li:first-child .ri-ag-nom{color:var(--ag)}
+.ri-ag-det{margin:0 0 12px 38px;padding:12px 14px;border:1px solid var(--cl-linea);border-left:3px solid var(--ag);border-radius:10px;background:#fff;animation:riNuevo .3s ease both}
+.ri-ag-det-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:12.5px;color:var(--cl-gris)}
+.ri-ag-det-cab b{color:var(--cl-tinta)}
+.ri-ag-det-tabla{max-height:320px;overflow:auto}
+.ri-ag-det table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ri-ag-det th{position:sticky;top:0;background:#fff;padding:6px 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--cl-gris);text-align:left;border-bottom:1px solid var(--cl-linea)}
+.ri-ag-det td{padding:6px 8px;border-bottom:1px solid var(--cl-linea);white-space:nowrap}
+.ri-ag-det td:nth-child(3){white-space:normal}
+.ri-ag-exp{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid rgb(22 163 74 / .35);border-radius:8px;background:rgb(22 163 74 / .07);font:inherit;font-size:12.5px;font-weight:600;color:#15803d;cursor:pointer;white-space:nowrap}
+.ri-ag-exp:hover{background:rgb(22 163 74 / .14)}
+.ri-ag-exp:disabled{opacity:.55;cursor:default}
+.ri-ag-exp-todo{align-self:center}
+.ri-ag-cab{align-items:center}
+.ri-ag-cab>div:first-child{flex:1}

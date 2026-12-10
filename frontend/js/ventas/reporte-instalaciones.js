@@ -259,16 +259,20 @@
   };
   const AG_VISIBLES=20;
   let agGrupo='active',agTodos=false;
+  let agClientes={},agTeam={};          // clientes y team de cada agente en el filtro actual
+  const agAbiertos=new Set();           // agentes desplegados (se conservan al repintar)
   function pintarAgentes(){
     const txt=AG_TXT[agGrupo],lista=document.getElementById('ri-ag-lista');if(!lista)return;
     document.getElementById('ri-ag-tit').textContent=txt.tit;
     document.querySelectorAll('.ri-ag-filtros button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.g===agGrupo));});
     lista.className='ri-ag-lista ri-ag-g-'+agGrupo;
-    const por={},team={};let total=0;
+    const por={},team={},cli={};let total=0;
     fuente.forEach(function(l){
       if(grupo(l)!==agGrupo)return;
-      const a=nombreAgente(l);por[a]=(por[a]||0)+1;if(!team[a])team[a]=teamDe(l);total++;
+      const a=nombreAgente(l);por[a]=(por[a]||0)+1;if(!team[a])team[a]=teamDe(l);(cli[a]=cli[a]||[]).push(l);total++;
     });
+    agClientes=cli;agTeam=team;
+    const btnTodo=document.getElementById('ri-ag-exp-todo');if(btnTodo)btnTodo.disabled=!total;
     const rank=Object.keys(por).sort(function(a,b){return por[b]-por[a]||a.localeCompare(b);});
     const sub=document.getElementById('ri-ag-sub'),mas=document.getElementById('ri-ag-mas');
     if(!rank.length){
@@ -281,12 +285,14 @@
     const vis=agTodos?rank:rank.slice(0,AG_VISIBLES),max=por[rank[0]];
     lista.innerHTML=vis.map(function(a,i){
       const pct=por[a]/total*100;
-      return'<li title="'+esc(a)+': '+fmtN(por[a])+' '+(por[a]===1?txt.una:txt.varias)+' ('+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%)">'+
+      const abierto=agAbiertos.has(a);
+      return'<li class="'+(abierto?'abierto':'')+'"><div class="ri-ag-fila" title="'+esc(a)+': '+fmtN(por[a])+' '+(por[a]===1?txt.una:txt.varias)+' ('+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%)">'+
         '<span class="ri-ag-n">'+(i+1)+'</span>'+
-        '<span class="ri-ag-nom">'+esc(a)+(team[a]?'<small>'+esc(team[a])+'</small>':'')+'</span>'+
+        '<button type="button" class="ri-ag-nom" data-a="'+esc(a)+'" aria-expanded="'+abierto+'"><span>'+esc(a)+'<i class="ri-ag-flecha" aria-hidden="true"></i></span>'+(team[a]?'<small>'+esc(team[a])+'</small>':'')+'</button>'+
         '<span class="ri-ag-pista"><span class="ri-ag-barra" data-w="'+(por[a]/max*100)+'"></span></span>'+
         '<b data-k="ag-'+agGrupo+'|'+esc(a)+'" data-v="'+por[a]+'">'+fmtN(por[a])+'</b>'+
-        '<em data-k="agp-'+agGrupo+'|'+esc(a)+'" data-f="pct" data-v="'+pct+'">'+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%</em></li>';
+        '<em data-k="agp-'+agGrupo+'|'+esc(a)+'" data-f="pct" data-v="'+pct+'">'+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%</em></div>'+
+        (abierto?detalleAgente(a):'')+'</li>';
     }).join('');
     // Barras: ancho por JS (style del DOM; la CSP no necesita 'unsafe-inline'), con transición desde 0.
     const bs=lista.querySelectorAll('.ri-ag-barra');
@@ -295,6 +301,68 @@
     bs.forEach(function(e){e.style.width=e.dataset.w+'%';});
     mas.hidden=rank.length<=AG_VISIBLES;
     mas.textContent=agTodos?'Ver solo los primeros '+AG_VISIBLES:'Ver los '+fmtN(rank.length)+' agentes';
+  }
+
+  // Lista desplegable de un agente: sus clientes del status elegido.
+  function fechaCorta(v){const f=String(v||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(f)?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4):'—';}
+  function ordenClientes(ls){return ls.slice().sort(function(x,y){return String(fechaInst(x)).localeCompare(String(fechaInst(y)))||String(x.nombre_cliente||'').localeCompare(String(y.nombre_cliente||''));});}
+  function detalleAgente(a){
+    const ls=ordenClientes(agClientes[a]||[]),txt=AG_TXT[agGrupo];
+    return'<div class="ri-ag-det">'+
+      '<div class="ri-ag-det-cab"><span>'+fmtN(ls.length)+' '+(ls.length===1?txt.una:txt.varias)+' de <b>'+esc(a)+'</b></span>'+
+      '<button type="button" class="ri-ag-exp" data-exp="'+esc(a)+'"><i class="ph ph-download-simple" aria-hidden="true"></i>Exportar a Excel</button></div>'+
+      '<div class="ri-ag-det-tabla"><table><thead><tr><th>Fecha de venta</th><th>Fecha de instalación</th><th>Nombre</th><th>Teléfono</th><th>Número de cuenta</th></tr></thead><tbody>'+
+      ls.map(function(l){return'<tr><td>'+fechaCorta(l.dia_venta)+'</td><td>'+fechaCorta(l.dia_instalacion)+'</td><td>'+esc(l.nombre_cliente||'—')+
+        '</td><td>'+esc(telefono(l)||'—')+'</td><td>'+esc(String(l.numero_cuenta||'').trim()||'—')+'</td></tr>';}).join('')+
+      '</tbody></table></div></div>';
+  }
+  function alternarAgente(btn){
+    const a=btn.dataset.a,li=btn.closest('li');
+    if(agAbiertos.has(a)){
+      agAbiertos.delete(a);btn.setAttribute('aria-expanded','false');li.classList.remove('abierto');
+      const d=li.querySelector('.ri-ag-det');if(d)d.remove();
+    }else{
+      agAbiertos.add(a);btn.setAttribute('aria-expanded','true');li.classList.add('abierto');
+      li.insertAdjacentHTML('beforeend',detalleAgente(a));
+    }
+  }
+
+  // Exportar a Excel (SheetJS local de /vendor, se carga solo al exportar).
+  let xlsxCargando=null;
+  function cargarXlsx(){
+    if(window.XLSX)return Promise.resolve(window.XLSX);
+    if(!xlsxCargando)xlsxCargando=new Promise(function(ok,mal){
+      const sc=document.createElement('script');sc.src='/vendor/xlsx/xlsx-0.20.3.full.min.js';
+      sc.onload=function(){window.XLSX?ok(window.XLSX):mal(new Error('XLSX'));};
+      sc.onerror=function(){xlsxCargando=null;mal(new Error('No se pudo cargar el exportador'));};
+      document.head.appendChild(sc);
+    });
+    return xlsxCargando;
+  }
+  const ST_NOMBRE={active:'Active',pending:'Pending',hold:'Hold',cancelled:'Cancel'};
+  function nombreArchivo(t){return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase();}
+  async function exportar(agentes,btn){
+    const filas=[];
+    agentes.forEach(function(a){
+      ordenClientes(agClientes[a]||[]).forEach(function(l){
+        filas.push({'Agente':a,'Team':agTeam[a]||'','Status':ST_NOMBRE[agGrupo],
+          'Fecha de venta':String(l.dia_venta||'').slice(0,10),'Fecha de instalación':String(l.dia_instalacion||'').slice(0,10),
+          'Nombre':String(l.nombre_cliente||''),'Teléfono':telefono(l),'Número de cuenta':String(l.numero_cuenta||'').trim()});
+      });
+    });
+    if(!filas.length)return;
+    const txtAnt=btn.innerHTML;btn.disabled=true;btn.textContent='Exportando…';
+    try{
+      const X=await cargarXlsx();
+      const ws=X.utils.json_to_sheet(filas);
+      ws['!cols']=[{wch:22},{wch:24},{wch:9},{wch:14},{wch:18},{wch:32},{wch:14},{wch:18}];
+      const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,ST_NOMBRE[agGrupo]);
+      const quien=agentes.length===1?nombreArchivo(agentes[0]):'todos-los-agentes';
+      X.writeFile(wb,'clientes-'+nombreArchivo(ST_NOMBRE[agGrupo])+'_'+quien+'_'+mesActual+'.xlsx');
+    }catch(e){
+      btn.textContent='No se pudo exportar';setTimeout(function(){btn.innerHTML=txtAnt;btn.disabled=false;},2500);return;
+    }
+    btn.innerHTML=txtAnt;btn.disabled=false;
   }
 
   // ── Animación al cambiar (colchón, mes) ──
@@ -401,6 +469,15 @@
     document.querySelector('.ri-ag-filtros').addEventListener('click',function(e){
       const b=e.target.closest('button[data-g]');if(!b||b.dataset.g===agGrupo)return;
       agGrupo=b.dataset.g;conAnimacion(pintarAgentes);
+    });
+    document.getElementById('ri-ag-lista').addEventListener('click',function(e){
+      const exp=e.target.closest('button[data-exp]');if(exp){exportar([exp.dataset.exp],exp);return;}
+      const nom=e.target.closest('button.ri-ag-nom');if(nom)alternarAgente(nom);
+    });
+    document.getElementById('ri-ag-exp-todo').addEventListener('click',function(e){
+      // Todos los agentes del status elegido (no solo los 20 visibles).
+      const todos=Object.keys(agClientes).sort(function(a,b){return agClientes[b].length-agClientes[a].length||a.localeCompare(b);});
+      exportar(todos,e.currentTarget);
     });
     document.getElementById('ri-ag-mas').addEventListener('click',function(){agTodos=!agTodos;conAnimacion(pintarAgentes);});
     document.getElementById('ri-prev').addEventListener('click',function(){mostrar(sumarMes(mesActual,-1));});
