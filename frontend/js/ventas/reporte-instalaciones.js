@@ -146,6 +146,7 @@
     if(hoyEl)hoyEl.textContent=hoy.slice(0,7)===ym?fmtN(nHoy):'—';
     marca(hoyEl,'hoy',hoy.slice(0,7)===ym?nHoy:null);
     pintarRecuadros();
+    pintarAgentes();
   }
 
   // ── Recuadros de la derecha ──
@@ -246,6 +247,54 @@
     dlg.addEventListener('cancel',function(ev){ev.preventDefault();cerrar();});
     document.body.appendChild(dlg);
     dlg.showModal();
+  }
+
+  // ── Gráfica por agente (Active / Pending / Hold / Cancel) ──
+  // El título y el subtítulo dicen lo que la gráfica muestra en cada filtro.
+  const AG_TXT={
+    active:   {tit:'Activaciones por agente', una:'activación', varias:'activaciones', color:'#16a34a'},
+    pending:  {tit:'Pending por agente',      una:'venta pending', varias:'ventas pending', color:'#eab308'},
+    hold:     {tit:'Ventas en hold por agente', una:'venta en hold', varias:'ventas en hold', color:'#8f9ca6'},
+    cancelled:{tit:'Cancelaciones por agente', una:'cancelación', varias:'cancelaciones', color:'#dc2626'}
+  };
+  const AG_VISIBLES=20;
+  let agGrupo='active',agTodos=false;
+  function pintarAgentes(){
+    const txt=AG_TXT[agGrupo],lista=document.getElementById('ri-ag-lista');if(!lista)return;
+    document.getElementById('ri-ag-tit').textContent=txt.tit;
+    document.querySelectorAll('.ri-ag-filtros button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.g===agGrupo));});
+    lista.className='ri-ag-lista ri-ag-g-'+agGrupo;
+    const por={},team={};let total=0;
+    fuente.forEach(function(l){
+      if(grupo(l)!==agGrupo)return;
+      const a=nombreAgente(l);por[a]=(por[a]||0)+1;if(!team[a])team[a]=teamDe(l);total++;
+    });
+    const rank=Object.keys(por).sort(function(a,b){return por[b]-por[a]||a.localeCompare(b);});
+    const sub=document.getElementById('ri-ag-sub'),mas=document.getElementById('ri-ag-mas');
+    if(!rank.length){
+      sub.textContent='Sin '+txt.varias+' en '+mesLargo(mesActual)+'.';
+      lista.innerHTML='<li class="ri-ag-vacio">No hay '+txt.varias+' para mostrar.</li>';mas.hidden=true;return;
+    }
+    const prom=total/rank.length;
+    sub.textContent=fmtN(total)+' '+(total===1?txt.una:txt.varias)+' de '+fmtN(rank.length)+(rank.length===1?' agente':' agentes')+
+      ' · promedio '+prom.toLocaleString('es-SV',{maximumFractionDigits:1})+' por agente · '+mesLargo(mesActual);
+    const vis=agTodos?rank:rank.slice(0,AG_VISIBLES),max=por[rank[0]];
+    lista.innerHTML=vis.map(function(a,i){
+      const pct=por[a]/total*100;
+      return'<li title="'+esc(a)+': '+fmtN(por[a])+' '+(por[a]===1?txt.una:txt.varias)+' ('+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%)">'+
+        '<span class="ri-ag-n">'+(i+1)+'</span>'+
+        '<span class="ri-ag-nom">'+esc(a)+(team[a]?'<small>'+esc(team[a])+'</small>':'')+'</span>'+
+        '<span class="ri-ag-pista"><span class="ri-ag-barra" data-w="'+(por[a]/max*100)+'"></span></span>'+
+        '<b data-k="ag-'+agGrupo+'|'+esc(a)+'" data-v="'+por[a]+'">'+fmtN(por[a])+'</b>'+
+        '<em data-k="agp-'+agGrupo+'|'+esc(a)+'" data-f="pct" data-v="'+pct+'">'+pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%</em></li>';
+    }).join('');
+    // Barras: ancho por JS (style del DOM; la CSP no necesita 'unsafe-inline'), con transición desde 0.
+    const bs=lista.querySelectorAll('.ri-ag-barra');
+    bs.forEach(function(e){e.style.width='0%';});
+    void lista.offsetWidth;
+    bs.forEach(function(e){e.style.width=e.dataset.w+'%';});
+    mas.hidden=rank.length<=AG_VISIBLES;
+    mas.textContent=agTodos?'Ver solo los primeros '+AG_VISIBLES:'Ver los '+fmtN(rank.length)+' agentes';
   }
 
   // ── Animación al cambiar (colchón, mes) ──
@@ -349,6 +398,11 @@
       try{localStorage.setItem('cl-tdias-colchon',sumarColchon?'1':'0');}catch(_){}
       conAnimacion(pintar);
     });
+    document.querySelector('.ri-ag-filtros').addEventListener('click',function(e){
+      const b=e.target.closest('button[data-g]');if(!b||b.dataset.g===agGrupo)return;
+      agGrupo=b.dataset.g;conAnimacion(pintarAgentes);
+    });
+    document.getElementById('ri-ag-mas').addEventListener('click',function(){agTodos=!agTodos;conAnimacion(pintarAgentes);});
     document.getElementById('ri-prev').addEventListener('click',function(){mostrar(sumarMes(mesActual,-1));});
     document.getElementById('ri-next').addEventListener('click',function(){mostrar(sumarMes(mesActual,1));});
     document.getElementById('ri-mes').addEventListener('change',function(e){mostrar(e.target.value);});

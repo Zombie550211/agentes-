@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210t">
+  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210v">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/logout-handler.js"></script>
@@ -85,6 +85,25 @@
       </section>
     </div>
     </div>
+
+    <!-- Gráfica por agente: ventas de cada agente en el status elegido (Active, Pending, Hold,
+         Cancel). El título y el subtítulo cambian con el filtro. Mismo mes y mismo «Sumar colchón». -->
+    <section class="ri-card ri-agentes" aria-labelledby="ri-ag-tit">
+      <div class="ri-ag-cab">
+        <div>
+          <h2 id="ri-ag-tit">Activaciones por agente</h2>
+          <p id="ri-ag-sub" class="ri-box-sub"></p>
+        </div>
+        <div class="ri-ag-filtros" role="tablist" aria-label="Status de la gráfica por agente">
+          <button type="button" role="tab" data-g="active" aria-selected="true"><i class="ri-pt ri-pt-active" aria-hidden="true"></i>Active</button>
+          <button type="button" role="tab" data-g="pending" aria-selected="false"><i class="ri-pt ri-pt-pending" aria-hidden="true"></i>Pending</button>
+          <button type="button" role="tab" data-g="hold" aria-selected="false"><i class="ri-pt ri-pt-hold" aria-hidden="true"></i>Hold</button>
+          <button type="button" role="tab" data-g="cancelled" aria-selected="false"><i class="ri-pt ri-pt-cancelled" aria-hidden="true"></i>Cancel</button>
+        </div>
+      </div>
+      <ol id="ri-ag-lista" class="ri-ag-lista ri-ag-g-active"></ol>
+      <button type="button" id="ri-ag-mas" class="ri-ag-mas" hidden></button>
+    </section>
   </main>
 
 </div>
@@ -97,6 +116,6 @@
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>
-<script src="/js/ventas/reporte-instalaciones.js?v=20261210o" defer></script>
+<script src="/js/ventas/reporte-instalaciones.js?v=20261210p" defer></script>
 </body>
 </html>
