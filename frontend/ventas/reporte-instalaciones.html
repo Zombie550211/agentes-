@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261211b">
+  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261211d">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/logout-handler.js"></script>
@@ -83,6 +83,20 @@
     <div class="ri-lado">
       <section class="ri-card ri-box ri-box-team" aria-labelledby="ri-team-tit">
         <h2 id="ri-team-tit">Team mejor activador</h2>
+        <!-- Filtros propios de esta tarjeta: status y mercado (Todo = sin excepción de mercado). -->
+        <div class="ri-tm-filtros">
+          <div class="ri-ag-filtros ri-tm-status" role="tablist" aria-label="Status de la gráfica de teams">
+            <button type="button" role="tab" data-tg="active" aria-selected="true"><i class="ri-pt ri-pt-active" aria-hidden="true"></i>Active</button>
+            <button type="button" role="tab" data-tg="pending" aria-selected="false"><i class="ri-pt ri-pt-pending" aria-hidden="true"></i>Pending</button>
+            <button type="button" role="tab" data-tg="hold" aria-selected="false"><i class="ri-pt ri-pt-hold" aria-hidden="true"></i>Hold</button>
+            <button type="button" role="tab" data-tg="cancelled" aria-selected="false"><i class="ri-pt ri-pt-cancelled" aria-hidden="true"></i>Cancel</button>
+          </div>
+          <div class="ri-mercados ri-tm-mercados" role="tablist" aria-label="Mercado de la gráfica de teams">
+            <button type="button" role="tab" class="ri-merc" data-tm="todo" aria-selected="true">Todo <b id="ri-tmm-todo">—</b></button>
+            <button type="button" role="tab" class="ri-merc" data-tm="ICON" aria-selected="false">ICON <b id="ri-tmm-ICON">—</b></button>
+            <button type="button" role="tab" class="ri-merc" data-tm="BAMO" aria-selected="false">BAMO <b id="ri-tmm-BAMO">—</b></button>
+          </div>
+        </div>
         <div id="ri-team" class="ri-box-cuerpo"></div>
       </section>
       <section class="ri-card ri-box ri-box-top" aria-labelledby="ri-top-tit">
@@ -129,6 +143,6 @@
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>
-<script src="/js/ventas/reporte-instalaciones.js?v=20261211a" defer></script>
+<script src="/js/ventas/reporte-instalaciones.js?v=20261211b" defer></script>
 </body>
 </html>

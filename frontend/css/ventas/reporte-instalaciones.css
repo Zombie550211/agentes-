@@ -341,3 +341,22 @@
 .ri-merc[aria-selected="true"]{background:#007098;color:#fff;box-shadow:0 2px 6px -2px rgb(0 112 152 / .6)}
 .ri-merc[aria-selected="true"] b{background:rgb(255 255 255 / .22)}
 .ri-ag-cab .ri-ag-mercados{margin-left:0}
+/* Team: filtros de status y mercado (11-dic-2026). Las barras 3D toman el color del status. */
+.ri-tm-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.ri-tm-filtros .ri-ag-filtros button{padding:5px 9px;font-size:12px}
+.ri-tm-filtros .ri-tm-mercados{margin-left:0}
+.ri-tm-g-pending .ri-barra{background:linear-gradient(90deg,#f5cf4d,#ddb21a)}
+.ri-tm-g-pending .ri-barra::before{background:#fbe48f}.ri-tm-g-pending .ri-barra::after{background:#a8850c}
+.ri-tm-g-pending .ri-barra-1 .ri-barra{background:linear-gradient(90deg,#eab308,#c99a06)}
+.ri-tm-g-pending .ri-barra-1 .ri-barra::before{background:#f6d860}.ri-tm-g-pending .ri-barra-1 .ri-barra::after{background:#8a6a04}
+.ri-tm-g-hold .ri-barra{background:linear-gradient(90deg,#b8c2ca,#9aa6b0)}
+.ri-tm-g-hold .ri-barra::before{background:#d7dee3}.ri-tm-g-hold .ri-barra::after{background:#77838d}
+.ri-tm-g-hold .ri-barra-1 .ri-barra{background:linear-gradient(90deg,#8f9ca6,#748390)}
+.ri-tm-g-hold .ri-barra-1 .ri-barra::before{background:#b6c0c8}.ri-tm-g-hold .ri-barra-1 .ri-barra::after{background:#56636d}
+.ri-tm-g-cancelled .ri-barra{background:linear-gradient(90deg,#f08a8a,#e06464)}
+.ri-tm-g-cancelled .ri-barra::before{background:#f8b9b9}.ri-tm-g-cancelled .ri-barra::after{background:#b54545}
+.ri-tm-g-cancelled .ri-barra-1 .ri-barra{background:linear-gradient(90deg,#dc2626,#b91c1c)}
+.ri-tm-g-cancelled .ri-barra-1 .ri-barra::before{background:#ef6b6b}.ri-tm-g-cancelled .ri-barra-1 .ri-barra::after{background:#7f1414}
+/* En Cancel y Hold, subir es malo: ▲ en rojo y ▼ en verde. */
+.ri-tm-g-cancelled .ri-delta.sube,.ri-tm-g-hold .ri-delta.sube{color:#b91c1c}
+.ri-tm-g-cancelled .ri-delta.baja,.ri-tm-g-hold .ri-delta.baja{color:#15803d}

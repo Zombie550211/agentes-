@@ -172,45 +172,61 @@
 
   // ── Recuadros de la derecha ──
   function nombreAgente(l){return String(l.agenteNombre||l.agente_nombre||l.agente||'').trim()||'Sin agente';}
+  // Gráfica de teams: status y mercado propios (los textos cambian con el status).
+  const TM_TXT={
+    active:   {tit:'Team mejor activador',        una:'activa',      varias:'activas',      col:'Activas'},
+    pending:  {tit:'Teams con más pending',       una:'pending',     varias:'pending',      col:'Pending'},
+    hold:     {tit:'Teams con más ventas en hold',una:'en hold',     varias:'en hold',      col:'Hold'},
+    cancelled:{tit:'Teams con más cancelaciones', una:'cancelación', varias:'cancelaciones',col:'Cancel'}
+  };
+  let tmGrupo='active',tmMercado='todo';
+  try{const g=localStorage.getItem('ri-tm-status');if(TM_TXT[g])tmGrupo=g;const m=localStorage.getItem('ri-tm-mercado');if(m==='ICON'||m==='BAMO')tmMercado=m;}catch(_){}
   function pintarRecuadros(){
-    const activas=fuente.filter(function(l){return grupo(l)==='active';});
-    // Team mejor activador: el que más ventas Active tiene en el mes.
-    const teams={};activas.forEach(function(l){const t=teamDe(l)||'Sin team';teams[t]=(teams[t]||0)+1;});
+    const activas=fuente.filter(function(l){return grupo(l)==='active';});   // Top 4 (siempre Active, todo mercado)
+    const TX=TM_TXT[tmGrupo];
+    document.getElementById('ri-team-tit').textContent=TX.tit;
+    document.querySelectorAll('.ri-tm-status button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tg===tmGrupo));});
+    document.querySelectorAll('.ri-merc[data-tm]').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tm===tmMercado));});
+    const delSt=fuente.filter(function(l){return grupo(l)===tmGrupo;});
+    ['todo','ICON','BAMO'].forEach(function(m){const e=document.getElementById('ri-tmm-'+m);if(e){const v=deMercado(delSt,m).length;e.textContent=fmtN(v);e.dataset.k='ri-tmm-'+tmGrupo+'-'+m;e.dataset.v=v;}});
+    const sel=deMercado(delSt,tmMercado);
+    const teams={};sel.forEach(function(l){const t=teamDe(l)||'Sin team';teams[t]=(teams[t]||0)+1;});
     const rankT=Object.keys(teams).sort(function(a,b){return teams[b]-teams[a]||a.localeCompare(b);});
     const cajaT=document.getElementById('ri-team');
     if(cajaT){
-      if(!rankT.length)cajaT.innerHTML='<p class="ri-box-vacio">Sin ventas activas este mes.</p>';
+      const enM=tmMercado==='todo'?'':' de '+tmMercado;
+      if(!rankT.length)cajaT.innerHTML='<p class="ri-box-vacio">Sin ventas '+TX.varias+enM+' este mes.</p>';
       else{
-        const t=rankT[0];
-        // Mes anterior, con el mismo criterio de colchón: diferencia de activas por team.
+        const t=rankT[0],n=sel.length,pc=function(x){return teams[x]/n*100;},pcT=function(x){return pc(x).toLocaleString('es-SV',{maximumFractionDigits:1})+'%';};
+        // Mes anterior, mismo status, mercado y criterio de colchón: diferencia por team.
         let antT=null;
-        if(leadsAnt){antT={};(sumarColchon?leadsAnt:leadsAnt.filter(function(l){return !esColchon(l);})).forEach(function(l){
-          if(grupo(l)!=='active')return;const x=teamDe(l)||'Sin team';antT[x]=(antT[x]||0)+1;});}
+        if(leadsAnt){antT={};deMercado(sumarColchon?leadsAnt:leadsAnt.filter(function(l){return !esColchon(l);}),tmMercado).forEach(function(l){
+          if(grupo(l)!==tmGrupo)return;const x=teamDe(l)||'Sin team';antT[x]=(antT[x]||0)+1;});}
         const delta=function(x){
           if(!antT)return'';const d=teams[x]-(antT[x]||0);
-          return'<span class="ri-delta '+(d>0?'sube':d<0?'baja':'igual')+'" title="Mes anterior: '+fmtN(antT[x]||0)+' activas">'+
+          return'<span class="ri-delta '+(d>0?'sube':d<0?'baja':'igual')+'" title="Mes anterior: '+fmtN(antT[x]||0)+' '+TX.varias+'">'+
             (d>0?'▲ '+fmtN(d):d<0?'▼ '+fmtN(-d):'= 0')+'</span>';
         };
         // Eje de valores con números redondos y aire arriba para la etiqueta de la barra más alta.
-        const maxV=teams[rankT[0]]||1,crudo=maxV*1.15/4,mag=Math.pow(10,Math.floor(Math.log10(crudo)));
+        const maxV=teams[t]||1,crudo=maxV*1.15/4,mag=Math.pow(10,Math.floor(Math.log10(crudo)));
         const paso=[1,2,2.5,5,10].map(function(k){return k*mag;}).filter(function(k){return k>=crudo;})[0];
         const ejeMax=Math.ceil(maxV*1.15/paso)*paso;
-        cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b data-k="gana" data-v="'+teams[t]+'">'+fmtN(teams[t])+'</b> activas '+delta(t)+(antT?' <small>vs. mes anterior</small>':'')+'</span></div>'+
-          // Gráfica de barras: todos los teams, del que más activa al que menos.
-          '<ol class="ri-barras" aria-label="Ventas activas por team" data-ax="'+ejeMax+'" data-paso="'+paso+'" data-prom="'+(activas.length/rankT.length)+'">'+rankT.map(function(x,i){
-            return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' activas ('+(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'% del total)">'+
-              '<span class="ri-barra-pista"><b data-k="bn|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</b><small class="ri-barra-pct" data-k="bp|'+esc(x)+'" data-f="pct" data-v="'+(teams[x]/activas.length*100)+'">'+(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'%</small><span class="ri-barra" data-bar="'+esc(x)+'" data-v="'+teams[x]+'"></span></span>'+
+        cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b data-k="gana" data-v="'+teams[t]+'">'+fmtN(teams[t])+'</b> '+(teams[t]===1?TX.una:TX.varias)+enM+' '+delta(t)+(antT?' <small>vs. mes anterior</small>':'')+'</span></div>'+
+          // Gráfica de barras: todos los teams, del primero al último.
+          '<ol class="ri-barras" aria-label="Ventas '+TX.varias+' por team" data-ax="'+ejeMax+'" data-paso="'+paso+'" data-prom="'+(n/rankT.length)+'">'+rankT.map(function(x,i){
+            return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' '+TX.varias+' ('+pcT(x)+' del total)">'+
+              '<span class="ri-barra-pista"><b data-k="bn|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</b><small class="ri-barra-pct" data-k="bp|'+esc(x)+'" data-f="pct" data-v="'+pc(x)+'">'+pcT(x)+'</small><span class="ri-barra" data-bar="'+esc(x)+'" data-v="'+teams[x]+'"></span></span>'+
               '<span class="ri-barra-team"><i>'+(i+1)+'</i>'+esc(x.replace(/^TEAM\s+/i,''))+'</span>'+delta(x)+'</li>';
           }).join('')+'</ol>'+
           // Tabla de teams (siempre visible), del primero al último.
-          '<table class="ri-team-tabla"><thead><tr><th>#</th><th>Team</th><th>Activas</th><th>%</th>'+(antT?'<th>vs. mes ant.</th>':'')+'</tr></thead><tbody>'+
-          rankT.map(function(x,i){return'<tr'+(i===0?' class="ri-barra-1"':'')+'><td>'+(i+1)+'</td><td>'+esc(x)+'</td><td data-k="tt|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</td><td data-k="tp|'+esc(x)+'" data-f="pct" data-v="'+(teams[x]/activas.length*100)+'">'+
-            (activas.length?(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'%':'—')+'</td>'+(antT?'<td>'+delta(x)+'</td>':'')+'</tr>';}).join('')+
-          '</tbody><tfoot><tr><td></td><td>Total</td><td data-k="ttot" data-v="'+activas.length+'">'+fmtN(activas.length)+'</td><td>100%</td>'+(antT?'<td></td>':'')+'</tr></tfoot></table>';
-        // Ancho de cada barra por JS (style del DOM, permitido por la CSP sin 'unsafe-inline').
+          '<table class="ri-team-tabla"><thead><tr><th>#</th><th>Team</th><th>'+TX.col+'</th><th>%</th>'+(antT?'<th>vs. mes ant.</th>':'')+'</tr></thead><tbody>'+
+          rankT.map(function(x,i){return'<tr'+(i===0?' class="ri-barra-1"':'')+'><td>'+(i+1)+'</td><td>'+esc(x)+'</td><td data-k="tt|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</td><td data-k="tp|'+esc(x)+'" data-f="pct" data-v="'+pc(x)+'">'+pcT(x)+'</td>'+(antT?'<td>'+delta(x)+'</td>':'')+'</tr>';}).join('')+
+          '</tbody><tfoot><tr><td></td><td>Total</td><td data-k="ttot" data-v="'+n+'">'+fmtN(n)+'</td><td>100%</td>'+(antT?'<td></td>':'')+'</tr></tfoot></table>';
+        // Alto de cada barra por JS (style del DOM, permitido por la CSP sin 'unsafe-inline').
         cajaT.querySelectorAll('.ri-barra').forEach(function(e){e.style.height=(Number(e.dataset.v)/ejeMax*100)+'%';});
         trazarTendencia();
       }
+      cajaT.className='ri-box-cuerpo ri-tm-g-'+tmGrupo;
     }
     // Top 4 agentes que más activan.
     const ags={},agTeam={};activas.forEach(function(l){const a=nombreAgente(l);ags[a]=(ags[a]||0)+1;agTeam[a]=teamDe(l);});
@@ -517,6 +533,11 @@
       const b=e.target.closest('button[data-agm]');if(!b||b.dataset.agm===agMercado)return;
       agMercado=b.dataset.agm;try{localStorage.setItem('ri-ag-mercado',agMercado);}catch(_){}
       conAnimacion(pintarAgentes);
+    });
+    document.querySelector('.ri-tm-filtros').addEventListener('click',function(e){
+      const st=e.target.closest('button[data-tg]'),mk=e.target.closest('button[data-tm]');
+      if(st&&st.dataset.tg!==tmGrupo){tmGrupo=st.dataset.tg;try{localStorage.setItem('ri-tm-status',tmGrupo);}catch(_){}conAnimacion(pintarRecuadros);}
+      if(mk&&mk.dataset.tm!==tmMercado){tmMercado=mk.dataset.tm;try{localStorage.setItem('ri-tm-mercado',tmMercado);}catch(_){}conAnimacion(pintarRecuadros);}
     });
     document.getElementById('ri-ag-mas').addEventListener('click',function(){agTodos=!agTodos;conAnimacion(pintarAgentes);});
     document.getElementById('ri-prev').addEventListener('click',function(){mostrar(sumarMes(mesActual,-1));});
