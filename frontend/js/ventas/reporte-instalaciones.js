@@ -154,7 +154,15 @@
       else{
         const t=rankT[0];
         cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b>'+fmtN(teams[t])+'</b> activas</span></div>'+
-          (rankT.length>1?'<ol class="ri-rank ri-rank-sec" start="2">'+rankT.slice(1).map(function(x){return'<li><span>'+esc(x)+'</span><b>'+fmtN(teams[x])+'</b></li>';}).join('')+'</ol>':'');
+          // Gráfica de barras: todos los teams, del que más activa al que menos.
+          '<ol class="ri-barras" aria-label="Ventas activas por team">'+rankT.map(function(x,i){
+            return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' activas">'+
+              '<span class="ri-barra-pista"><b>'+fmtN(teams[x])+'</b><span class="ri-barra" data-v="'+teams[x]+'"></span></span>'+
+              '<span class="ri-barra-team"><i>'+(i+1)+'</i>'+esc(x.replace(/^TEAM\s+/i,''))+'</span></li>';
+          }).join('')+'</ol>';
+        // Ancho de cada barra por JS (style del DOM, permitido por la CSP sin 'unsafe-inline').
+        const max=teams[rankT[0]]||1;
+        cajaT.querySelectorAll('.ri-barra').forEach(function(e){e.style.height=(Number(e.dataset.v)/max*100)+'%';});
       }
     }
     // Top 4 agentes que más activan.
