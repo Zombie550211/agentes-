@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/base/sistema.css?v=20261117b">
   <link rel="stylesheet" href="/css/componentes/marco-amplio.css?v=20261119a">
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
-  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210d">
+  <link rel="stylesheet" href="/css/ventas/reporte-instalaciones.css?v=20261210e">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/logout-handler.js"></script>
@@ -54,7 +54,8 @@
       <div class="ri-kpi"><span><i style="background:#8f9ca6" aria-hidden="true"></i>Hold</span><output id="ri-k-hold">—</output></div>
     </section>
 
-    <section class="ri-card" aria-labelledby="ri-tabla-tit">
+    <div class="ri-cuerpo">
+    <section class="ri-card ri-card-tabla" aria-labelledby="ri-tabla-tit">
       <div class="cl-tdias-opc">
         <h2 id="ri-tabla-tit">Ventas por día</h2>
         <label class="cl-tdias-sw" title="Colchón: vendidas en un mes anterior que se instalan en este mes">
@@ -65,6 +66,28 @@
       </div>
       <div class="cl-tdias-caja" id="cl-tdias"><div class="ri-vacio">Cargando…</div></div>
     </section>
+
+    <!-- A la derecha de la tabla: motivos (la nota que deja Monitoreo al editar el cliente),
+         team que más activa y los 3 agentes que más activan. Mismo mes y mismo «Sumar colchón». -->
+    <div class="ri-lado">
+      <section class="ri-card ri-box ri-box-cancel" aria-labelledby="ri-mc-tit">
+        <h2 id="ri-mc-tit"><i class="ph ph-x-circle" aria-hidden="true"></i>Motivos de ventas canceladas</h2>
+        <div id="ri-motivos-cancel" class="ri-box-cuerpo"></div>
+      </section>
+      <section class="ri-card ri-box ri-box-hold" aria-labelledby="ri-mh-tit">
+        <h2 id="ri-mh-tit"><i class="ph ph-hourglass" aria-hidden="true"></i>Motivos de ventas en hold</h2>
+        <div id="ri-motivos-hold" class="ri-box-cuerpo"></div>
+      </section>
+      <section class="ri-card ri-box ri-box-team" aria-labelledby="ri-team-tit">
+        <h2 id="ri-team-tit"><i class="ph ph-trophy" aria-hidden="true"></i>Team mejor activador</h2>
+        <div id="ri-team" class="ri-box-cuerpo"></div>
+      </section>
+      <section class="ri-card ri-box ri-box-top" aria-labelledby="ri-top-tit">
+        <h2 id="ri-top-tit"><i class="ph ph-star" aria-hidden="true"></i>Top 3 mejores agentes activando</h2>
+        <div id="ri-top" class="ri-box-cuerpo"></div>
+      </section>
+    </div>
+    </div>
   </main>
 
 </div>
@@ -77,6 +100,6 @@
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>
-<script src="/js/ventas/reporte-instalaciones.js?v=20261210b" defer></script>
+<script src="/js/ventas/reporte-instalaciones.js?v=20261210c" defer></script>
 </body>
 </html>
