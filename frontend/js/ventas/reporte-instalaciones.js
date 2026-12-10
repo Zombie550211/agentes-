@@ -176,8 +176,8 @@
         cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b data-k="gana" data-v="'+teams[t]+'">'+fmtN(teams[t])+'</b> activas '+delta(t)+(antT?' <small>vs. mes anterior</small>':'')+'</span></div>'+
           // Gráfica de barras: todos los teams, del que más activa al que menos.
           '<ol class="ri-barras" aria-label="Ventas activas por team" data-ax="'+ejeMax+'" data-paso="'+paso+'" data-prom="'+(activas.length/rankT.length)+'">'+rankT.map(function(x,i){
-            return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' activas">'+
-              '<span class="ri-barra-pista"><b data-k="bn|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</b><span class="ri-barra" data-bar="'+esc(x)+'" data-v="'+teams[x]+'"></span></span>'+
+            return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' activas ('+(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'% del total)">'+
+              '<span class="ri-barra-pista"><b data-k="bn|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</b><small class="ri-barra-pct" data-k="bp|'+esc(x)+'" data-f="pct" data-v="'+(teams[x]/activas.length*100)+'">'+(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'%</small><span class="ri-barra" data-bar="'+esc(x)+'" data-v="'+teams[x]+'"></span></span>'+
               '<span class="ri-barra-team"><i>'+(i+1)+'</i>'+esc(x.replace(/^TEAM\s+/i,''))+'</span>'+delta(x)+'</li>';
           }).join('')+'</ol>'+
           // Tabla de teams (siempre visible), del primero al último.

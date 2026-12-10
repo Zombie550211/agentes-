@@ -247,3 +247,8 @@
 .ri-delta.igual{color:var(--cl-gris)}
 .ri-barras li>.ri-delta{display:block;text-align:center;margin-top:-2px}
 .ri-team-gana small{font-size:11px;color:var(--cl-gris)}
+/* Cantidad y porcentaje sobre cada barra. */
+.ri-barras li .ri-barra-pista b{margin-bottom:0;line-height:1.2}
+.ri-barra-pct{display:block;text-align:center;font-size:11px;font-weight:600;color:var(--cl-gris);margin-bottom:16px;font-variant-numeric:tabular-nums}
+.ri-barra-1 .ri-barra-pct{color:#007098}
+.ri-barra-pct{margin-bottom:20px}
