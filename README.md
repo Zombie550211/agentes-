@@ -35,7 +35,7 @@ Las páginas, sus scripts y hojas, y los routers se agrupan por los bloques del 
 
 | Bloque | Páginas (`frontend/<bloque>/`) | Routers (`CRM_PYTHON/routers/<bloque>/`) |
 |---|---|---|
-| `ventas` | Inicio, Formulario, Transferir, Lista de clientes, Tipificación, Promociones, Llamadas y ventas | leads, transferencias, productos, promociones, dashboard… |
+| `ventas` | Inicio, Formulario, Transferir, Lista de clientes, Promociones, Llamadas y ventas | leads, transferencias, productos, promociones, dashboard… |
 | `estadisticas` | Estadísticas, Productividad, Productividad B.O, Semáforo, Monitoreo, Auditoría, Consolidado | estadisticas, monitoreo, auditoria, consolidado, casos… |
 | `ranking` | Rankings, Reglas, Tabla de puntaje, Empleado del mes, Premios | ranking, premios, employees_month |
 | `facturacion` | Facturación, Comisión, Recibos Google Ads, Portal | facturacion, comisiones_stats, recibos_google, portal… |
