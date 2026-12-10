@@ -1242,15 +1242,14 @@
     const y=+ym.slice(0,4),m=+ym.slice(5,7),nDias=new Date(y,m,0).getDate(),hoy=_ymd(new Date());
     const cuenta=new Array(nDias+1).fill(0);
     fuente.forEach(function(l){
-      if(grupoStatus(l)!=='active')return;
       const f=String(l.dia_instalacion||l.dia_venta||'').slice(0,10);
       if(f.slice(0,7)===ym)cuenta[+f.slice(8,10)]++;
     });
     let total=0,max=0,diaMax=0;
     for(let d=1;d<=nDias;d++){total+=cuenta[d];if(cuenta[d]>max){max=cuenta[d];diaMax=d;}}
     const t=document.getElementById('cl-dias-total');if(t)t.textContent=_fmtN(total);
-    const sub=document.getElementById('cl-dias-sub');if(sub)sub.textContent='Status Active · por fecha de instalación · '+_mesLargo(ym);
-    if(!total){caja.innerHTML='<div class="cl-spark-vacio">Sin ventas activas en este mes</div>';return;}
+    const sub=document.getElementById('cl-dias-sub');if(sub)sub.textContent='Todas las ventas · por fecha de instalación · '+_mesLargo(ym);
+    if(!total){caja.innerHTML='<div class="cl-spark-vacio">Sin ventas en este mes</div>';return;}
     const ymd=function(d){return ym+'-'+String(d).padStart(2,'0');};
     let barras='',eje='';
     for(let d=1;d<=nDias;d++){
@@ -1262,13 +1261,13 @@
       eje+='<span class="'+(esHoy?'es-hoy':'')+(dow===0||dow===6?' es-finde':'')+'"'+(esHoy?' title="Hoy"':'')+'><em>'+_DIAS_SEM[dow]+'</em>'+d+'</span>';
     }
     caja.style.setProperty('--n',nDias);
-    caja.innerHTML='<div class="cl-dias-barras" role="img" aria-label="'+escHTML('Ventas activas por día de instalación, '+_mesLargo(ym)+': '+_fmtN(total)+' en total, máximo '+max+' el día '+diaMax)+'">'+barras+'</div>'+
+    caja.innerHTML='<div class="cl-dias-barras" role="img" aria-label="'+escHTML('Ventas por día de instalación, '+_mesLargo(ym)+': '+_fmtN(total)+' en total, máximo '+max+' el día '+diaMax)+'">'+barras+'</div>'+
       '<div class="cl-dias-eje" aria-hidden="true">'+eje+'</div>';
     if(!caja._hoverOk){
       caja._hoverOk=true;
       caja.addEventListener('mousemove',function(e){
         const b=e.target.closest('.cl-dia');if(!b){_tip(null);return;}
-        const fl=_fechaLarga(b.dataset.dia);_tip('<span class="cl-tip-tit">'+escHTML(fl.charAt(0).toUpperCase()+fl.slice(1))+'</span>'+_tipFila(COLOR_ACTIVE,'Activas',_fmtN(+b.dataset.n)),e.clientX,e.clientY);
+        const fl=_fechaLarga(b.dataset.dia);_tip('<span class="cl-tip-tit">'+escHTML(fl.charAt(0).toUpperCase()+fl.slice(1))+'</span>'+_tipFila(COLOR_ACTIVE,'Ventas',_fmtN(+b.dataset.n)),e.clientX,e.clientY);
       });
       caja.addEventListener('mouseleave',function(){_tip(null);});
     }
