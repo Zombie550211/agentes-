@@ -143,3 +143,14 @@
 .ri-box-cuerpo{max-height:none}
 .ri .cl-tdias-tabla th:first-child{width:150px}
 .ri .cl-tdias-tabla th:not(:first-child),.ri .cl-tdias-tabla td{width:150px}
+/* Sin espacios en blanco (10-dic-2026): tabla y recuadros miden lo mismo de alto, la tabla
+   llena su columna y los recuadros se reparten la altura de la tabla. */
+.ri-cuerpo{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);align-items:stretch}
+.ri-card-tabla{width:auto}
+.ri .cl-tdias-tabla{width:100%}
+.ri .cl-tdias-tabla th:not(:first-child),.ri .cl-tdias-tabla td{width:auto}
+.ri-lado{display:flex;flex-direction:column;position:static}
+.ri-lado .ri-box{flex:1 1 0}
+.ri-box-cuerpo{min-height:0}
+@media (max-width:1250px){ .ri-cuerpo{grid-template-columns:1fr} .ri-lado{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:700px){ .ri-lado{grid-template-columns:1fr} }
