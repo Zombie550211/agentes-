@@ -94,3 +94,10 @@
 .ri .cl-tdias-tabla{table-layout:fixed}
 .ri .cl-tdias-tabla th:first-child{width:150px}
 .ri .cl-tdias-tabla td,.ri .cl-tdias-tabla thead th:not(:first-child),.ri .cl-tdias-tabla tfoot td{text-align:center}
+/* Columnas más juntas (10-dic-2026): la tabla ya no ocupa todo el ancho; cada columna mide
+   lo justo y los números quedan cerca de la fecha. */
+.ri .cl-tdias-tabla{width:auto;max-width:100%}
+.ri .cl-tdias-tabla th:first-child{width:130px}
+.ri .cl-tdias-tabla th:not(:first-child),.ri .cl-tdias-tabla td{width:120px}
+.ri-card{align-self:flex-start;width:fit-content;max-width:100%}
+.ri-card .cl-tdias-opc{gap:32px}
