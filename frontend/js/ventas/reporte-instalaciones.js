@@ -1,6 +1,6 @@
 /* Reporte de instalaciones (ventas/reporte-instalaciones.html).
    Ventas de Residencial del mes por FECHA DE INSTALACIÓN y Status de la venta:
-   una fila por día con PENDING | ACTIVE | CANCEL | HOLD | TOTAL. Doble clic (o Enter) en un
+   una fila por día con Fecha | PENDING HOY | ACTIVE | CANCELLED | HOLD (pedido del 10-dic-2026). Doble clic (o Enter) en un
    día abre sus clientes por status. «Sumar colchón» decide si cuentan las ventas vendidas
    en un mes anterior que se instalan en este (se recuerda en el navegador).
    Antes vivía en la lista de clientes (costumer-main.js); se separó el 10-dic-2026. */
@@ -8,9 +8,9 @@
   'use strict';
 
   const COLS=[
-    {k:'pending',lbl:'PENDING',color:'#eab308'},
+    {k:'pending',lbl:'PENDING HOY',color:'#eab308',tit:'Ventas pendientes con fecha de instalación de ese día'},
     {k:'active',lbl:'ACTIVE',color:'#16a34a'},
-    {k:'cancelled',lbl:'CANCEL',color:'#dc2626'},
+    {k:'cancelled',lbl:'CANCELLED',color:'#dc2626'},
     {k:'hold',lbl:'HOLD',color:'#8f9ca6'}
   ];
   const DIAS_SEM=['Dom','Lun','Mar','Mier','Jue','Vie','Sab'];
@@ -106,14 +106,14 @@
       COLS.forEach(function(c){tot[c.k]+=r[c.k];});tot.total+=r.total;
       cuerpo+='<tr data-dia="'+f+'"'+(r.total?' tabindex="0" title="Doble clic para ver los clientes del día"':'')+' class="'+(r.total?'cl-td-con':'')+(f===hoy?' es-hoy':'')+(dow===0||dow===6?' es-finde':'')+'">'+
         '<th scope="row"><span class="cl-td-dow">'+DIAS_SEM[dow]+'</span> '+d+(f===hoy?' <span class="cl-td-hoy">Hoy</span>':'')+'</th>'+
-        COLS.map(function(c){return celda(r[c.k],'',c.k);}).join('')+celda(r.total,'cl-td-total')+'</tr>';
+        COLS.map(function(c){return celda(r[c.k],'',c.k);}).join('')+'</tr>';
     }
-    document.getElementById('cl-tdias').innerHTML='<table class="cl-tdias-tabla"><thead><tr><th scope="col">Día</th>'+
-      COLS.map(function(c){return'<th scope="col"><i style="background:'+c.color+'" aria-hidden="true"></i>'+c.lbl+'</th>';}).join('')+
-      '<th scope="col" class="cl-td-total">TOTAL</th></tr></thead><tbody>'+cuerpo+'</tbody>'+
+    document.getElementById('cl-tdias').innerHTML='<table class="cl-tdias-tabla"><thead><tr><th scope="col">Fecha</th>'+
+      COLS.map(function(c){return'<th scope="col"'+(c.tit?' title="'+c.tit+'"':'')+'><i style="background:'+c.color+'" aria-hidden="true"></i>'+c.lbl+'</th>';}).join('')+
+      '</tr></thead><tbody>'+cuerpo+'</tbody>'+
       '<tfoot><tr><th scope="row">Total</th>'+COLS.map(function(c){return'<td>'+fmtN(tot[c.k])+'</td>';}).join('')+
-      '<td class="cl-td-total">'+fmtN(tot.total)+'</td></tr></tfoot></table>'+
-      (otros?'<p class="cl-tdias-nota">TOTAL incluye '+fmtN(otros)+(otros===1?' venta':' ventas')+' con otro status (Reasignada, Oficina, Reserva o Repro).</p>':'')+
+      '</tr></tfoot></table>'+
+      (otros?'<p class="cl-tdias-nota">'+fmtN(otros)+(otros===1?' venta tiene':' ventas tienen')+' otro status (Reasignada, Oficina, Reserva o Repro) y no sale en las columnas; se ve con doble clic en su día.</p>':'')+
       (nCol?'<p class="cl-tdias-nota">'+(sumarColchon?'Incluye ':'No incluye ')+fmtN(nCol)+(nCol===1?' venta colchón':' ventas colchón')+' (vendidas en un mes anterior).</p>':'');
 
     // Tarjetas de arriba
