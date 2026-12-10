@@ -49,11 +49,22 @@
   function telefono(l){let t=String(l.telefono_principal||l.telefono||'').replace(/\D/g,'');if(t.length>10)t=t.slice(-10);return t.length===10?t.slice(0,3)+'-'+t.slice(3,6)+'-'+t.slice(6):t;}
 
   // ── datos ──
+  const teamAgente={};
+  function teamDe(l){
+    const t=String(l.team||l.equipo||'').trim();if(t)return t;
+    const k=[l.agente,l.agenteNombre,l.agente_nombre,l.usuario];
+    for(let i=0;i<k.length;i++){const v=teamAgente[String(k[i]||'').trim().toLowerCase()];if(v)return v;}
+    return '';
+  }
+
   async function cargarMes(ym){
     if(cache[ym])return cache[ym];
     const r=await fetch('/api/leads/bootstrap?month='+encodeURIComponent(ym)+'&seccion=residencial&salesTeams=1&por=instalacion',{credentials:'include'});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const d=await r.json();
+    // El team de la venta casi nunca viene en el lead: se toma del agente (users.team).
+    ((d&&d.agents)||[]).forEach(function(a){const t=String(a.team||'').trim();if(!t)return;
+      [a.username,a.name].forEach(function(k){k=String(k||'').trim().toLowerCase();if(k)teamAgente[k]=t;});});
     cache[ym]=(d&&d.leads)||[];
     return cache[ym];
   }
@@ -168,7 +179,7 @@
     pintarMotivos('ri-motivos-hold','hold','Sin ventas en hold este mes.');
     const activas=fuente.filter(function(l){return grupo(l)==='active';});
     // Team mejor activador: el que más ventas Active tiene en el mes.
-    const teams={};activas.forEach(function(l){const t=String(l.team||l.equipo||'').trim()||'Sin team';teams[t]=(teams[t]||0)+1;});
+    const teams={};activas.forEach(function(l){const t=teamDe(l)||'Sin team';teams[t]=(teams[t]||0)+1;});
     const rankT=Object.keys(teams).sort(function(a,b){return teams[b]-teams[a]||a.localeCompare(b);});
     const cajaT=document.getElementById('ri-team');
     if(cajaT){
@@ -180,7 +191,7 @@
       }
     }
     // Top 4 agentes que más activan.
-    const ags={},agTeam={};activas.forEach(function(l){const a=nombreAgente(l);ags[a]=(ags[a]||0)+1;agTeam[a]=String(l.team||'').trim();});
+    const ags={},agTeam={};activas.forEach(function(l){const a=nombreAgente(l);ags[a]=(ags[a]||0)+1;agTeam[a]=teamDe(l);});
     const rankA=Object.keys(ags).sort(function(a,b){return ags[b]-ags[a]||a.localeCompare(b);}).slice(0,4);
     const cajaA=document.getElementById('ri-top');
     if(cajaA){
