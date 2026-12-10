@@ -78,7 +78,7 @@
       const todos=await cargarMes(ym);
       if(mesActual!==ym)return;
       leadsMes=todos.filter(function(l){return fechaInst(l).slice(0,7)===ym;});
-      pintar();
+      conAnimacion(pintar);
     }catch(e){
       caja.innerHTML='<div class="ri-vacio">No se pudo cargar '+esc(mesLargo(ym))+'. Revisa tu conexión y recarga la página.</div>';
     }
@@ -110,34 +110,38 @@
       if(c in fila&&c!=='total')fila[c]++;else otros++;
     });
     const tot={pending:0,active:0,cancelled:0,hold:0,total:0};
-    const celda=function(n,cls,col){return'<td class="'+(cls||'')+(n?'':' cl-td-cero')+'"'+(col?' data-col="'+col+'"':'')+'>'+fmtN(n)+'</td>';};
+    const celda=function(n,cls,col,k){return'<td class="'+(cls||'')+(n?'':' cl-td-cero')+'"'+(col?' data-col="'+col+'"':'')+(k?' data-k="'+k+'" data-v="'+n+'"':'')+'>'+fmtN(n)+'</td>';};
     let cuerpo='';
     for(let d=1;d<=nDias;d++){
       const f=ym+'-'+String(d).padStart(2,'0'),dow=new Date(y,m-1,d).getDay(),r=filas[d];
       COLS.forEach(function(c){tot[c.k]+=r[c.k];});tot.total+=r.total;
       cuerpo+='<tr data-dia="'+f+'"'+(r.total?' tabindex="0" title="Doble clic para ver los clientes del día"':'')+' class="'+(r.total?'cl-td-con':'')+(f===hoy?' es-hoy':'')+(dow===0||dow===6?' es-finde':'')+'">'+
         '<th scope="row"><span class="cl-td-dow">'+DIAS_SEM[dow]+'</span> '+d+(f===hoy?' <span class="cl-td-hoy">Hoy</span>':'')+'</th>'+
-        COLS.map(function(c){return celda(r[c.k],'',c.k);}).join('')+'</tr>';
+        COLS.map(function(c){return celda(r[c.k],'',c.k,f+'|'+c.k);}).join('')+'</tr>';
     }
     document.getElementById('cl-tdias').innerHTML='<table class="cl-tdias-tabla"><thead><tr><th scope="col">Fecha</th>'+
       COLS.map(function(c){return'<th scope="col"'+(c.tit?' title="'+c.tit+'"':'')+'><i style="background:'+c.color+'" aria-hidden="true"></i>'+c.lbl+'</th>';}).join('')+
       '</tr></thead><tbody>'+cuerpo+'</tbody>'+
-      '<tfoot><tr><th scope="row">Total</th>'+COLS.map(function(c){return'<td>'+fmtN(tot[c.k])+'</td>';}).join('')+
+      '<tfoot><tr><th scope="row">Total</th>'+COLS.map(function(c){return'<td data-k="tot|'+c.k+'" data-v="'+tot[c.k]+'">'+fmtN(tot[c.k])+'</td>';}).join('')+
       '</tr></tfoot></table>'+
       (otros?'<p class="cl-tdias-nota">'+fmtN(otros)+(otros===1?' venta tiene':' ventas tienen')+' otro status (Reasignada, Oficina, Reserva o Repro) y no sale en las columnas; se ve con doble clic en su día.</p>':'')+
       (nCol?'<p class="cl-tdias-nota">'+(sumarColchon?'Incluye ':'No incluye ')+fmtN(nCol)+(nCol===1?' venta colchón':' ventas colchón')+' (vendidas en un mes anterior).</p>':'');
 
     // Tarjetas de arriba
-    const setK=function(id,v){const e=document.getElementById(id);if(e)e.textContent=fmtN(v);};
+    const setK=function(id,v){const e=document.getElementById(id);if(e){e.textContent=fmtN(v);e.dataset.k=id;e.dataset.v=v;}};
+    const marca=function(e,k,v,f){if(!e)return;if(v==null){delete e.dataset.k;delete e.dataset.v;return;}e.dataset.k=k;e.dataset.v=v;if(f)e.dataset.f=f;};
     // Consolidado por status: % sobre todas las ventas del mes (las de otro status cuentan en el total).
     setK('ri-total',tot.total);
     COLS.forEach(function(c){
       const pct=tot.total?tot[c.k]/tot.total*100:0;
       const e=document.getElementById('ri-k-'+c.k);if(e)e.textContent=tot.total?pct.toLocaleString('es-SV',{maximumFractionDigits:1})+'%':'—';
+      marca(e,'pct|'+c.k,tot.total?pct:null,'pct');
       const n=document.getElementById('ri-n-'+c.k);if(n)n.textContent=fmtN(tot[c.k])+(tot[c.k]===1?' venta':' ventas');
+      marca(n,'nv|'+c.k,tot[c.k],'ventas');
     });
     const hoyEl=document.getElementById('ri-hoy');
     if(hoyEl)hoyEl.textContent=hoy.slice(0,7)===ym?fmtN(nHoy):'—';
+    marca(hoyEl,'hoy',hoy.slice(0,7)===ym?nHoy:null);
     pintarRecuadros();
   }
 
@@ -153,21 +157,22 @@
       if(!rankT.length)cajaT.innerHTML='<p class="ri-box-vacio">Sin ventas activas este mes.</p>';
       else{
         const t=rankT[0];
-        cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b>'+fmtN(teams[t])+'</b> activas</span></div>'+
+        cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b data-k="gana" data-v="'+teams[t]+'">'+fmtN(teams[t])+'</b> activas</span></div>'+
           // Gráfica de barras: todos los teams, del que más activa al que menos.
           '<ol class="ri-barras" aria-label="Ventas activas por team">'+rankT.map(function(x,i){
             return'<li'+(i===0?' class="ri-barra-1"':'')+' title="'+esc(x)+': '+fmtN(teams[x])+' activas">'+
-              '<span class="ri-barra-pista"><b>'+fmtN(teams[x])+'</b><span class="ri-barra" data-v="'+teams[x]+'"></span></span>'+
+              '<span class="ri-barra-pista"><b data-k="bn|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</b><span class="ri-barra" data-bar="'+esc(x)+'" data-v="'+teams[x]+'"></span></span>'+
               '<span class="ri-barra-team"><i>'+(i+1)+'</i>'+esc(x.replace(/^TEAM\s+/i,''))+'</span></li>';
           }).join('')+'</ol>'+
           // Tabla de teams (siempre visible), del primero al último.
           '<table class="ri-team-tabla"><thead><tr><th>#</th><th>Team</th><th>Activas</th><th>%</th></tr></thead><tbody>'+
-          rankT.map(function(x,i){return'<tr'+(i===0?' class="ri-barra-1"':'')+'><td>'+(i+1)+'</td><td>'+esc(x)+'</td><td>'+fmtN(teams[x])+'</td><td>'+
+          rankT.map(function(x,i){return'<tr'+(i===0?' class="ri-barra-1"':'')+'><td>'+(i+1)+'</td><td>'+esc(x)+'</td><td data-k="tt|'+esc(x)+'" data-v="'+teams[x]+'">'+fmtN(teams[x])+'</td><td data-k="tp|'+esc(x)+'" data-f="pct" data-v="'+(teams[x]/activas.length*100)+'">'+
             (activas.length?(teams[x]/activas.length*100).toLocaleString('es-SV',{maximumFractionDigits:1})+'%':'—')+'</td></tr>';}).join('')+
-          '</tbody><tfoot><tr><td></td><td>Total</td><td>'+fmtN(activas.length)+'</td><td>100%</td></tr></tfoot></table>';
+          '</tbody><tfoot><tr><td></td><td>Total</td><td data-k="ttot" data-v="'+activas.length+'">'+fmtN(activas.length)+'</td><td>100%</td></tr></tfoot></table>';
         // Ancho de cada barra por JS (style del DOM, permitido por la CSP sin 'unsafe-inline').
         const max=teams[rankT[0]]||1;
         cajaT.querySelectorAll('.ri-barra').forEach(function(e){e.style.height=(Number(e.dataset.v)/max*100)+'%';});
+        trazarTendencia();
       }
     }
     // Top 4 agentes que más activan.
@@ -177,7 +182,7 @@
     if(cajaA){
       cajaA.innerHTML=!rankA.length?'<p class="ri-box-vacio">Sin ventas activas este mes.</p>':
         '<ol class="ri-rank ri-podio">'+rankA.map(function(a,i){
-          return'<li class="ri-p'+(i+1)+'"><i aria-hidden="true">'+(i+1)+'</i><span>'+esc(a)+(agTeam[a]?'<small>'+esc(agTeam[a])+'</small>':'')+'</span><b>'+fmtN(ags[a])+'</b></li>';
+          return'<li class="ri-p'+(i+1)+'"><i aria-hidden="true">'+(i+1)+'</i><span>'+esc(a)+(agTeam[a]?'<small>'+esc(agTeam[a])+'</small>':'')+'</span><b data-k="ag|'+esc(a)+'" data-v="'+ags[a]+'">'+fmtN(ags[a])+'</b></li>';
         }).join('')+'</ol>';
     }
   }
@@ -228,6 +233,86 @@
     dlg.showModal();
   }
 
+  // ── Animación al cambiar (colchón, mes) ──
+  // Los números con data-k cuentan suave del valor viejo al nuevo (y parpadean suave si
+  // cambiaron); las barras 3D crecen o bajan desde su altura anterior; la tendencia las sigue.
+  const REDUCIR=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function fmtAnim(v,f){
+    if(f==='pct')return v.toLocaleString('es-SV',{maximumFractionDigits:1})+'%';
+    const n=Math.round(v);
+    return f==='ventas'?fmtN(n)+(n===1?' venta':' ventas'):fmtN(n);
+  }
+  function conAnimacion(fn){
+    const antes={},alturas={};
+    document.querySelectorAll('.ri [data-k]').forEach(function(e){antes[e.dataset.k]=Number(e.dataset.v);});
+    document.querySelectorAll('.ri-barra[data-bar]').forEach(function(e){alturas[e.dataset.bar]=e.style.height;});
+    fn();
+    if(REDUCIR)return;
+    const tw=[];
+    document.querySelectorAll('.ri [data-k]').forEach(function(e){
+      const a=antes[e.dataset.k],b=Number(e.dataset.v);
+      if(a===undefined||isNaN(a)||isNaN(b)){e.classList.remove('ri-nuevo');void e.offsetWidth;e.classList.add('ri-nuevo');return;}
+      if(a===b)return;
+      tw.push({e:e,a:a,b:b,f:e.dataset.f||'n'});
+      e.classList.remove('ri-cambio');void e.offsetWidth;e.classList.add('ri-cambio');
+    });
+    document.querySelectorAll('.ri-barra[data-bar]').forEach(function(e){
+      const fin=e.style.height,ini=alturas[e.dataset.bar]||'0%';
+      if(ini===fin)return;
+      e.style.transition='none';e.style.height=ini;void e.offsetHeight;
+      e.style.transition='';e.style.height=fin;
+    });
+    const t0=performance.now(),D=750;
+    (function paso(t){
+      const p=Math.min(1,Math.max(0,(t-t0)/D)),k=1-Math.pow(1-p,3);
+      tw.forEach(function(x){x.e.textContent=fmtAnim(p<1?x.a+(x.b-x.a)*k:x.b,x.f);});
+      trazarTendencia();
+      if(p<1)requestAnimationFrame(paso);
+    })(t0);
+  }
+
+  // Línea de tendencia de la gráfica de teams: pasa por el centro de la tapa de cada barra 3D.
+  const SVG_NS='http://www.w3.org/2000/svg';
+  function trazarTendencia(){
+    const ol=document.querySelector('#ri-team .ri-barras');if(!ol)return;
+    const bs=Array.prototype.slice.call(ol.querySelectorAll('.ri-barra'));
+    let svg=ol.querySelector('svg.ri-tendencia');
+    if(bs.length<2){if(svg)svg.remove();return;}
+    if(!svg){
+      svg=document.createElementNS(SVG_NS,'svg');svg.setAttribute('class','ri-tendencia');svg.setAttribute('aria-hidden','true');
+      svg.appendChild(document.createElementNS(SVG_NS,'path'));ol.appendChild(svg);
+    }
+    const r0=ol.getBoundingClientRect();
+    svg.setAttribute('width',r0.width);svg.setAttribute('height',r0.height);
+    svg.setAttribute('viewBox','0 0 '+r0.width+' '+r0.height);
+    const pts=bs.map(function(b){const r=b.getBoundingClientRect();return[r.left-r0.left+r.width/2+6,r.top-r0.top-6];});
+    // Curva suave monótona (Fritsch-Carlson): toca cada tapa y nunca sube ni baja de más entre
+    // dos barras (entre dos barras iguales va recta), así la línea es fiel a la gráfica.
+    const n=pts.length,dx=[],m=[],t=[];
+    for(let i=0;i<n-1;i++){dx[i]=pts[i+1][0]-pts[i][0];m[i]=(pts[i+1][1]-pts[i][1])/(dx[i]||1);}
+    t[0]=m[0];t[n-1]=m[n-2];
+    for(let i=1;i<n-1;i++)t[i]=(m[i-1]*m[i]<=0)?0:(m[i-1]+m[i])/2;
+    for(let i=0;i<n-1;i++){
+      if(m[i]===0){t[i]=0;t[i+1]=0;continue;}
+      const a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;
+      if(h>9){const k=3/Math.sqrt(h);t[i]=k*a*m[i];t[i+1]=k*b*m[i];}
+    }
+    let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+    for(let i=0;i<n-1;i++){
+      const h=dx[i]/3;
+      d+=' C'+(pts[i][0]+h).toFixed(1)+' '+(pts[i][1]+t[i]*h).toFixed(1)+' '+
+        (pts[i+1][0]-h).toFixed(1)+' '+(pts[i+1][1]-t[i+1]*h).toFixed(1)+' '+pts[i+1][0].toFixed(1)+' '+pts[i+1][1].toFixed(1);
+    }
+    svg.firstChild.setAttribute('d',d);
+    const cs=svg.querySelectorAll('circle');
+    pts.forEach(function(p,i){
+      const c=cs[i]||svg.appendChild(document.createElementNS(SVG_NS,'circle'));
+      c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',4);
+    });
+    for(let i=pts.length;i<cs.length;i++)cs[i].remove();
+  }
+  window.addEventListener('resize',trazarTendencia);
+
   // ── eventos ──
   function iniciar(){
     const caja=document.getElementById('cl-tdias');
@@ -237,7 +322,7 @@
     document.getElementById('cl-tdias-colchon').addEventListener('change',function(e){
       sumarColchon=e.target.checked;
       try{localStorage.setItem('cl-tdias-colchon',sumarColchon?'1':'0');}catch(_){}
-      pintar();
+      conAnimacion(pintar);
     });
     document.getElementById('ri-prev').addEventListener('click',function(){mostrar(sumarMes(mesActual,-1));});
     document.getElementById('ri-next').addEventListener('click',function(){mostrar(sumarMes(mesActual,1));});

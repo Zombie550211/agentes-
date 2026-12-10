@@ -219,3 +219,15 @@
 .ri-barras li .ri-barra-pista b{margin-bottom:16px}
 /* Piso de la gráfica, con sombra suave bajo las barras. */
 .ri-barras li .ri-barra-pista{border-bottom:2px solid rgb(20 33 42 / .12);box-shadow:0 8px 10px -10px rgb(20 33 42 / .35)}
+/* Animación al cambiar colchón o mes (10-dic-2026). */
+.ri-barra{transition:height .75s cubic-bezier(.22,1,.36,1)}
+.ri-cambio{animation:riCambio 1.1s ease}
+@keyframes riCambio{0%{background-color:rgb(0 112 152 / .18)}100%{background-color:transparent}}
+.ri-nuevo{animation:riNuevo .5s ease both}
+@keyframes riNuevo{from{opacity:0}to{opacity:1}}
+/* Línea de tendencia sobre las barras 3D. */
+.ri-barras{position:relative}
+.ri-tendencia{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:2}
+.ri-tendencia path{fill:none;stroke:#1e293b;stroke-width:2;stroke-linecap:round;stroke-dasharray:5 4;opacity:.75}
+.ri-tendencia circle{fill:#fff;stroke:#1e293b;stroke-width:2}
+@media (prefers-reduced-motion:reduce){ .ri-barra{transition:none} .ri-cambio,.ri-nuevo{animation:none} }
