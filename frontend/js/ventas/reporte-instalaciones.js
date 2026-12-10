@@ -142,41 +142,8 @@
   }
 
   // ── Recuadros de la derecha ──
-  // Motivo = la nota más reciente de la venta (la que deja Monitoreo al editar el cliente con
-  // «+ Agregar nota»; se guarda en leads.notas). Sin notas, se usa el campo viejo «nota».
-  function notaReciente(l){
-    let ns=l.notas;
-    if(typeof ns==='string'){try{ns=JSON.parse(ns);}catch(_){ns=[];}}
-    if(Array.isArray(ns)&&ns.length){
-      const ord=ns.filter(function(n){return n&&String(n.text||n.texto||'').trim();})
-        .sort(function(a,b){return String(b.createdAt||b.fecha||'').localeCompare(String(a.createdAt||a.fecha||''));});
-      if(ord.length)return String(ord[0].text||ord[0].texto).trim();
-    }
-    return String(l.nota||'').trim();
-  }
   function nombreAgente(l){return String(l.agenteNombre||l.agente_nombre||l.agente||'').trim()||'Sin agente';}
-  function pintarMotivos(id,g,vacio){
-    const caja=document.getElementById(id);if(!caja)return;
-    const ventas=fuente.filter(function(l){return grupo(l)===g;});
-    if(!ventas.length){caja.innerHTML='<p class="ri-box-vacio">'+vacio+'</p>';return;}
-    // Agrupa notas iguales (sin distinguir mayúsculas ni espacios); las distintas van aparte.
-    const por={};let sinNota=0;
-    ventas.forEach(function(l){
-      const t=notaReciente(l);
-      if(!t){sinNota++;return;}
-      const k=t.toLowerCase().replace(/\s+/g,' ');
-      (por[k]=por[k]||{texto:t,n:0,clientes:[]}).n++;por[k].clientes.push(l.nombre_cliente||'');
-    });
-    const lista=Object.keys(por).map(function(k){return por[k];}).sort(function(a,b){return b.n-a.n;});
-    caja.innerHTML='<p class="ri-box-sub">'+fmtN(ventas.length)+(ventas.length===1?' venta':' ventas')+' este mes</p>'+
-      '<ul class="ri-motivos">'+lista.map(function(m){
-        return'<li title="'+esc(m.clientes.filter(Boolean).join(', '))+'"><span>'+esc(m.texto)+'</span><b>'+fmtN(m.n)+'</b></li>';
-      }).join('')+
-      (sinNota?'<li class="ri-sin"><span>Sin motivo registrado</span><b>'+fmtN(sinNota)+'</b></li>':'')+'</ul>';
-  }
   function pintarRecuadros(){
-    pintarMotivos('ri-motivos-cancel','cancelled','Sin ventas canceladas este mes.');
-    pintarMotivos('ri-motivos-hold','hold','Sin ventas en hold este mes.');
     const activas=fuente.filter(function(l){return grupo(l)==='active';});
     // Team mejor activador: el que más ventas Active tiene en el mes.
     const teams={};activas.forEach(function(l){const t=teamDe(l)||'Sin team';teams[t]=(teams[t]||0)+1;});
@@ -187,7 +154,7 @@
       else{
         const t=rankT[0];
         cajaT.innerHTML='<div class="ri-team-gana"><strong>'+esc(t)+'</strong><span><b>'+fmtN(teams[t])+'</b> activas</span></div>'+
-          (rankT.length>1?'<ol class="ri-rank ri-rank-sec" start="2">'+rankT.slice(1,4).map(function(x){return'<li><span>'+esc(x)+'</span><b>'+fmtN(teams[x])+'</b></li>';}).join('')+'</ol>':'');
+          (rankT.length>1?'<ol class="ri-rank ri-rank-sec" start="2">'+rankT.slice(1).map(function(x){return'<li><span>'+esc(x)+'</span><b>'+fmtN(teams[x])+'</b></li>';}).join('')+'</ol>':'');
       }
     }
     // Top 4 agentes que más activan.

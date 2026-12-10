@@ -170,3 +170,7 @@
 .ri-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ri-kpi small{font-size:12px;color:var(--cl-gris)}
 @media (max-width:700px){ .ri-kpis{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* Sin tarjetas de motivos (10-dic-2026): el Top 4 mide lo que su contenido y el team
+   (con el ranking completo de teams) ocupa el resto de la altura de la tabla. */
+.ri-lado .ri-box-top{flex:none;order:2}
+.ri-lado .ri-box-team{flex:1 1 auto;order:1}
