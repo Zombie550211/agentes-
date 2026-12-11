@@ -241,6 +241,57 @@
 .rv[aria-busy="true"] .rv-kpis, .rv[aria-busy="true"] .rv-cuerpo { opacity: .6; transition: opacity .2s; }
 
 @keyframes rv-aparece { from { opacity: 0; transform: translateY(4px); } }
+
+/* ── Animación de entrada de la página ─────────────────────
+   Mientras carga: todo oculto y un indicador discreto. Al llegar los datos (.rv-entrada),
+   cada bloque entra con opacidad + transform (no recalculan diseño; los pinta la GPU). */
+.rv-cargando > * { opacity: 0; }
+.rv-cargando::before {
+  content: ""; position: absolute; left: 50%; top: 220px; width: 28px; height: 28px; margin-left: -14px;
+  border-radius: 50%; border: 2.5px solid #dbe5f6; border-top-color: var(--rv-primario);
+  animation: rv-gira .8s linear infinite;
+}
+.rv { position: relative; }
+@keyframes rv-gira { to { transform: rotate(360deg); } }
+@keyframes rv-sube { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rv-baja { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes rv-lado { from { opacity: 0; transform: translateX(16px); } }
+@keyframes rv-insignia { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+@keyframes rv-brilla { from { opacity: 0; } }
+@keyframes rv-crece { from { transform: scaleY(0); } }
+@keyframes rv-fila { from { opacity: 0; transform: translateX(-50%) translateY(16px); } }
+@keyframes rv-dona { from { opacity: 0; transform: rotateX(52deg) rotateZ(-120deg) scale(.85); } }
+
+.rv-entrada .rv-cab { animation: rv-baja .45s cubic-bezier(.2, .8, .2, 1) both; }
+.rv-entrada .rv-kpi { animation: rv-sube .55s cubic-bezier(.2, .8, .2, 1) both; }
+.rv-entrada .rv-kpi:nth-child(2) { animation-delay: .06s; }
+.rv-entrada .rv-kpi:nth-child(3) { animation-delay: .12s; }
+.rv-entrada .rv-kpi:nth-child(4) { animation-delay: .18s; }
+/* Barras de las tarjetas: crecen desde abajo */
+.rv-entrada .rv-gm-b { transform-origin: bottom; animation: rv-crece .6s cubic-bezier(.2, .8, .2, 1) .3s both; }
+.rv-entrada .rv-gm-col:nth-child(2) .rv-gm-b { animation-delay: .34s; }
+.rv-entrada .rv-gm-col:nth-child(3) .rv-gm-b { animation-delay: .38s; }
+.rv-entrada .rv-gm-col:nth-child(4) .rv-gm-b { animation-delay: .42s; }
+.rv-entrada .rv-gm-col:nth-child(5) .rv-gm-b { animation-delay: .46s; }
+.rv-entrada .rv-gm-col:nth-child(6) .rv-gm-b { animation-delay: .5s; }
+/* Ranking: resplandor, insignia y filas en cascada */
+.rv-entrada .rv-gan { animation: rv-brilla .8s ease .15s both; }
+.rv-entrada .rv-gan-insignia { animation: rv-insignia .7s cubic-bezier(.2, .8, .2, 1) .2s both; }
+.rv-entrada .rv-gan-fila { animation: rv-fila .55s cubic-bezier(.2, .8, .2, 1) .4s backwards; }
+.rv-entrada .rv-gan-fila:nth-child(2) { animation-delay: .46s; }
+.rv-entrada .rv-gan-fila:nth-child(3) { animation-delay: .52s; }
+.rv-entrada .rv-gan-fila:nth-child(4) { animation-delay: .58s; }
+.rv-entrada .rv-gan-fila:nth-child(5) { animation-delay: .64s; }
+.rv-entrada .rv-gan-fila:nth-child(6) { animation-delay: .7s; }
+.rv-entrada .rv-gan-fila:nth-child(n+7) { animation-delay: .76s; }
+.rv-entrada .rv-gan-nav { animation: rv-brilla .5s ease .85s both; }
+/* Panel derecho: entra desde la derecha */
+.rv-entrada .rv-lado > .rv-card { animation: rv-lado .55s cubic-bezier(.2, .8, .2, 1) .22s both; }
+.rv-entrada .rv-lado > .rv-card:nth-child(2) { animation-delay: .3s; }
+.rv-entrada .rv-lado > .rv-card:nth-child(3) { animation-delay: .38s; }
+.rv-entrada .rv-est-barra { transform-box: fill-box; transform-origin: bottom; animation: rv-crece .6s cubic-bezier(.2, .8, .2, 1) .45s both; }
+.rv-entrada .rv-est-tend, .rv-entrada .rv-est-v { animation: rv-brilla .5s ease .9s both; }
+.rv-entrada .rv-dona-giro { animation: rv-dona .9s cubic-bezier(.2, .8, .2, 1) .4s both; }
 @media (prefers-reduced-motion: reduce) {
   .rv *, .rv *::before, .rv *::after { animation: none !important; transition: none !important; }
 }

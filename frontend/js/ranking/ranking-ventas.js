@@ -110,7 +110,7 @@
       if (yo !== pedido) return;
       $('rv-error').textContent = 'No se pudo cargar el ranking. Revisa tu conexión y vuelve a intentarlo.';
       $('rv-error').hidden = false;
-    }).then(function () { if (yo === pedido) $('rv').setAttribute('aria-busy', 'false'); });
+    }).then(function () { if (yo === pedido) { $('rv').setAttribute('aria-busy', 'false'); entrada(); } });
   }
 
   // ── Pintado ───────────────────────────────────────────────────────
@@ -453,6 +453,20 @@
       : falta <= 0 ? 'Meta mensual del equipo alcanzada.'
       : d.enCurso ? 'Faltan ' + num(falta) + ' pts (' + pct(100 - avance) + ') para alcanzar la meta mensual.'
       : 'El equipo cerró el mes al ' + pct(avance) + ' de la meta.';
+  }
+
+  // ── Animación de entrada ──────────────────────────────────────────
+  // Una sola vez, cuando llegan los datos: quita «rv-cargando» y pone «rv-entrada» (las
+  // animaciones están en el CSS, solo opacidad y transform). Se quita al terminar para que
+  // cambiar de mes no vuelva a animar toda la página.
+  var entro = false;
+  function entrada() {
+    if (entro) return;
+    entro = true;
+    var rv = $('rv');
+    rv.classList.remove('rv-cargando');
+    rv.classList.add('rv-entrada');
+    setTimeout(function () { rv.classList.remove('rv-entrada'); }, 1800);
   }
 
   // ── Selector de mes ───────────────────────────────────────────────
