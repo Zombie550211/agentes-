@@ -110,11 +110,11 @@
 .rv-vacio { color: var(--rv-gris); text-align: center; padding: 24px 0; }
 
 /* ── Ranking: insignia del 1.er lugar + filas en perspectiva ── */
+/* Sin recuadro: el ranking va directo sobre el fondo de la página, con un resplandor tras la insignia. */
 .rv-gan {
-  position: relative; overflow: hidden; padding: 20px 24px 28px;
-  background:
-    radial-gradient(60% 46% at 50% 22%, rgb(59 130 246 / .16), transparent 70%),
-    linear-gradient(180deg, #f8fbff 0%, #fff 60%);
+  position: relative; padding: 4px 0 12px;
+  background: radial-gradient(42% 34% at 50% 20%, rgb(59 130 246 / .14), transparent 72%);
+  border: 0; box-shadow: none;
 }
 /* insignia-1.png: APNG animado (16 cuadros) sacado del GIF del equipo, sin su fondo de cuadritos. */
 .rv-gan-insignia { position: relative; width: 300px; margin: 0 auto -22px; z-index: 2; filter: drop-shadow(0 12px 20px rgb(29 78 216 / .22)); }
