@@ -184,8 +184,8 @@
   // ── Ranking (insignia + filas) ────────────────────────────────────
   // Filas ordenadas por puntos. La flecha compara el lugar de hoy con el que tenía el agente en
   // el mismo periodo del mes anterior (▲ subió, ▼ bajó). El 1.er lugar va en el listón de la
-  // insignia; las filas empiezan en el 2.º y se achican hacia abajo, como en perspectiva.
-  var FILAS_RANKING = 7;            // del 2.º al 8.º
+  // insignia; las filas van del 2.º al último (con scroll) y las primeras se achican hacia
+  // abajo, como en perspectiva.
   function ranking(agentes, anteriores) {
     var ol = $('rv-gan-filas');
     ol.textContent = '';
@@ -203,9 +203,11 @@
       ol.appendChild(el('li', 'rv-vacio', agentes.length ? 'Solo hay un agente con ventas este mes.' : 'Todavía no hay ventas este mes.'));
       return;
     }
-    agentes.slice(1, 1 + FILAS_RANKING).forEach(function (a, i) {
+    agentes.slice(1).forEach(function (a, i) {
       var pos = i + 2, prev = antes[clave(a)];
-      var li = el('li', 'rv-gan-fila rv-gan-f' + pos);
+      var li = el('li', 'rv-gan-fila rv-gan-f' + Math.min(pos, 8));
+      li.tabIndex = 0;
+      li.style.animationDelay = Math.min(i * 45, 700) + 'ms';   // entrada en cascada
       var fl = el('span', 'rv-gan-flecha');
       if (!prev) { fl.classList.add('rv-gan-igual'); fl.title = 'Sin lugar el mes anterior'; }
       else if (pos < prev) { fl.classList.add('rv-gan-sube'); fl.title = 'Subió ' + (prev - pos) + (prev - pos === 1 ? ' lugar' : ' lugares'); }
@@ -225,6 +227,14 @@
       li.setAttribute('aria-label', 'Lugar ' + pos + ': ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos. ' + fl.title);
       ol.appendChild(li);
     });
+    var sc = $('rv-gan-scroll');
+    sc.scrollTop = 0;
+    finScroll();
+  }
+  // Quita el desvanecido de abajo cuando ya no hay más filas que ver.
+  function finScroll() {
+    var sc = $('rv-gan-scroll');
+    sc.classList.toggle('rv-fin', sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4);
   }
 
   // «Gráfica comparativa»: ventas activas del mes elegido y de los 5 anteriores, una barra
@@ -467,6 +477,7 @@
   // ── Inicio ────────────────────────────────────────────────────────
   function init() {
     var hoy = hoySv();
+    $('rv-gan-scroll').addEventListener('scroll', finScroll, { passive: true });
     selectorMes(hoy, function (valor) {
       cargar(+valor.slice(0, 4), +valor.slice(5, 7));
     });

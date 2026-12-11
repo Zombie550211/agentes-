@@ -127,15 +127,43 @@
   text-shadow: 0 1px 0 rgb(255 255 255 / .8);
 }
 
-.rv-gan-filas { list-style: none; margin: 0 auto; padding: 0; max-width: 680px; display: grid; justify-items: center; gap: 10px; position: relative; z-index: 1; }
+/* Zona con scroll: todas las filas; abajo se desvanece mientras queden filas por ver. */
+.rv-gan-scroll {
+  position: relative; z-index: 1; max-height: 440px; overflow-y: auto; overflow-x: hidden;
+  padding: 10px 6px 18px; margin: 0 -6px;
+  scrollbar-width: thin; scrollbar-color: #c3d3f3 transparent;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 46px), transparent);
+          mask-image: linear-gradient(180deg, #000 calc(100% - 46px), transparent);
+}
+.rv-gan-scroll.rv-fin { -webkit-mask-image: none; mask-image: none; }
+.rv-gan-scroll::-webkit-scrollbar { width: 6px; }
+.rv-gan-scroll::-webkit-scrollbar-thumb { background: #c3d3f3; border-radius: 999px; }
+.rv-gan-filas { list-style: none; margin: 0 auto; padding: 0; max-width: 680px; display: grid; justify-items: center; gap: 10px; }
 .rv-gan-fila {
-  --w: 78%; --h: 50px; --fs: 15px;
-  width: var(--w); height: var(--h); display: grid; grid-template-columns: 22px 44px 1fr auto; align-items: center; gap: 12px;
-  padding: 0 22px; border-radius: 12px; font-size: var(--fs);
+  --w: 68%; --h: 42px; --fs: 13px;
+  position: relative; width: var(--w); height: var(--h); display: grid; grid-template-columns: 22px 44px 1fr auto; align-items: center; gap: 12px;
+  padding: 0 22px; border-radius: 12px; font-size: var(--fs); cursor: default; outline: none;
   background: linear-gradient(180deg, #ffffff, #f4f7fc); border: 1px solid #dfe6f1;
   box-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 6px 16px rgb(15 23 42 / .06);
-  animation: rv-aparece .4s ease-out both;
+  animation: rv-gan-entra .5s cubic-bezier(.2, .8, .2, 1) both;
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease, border-color .2s ease;
 }
+/* Al pasar el puntero (o con el teclado): la fila sobresale */
+.rv-gan-fila:hover, .rv-gan-fila:focus-visible {
+  z-index: 2; transform: translateY(-2px) scale(1.045);
+  border-color: #93b4f5; background: linear-gradient(180deg, #ffffff, #eef4ff);
+  box-shadow: 0 2px 4px rgb(15 23 42 / .06), 0 14px 30px rgb(29 78 216 / .20);
+}
+.rv-gan-fila:hover .rv-gan-pos, .rv-gan-fila:focus-visible .rv-gan-pos { color: var(--rv-primario); }
+/* Brillo que cruza la fila al entrar el puntero */
+.rv-gan-fila::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%);
+  background-size: 250% 100%; background-position: 130% 0; opacity: 0;
+}
+.rv-gan-fila:hover::after { animation: rv-gan-brillo .7s ease-out; }
+@keyframes rv-gan-entra { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+@keyframes rv-gan-brillo { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 0; background-position: -30% 0; } }
 .rv-gan-pos { font-weight: 700; color: var(--rv-tinta); letter-spacing: .02em; padding-right: 12px; border-right: 1px solid #dfe6f1; }
 .rv-gan-nom { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
 .rv-gan-nom b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rv-tinta); }
@@ -150,16 +178,13 @@
 .rv-gan-baja { border-top: 9px solid #dc2626; }
 .rv-gan-igual { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #cbd5e1; }
 
-/* Perspectiva (del 2.º al 8.º): cada fila un poco más angosta, baja y tenue */
+/* Perspectiva: del 2.º al 7.º cada fila un poco más angosta y baja; del 8.º en adelante, igual. */
 .rv-gan-f2 { --w: 92%; --h: 60px; --fs: 17px; }
 .rv-gan-f3 { --w: 86%; --h: 56px; --fs: 16px; }
 .rv-gan-f4 { --w: 81%; --h: 52px; --fs: 15.5px; }
 .rv-gan-f5 { --w: 77%; --h: 48px; --fs: 14.5px; }
-.rv-gan-f6 { --w: 74%; --h: 46px; --fs: 14px; opacity: .9; }
-.rv-gan-f7 { --w: 71%; --h: 44px; --fs: 13.5px; opacity: .78; }
-.rv-gan-f8 { --w: 68%; --h: 42px; --fs: 13px; opacity: .65; }
-.rv-gan-f3 { animation-delay: .05s; } .rv-gan-f4 { animation-delay: .1s; } .rv-gan-f5 { animation-delay: .15s; }
-.rv-gan-f6 { animation-delay: .2s; } .rv-gan-f7 { animation-delay: .25s; } .rv-gan-f8 { animation-delay: .3s; }
+.rv-gan-f6 { --w: 74%; --h: 46px; --fs: 14px; }
+.rv-gan-f7 { --w: 71%; --h: 44px; --fs: 13.5px; }
 
 /* ── Panel lateral ────────────────────────────────────── */
 .rv-est-svg { width: 100%; height: auto; display: block; overflow: visible; }
