@@ -1515,7 +1515,7 @@ _LEGACY_REDIRECTS: dict[str, str] = {
     "historial-agentes.html":      "/residencial/historial-agentes.html",
     "multimedia.html":             "/residencial/multimedia.html",
     "Ranking y Promociones.html":  "/ranking/ranking.html",
-    "rankingAgente.html":          "/ranking/ranking-agente.html",
+    "rankingAgente.html":          "/ranking/ranking.html",  # Ranking de Activaciones eliminado (11-12-2026)
     "Tabla de puntaje.html":       "/ranking/tabla-puntaje.html",
     "llamadas y ventas por team.html": "/ventas/llamadas-ventas.html",
     "lead-lineas.html":            "/lineas/lead.html",
@@ -1543,7 +1543,8 @@ _MOVIDAS: dict[str, str] = {
     "residencial/semaforo.html": "/estadisticas/semaforo.html",
     "residencial/empleado-mes.html": "/ranking/empleado-mes.html",
     "residencial/premios.html": "/ranking/premios.html",
-    "residencial/ranking-agente.html": "/ranking/ranking-agente.html",
+    "residencial/ranking-agente.html": "/ranking/ranking.html",
+    "ranking/ranking-agente.html": "/ranking/ranking.html",  # página eliminada (11-12-2026)
     "residencial/ranking.html": "/ranking/ranking.html",
     "residencial/reglas.html": "/ranking/reglas.html",
     "residencial/tabla-puntaje.html": "/ranking/tabla-puntaje.html",

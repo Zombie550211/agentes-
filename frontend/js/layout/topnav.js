@@ -67,7 +67,6 @@
       { label: 'Consolidado', href: '/estadisticas/consolidado.html', seccion: 'res' },
     ] },
     { label: 'Ranking residencial', items: [
-      { label: 'Ranking de Activaciones', href: '/ranking/ranking-agente.html', seccion: 'res' },
       { label: 'Ranking de Ventas', href: '/ranking/ranking.html', seccion: 'res' },
       { label: 'Reglas y Puntajes', href: '/ranking/reglas.html', seccion: 'res' },
       { label: 'Tabla de Puntaje', href: '/ranking/tabla-puntaje.html', seccion: 'res' },
