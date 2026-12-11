@@ -374,7 +374,66 @@
     ['cancelled', 'Cancelled', '#b91c1c'],
     ['otros', 'Otros', '#cbd5e1'],
   ];
-  var CAPAS_DONA = 7;               // capas apiladas que dan el grosor en 3D
+  // Dona 3D en <canvas>: anillo inclinado (elipse) con canto más oscuro. Se dibuja de una vez
+  // (antes eran 8 capas CSS con máscara y filtro, pesadas de animar). La entrada es un barrido:
+  // los tramos se llenan alrededor del anillo desde arriba.
+  var dona = { items: [], total: 0, anim: 0 };
+  var INCLINA = 0.6, CANTO = 11;    // achatamiento de la elipse y grosor del canto (px)
+
+  function oscurecer(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgb(' + Math.round((n >> 16) * f) + ',' + Math.round((n >> 8 & 255) * f) + ',' + Math.round((n & 255) * f) + ')';
+  }
+
+  function dibujarDona(avance) {
+    var cv = $('rv-dona-cv'), dpr = window.devicePixelRatio || 1;
+    var W = 220, H = 150;
+    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    var R = 92, r = R * 0.6, cx = W / 2, cy = (H - CANTO) / 2;
+    var tramos = [], ini = -Math.PI / 2, tope = ini + Math.PI * 2 * avance;
+    if (dona.total) {
+      dona.items.forEach(function (it) {
+        var fin = ini + it.n / dona.total * Math.PI * 2;
+        if (ini < tope) tramos.push([ini, Math.min(fin, tope), it.c]);
+        ini = fin;
+      });
+    }
+    function anillo(dy, a0, a1, color) {
+      c.save();
+      c.translate(cx, cy + dy);
+      c.scale(1, INCLINA);
+      c.beginPath();
+      c.arc(0, 0, R, a0, a1);
+      c.arc(0, 0, r, a1, a0, true);
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+      c.restore();
+    }
+    // pista gris (lo que aún no se llena) y canto, de abajo hacia arriba
+    for (var d = CANTO; d >= 1; d--) {
+      anillo(d, 0, Math.PI * 2, '#dde3ec');
+      tramos.forEach(function (t) { anillo(d, t[0], t[1], oscurecer(t[2], 0.72)); });
+    }
+    anillo(0, 0, Math.PI * 2, '#eef1f6');
+    tramos.forEach(function (t) { anillo(0, t[0], t[1], t[2]); });
+  }
+
+  function barridoDona() {
+    cancelAnimationFrame(dona.anim);
+    var t0 = null, DUR = 1300;
+    function paso(t) {
+      if (t0 == null) t0 = t;
+      var p = Math.min((t - t0) / DUR, 1);
+      dibujarDona(1 - Math.pow(1 - p, 3));          // desacelera al final
+      if (p < 1) dona.anim = requestAnimationFrame(paso);
+    }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) dibujarDona(1);
+    else dona.anim = requestAnimationFrame(paso);
+  }
 
   function estadoVentas(porStatus) {
     var items = STATUS.map(function (s) { return { k: s[0], t: s[1], c: s[2], n: +porStatus[s[0]] || 0 }; })
@@ -383,20 +442,9 @@
     var total = items.reduce(function (a, it) { return a + it.n; }, 0);
     $('rv-dona-n').textContent = num(total);
 
-    // conic-gradient con un tramo por status
-    var acum = 0, tramos = items.map(function (it) {
-      var de = acum / total * 100; acum += it.n;
-      return it.c + ' ' + de.toFixed(2) + '% ' + (acum / total * 100).toFixed(2) + '%';
-    });
-    var fondo = total ? 'conic-gradient(' + tramos.join(', ') + ')' : 'var(--rv-pista)';
-    var giro = $('rv-dona-giro');
-    giro.textContent = '';
-    for (var i = CAPAS_DONA; i >= 0; i--) {
-      var capa = el('span', 'rv-dona-capa' + (i ? ' rv-dona-canto' : ''));
-      capa.style.background = fondo;
-      capa.style.setProperty('--z', (-i * 1.5) + 'px');
-      giro.appendChild(capa);
-    }
+    dona.items = items;
+    dona.total = total;
+    if (entradaHecha) barridoDona(); else dibujarDona(0);   // en la 1.ª carga barre al entrar
 
     var ul = $('rv-dona-l');
     ul.textContent = '';
@@ -461,7 +509,7 @@
   // cambiar de mes no vuelva a animar toda la página.
   // Para que no se trabe al arrancar: espera a que la insignia (APNG de 16 cuadros) esté
   // decodificada y deja pasar dos cuadros, así armar filas/gráficas no coincide con la animación.
-  var entro = false;
+  var entro = false, entradaHecha = false;
   function entrada() {
     if (entro) return;
     entro = true;
@@ -473,6 +521,8 @@
         requestAnimationFrame(function () {
           rv.classList.remove('rv-cargando');
           rv.classList.add('rv-entrada');
+          entradaHecha = true;
+          setTimeout(barridoDona, 640);
           setTimeout(function () { rv.classList.remove('rv-entrada'); }, 3600);
         });
       });
