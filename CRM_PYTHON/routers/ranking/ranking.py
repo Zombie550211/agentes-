@@ -64,18 +64,20 @@ async def get_ranking(
     servicio:    Optional[str] = Query(None),
     limit:       Optional[int] = Query(None),
     debug:       Optional[str] = Query(None),
+    hasta:       Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     user: dict = Depends(current_user),
 ):
     return await _get_ranking_core(
         fechaInicio=fechaInicio, fechaFin=fechaFin, month=month, year=year,
         statuses=statuses, agente=agente, mercado=mercado, servicio=servicio,
-        limit=limit, debug=debug, user=user,
+        limit=limit, debug=debug, user=user, hasta=hasta,
     )
 
 
 async def _get_ranking_core(
     fechaInicio=None, fechaFin=None, month=None, year=None, statuses=None,
     agente=None, mercado=None, servicio=None, limit=None, debug=None, user=None,
+    hasta=None,
 ):
     """Lógica de GET /api/ranking como función plana (sin defaults de FastAPI Query()),
     para poder llamarla en proceso desde otros lugares (ej. tools de la IA) reutilizando
@@ -109,7 +111,7 @@ async def _get_ranking_core(
 
     hard_limit = min(int(limit) if limit else 100, 500)
 
-    cache_key = f"{start_date}|{end_date}|{statuses}|{agente}|{mercado}|{servicio}|{hard_limit}"
+    cache_key = f"{start_date}|{end_date}|{statuses}|{agente}|{mercado}|{servicio}|{hard_limit}|{hasta}"
     cached = _cache.get(cache_key)
     if cached and time.time() - cached["ts"] < _CACHE_TTL and debug != "1":
         return cached["response"]
@@ -121,6 +123,13 @@ async def _get_ranking_core(
     _nm = _s_date.month + 1 if _s_date.month < 12 else 1
     _ny = _s_date.year if _s_date.month < 12 else _s_date.year + 1
     end_excl = f"{_ny}-{_nm:02d}-01"
+    # `hasta` (opcional, YYYY-MM-DD): corta el mes en ese día inclusive. Sirve para comparar
+    # «del 1 al día N» contra el mismo tramo del mes anterior (página Ranking de Ventas).
+    if hasta:
+        from datetime import timedelta as _td
+        _h = (_date.fromisoformat(hasta) + _td(days=1)).isoformat()
+        if start_date < _h < end_excl:
+            end_excl = _h
 
     params: dict = {
         "s": start_date, "e": end_date, "lim": hard_limit, "end_excl": end_excl,
@@ -181,6 +190,7 @@ async def _get_ranking_core(
     s_ym = start_date[:7]   # e.g. "2026-06"
 
     agg: dict = {}
+    por_dia: dict = {}   # «YYYY-MM-DD» → ventas y puntos del día (sin colchón ni canceladas)
     for row in rows:
         agente_key  = str(row["agente_key"] or "")
         agente_raw  = str(row["agente_fuente"] or agente_key)
@@ -226,6 +236,12 @@ async def _get_ranking_core(
                 "sigs": set(),
             }
         entry = agg[key]
+        if not is_colchon and not is_cancel:
+            dia = str(row["dia_venta"] or "")[:10]
+            if dia:
+                d = por_dia.setdefault(dia, {"ventas": 0, "puntos": 0.0})
+                d["ventas"] += 1
+                d["puntos"] += puntaje_val
         if is_colchon:
             entry["colchon"] += 1
             entry["sumPuntaje"] += puntaje_val
@@ -340,6 +356,7 @@ async def _get_ranking_core(
             "count":       len(ranking_data),
             "dateRange":   {"startDate": start_date, "endDate": end_date},
             "collectionUsed": "leads",
+            "porDia":      {k: {"ventas": v["ventas"], "puntos": round(v["puntos"], 2)} for k, v in sorted(por_dia.items())},
         },
     }
     _cache[cache_key] = {"ts": time.time(), "response": response}

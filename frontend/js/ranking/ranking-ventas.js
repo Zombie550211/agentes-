@@ -1,0 +1,389 @@
+/* ranking-ventas.js — página «Ranking de Ventas» (ranking/ranking.html).
+ *
+ * Datos: GET /api/ranking (routers/ranking/ranking.py). Por agente: ventas, activas, puntos,
+ * team y foto; en meta.porDia, ventas y puntos de cada día.
+ *  - Mes elegido completo (o hasta hoy si es el mes en curso).
+ *  - Mes anterior, cortado en el mismo día (`hasta`), para que la comparación sea justa.
+ *  - El mismo mes por mercado (ICON / BAMO) para «Distribución por Mercado».
+ * Meta: 17 puntos por agente (la de Comisiones). Meta del equipo = 17 × agentes con ventas.
+ * Todo se pinta con textContent / createElement: los nombres vienen de la base.
+ */
+(function () {
+  'use strict';
+
+  var META_AGENTE = 17;
+  var TZ = 'America/El_Salvador';
+  var FILAS_INICIALES = 7;          // del 4.º al 10.º; «Ver todos» muestra el resto
+  var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var verTodos = false;
+  var ultimo = null;                // último resultado pintado (para «Ver todos»)
+  var pedido = 0;                   // descarta respuestas de un mes que ya no está elegido
+
+  function el(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  function ico(clase) { var i = el('i', clase); i.setAttribute('aria-hidden', 'true'); return i; }
+
+  // ── Fechas (hora de El Salvador) ──────────────────────────────────
+  function hoySv() {
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return { y: +p.slice(0, 4), m: +p.slice(5, 7), d: +p.slice(8, 10) };
+  }
+  function ym(y, m) { return y + '-' + String(m).padStart(2, '0'); }
+  function diasDelMes(y, m) { return new Date(y, m, 0).getDate(); }
+  function mesAnterior(y, m) { return m === 1 ? { y: y - 1, m: 12 } : { y: y, m: m - 1 }; }
+
+  // ── Formato ───────────────────────────────────────────────────────
+  var nf = new Intl.NumberFormat('es-SV', { maximumFractionDigits: 1 });
+  function num(n) { return nf.format(Math.round((n || 0) * 10) / 10); }
+  function pct(n) { return Math.round(n) + '%'; }
+  function delta(act, ant) { return ant > 0 ? (act - ant) / ant * 100 : null; }
+
+  function pintarDelta(nodo, d) {
+    if (d == null || !isFinite(d)) { nodo.hidden = true; return; }
+    nodo.hidden = false;
+    nodo.className = 'rv-delta ' + (d >= 0 ? 'rv-sube' : 'rv-baja');
+    nodo.textContent = '';
+    nodo.appendChild(ico(d >= 0 ? 'ph ph-caret-up' : 'ph ph-caret-down'));
+    nodo.appendChild(document.createTextNode((d >= 0 ? '+' : '') + nf.format(Math.round(d * 10) / 10) + '%'));
+    nodo.title = 'Contra el mismo periodo del mes anterior';
+  }
+
+  // ── Fotos ─────────────────────────────────────────────────────────
+  // Igual que ranking-page.js: Cloudinary pasa por /api/media/proxy (la CSP no lo admite directo).
+  function fotoUrl(raw) {
+    var url = String(raw || '').trim();
+    if (!url) return '';
+    if (url.indexOf('//') === 0) url = location.protocol + url;
+    if (/^https?:\/\/res\.cloudinary\.com\//i.test(url)) return '/api/media/proxy?url=' + encodeURIComponent(url);
+    if (/^(https?:\/\/|\/|data:image\/)/i.test(url)) return url;
+    if (/^uploads\//i.test(url)) return '/' + url;
+    return '';
+  }
+  function iniciales(nombre) {
+    var p = String(nombre || '?').trim().split(/\s+/);
+    return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+  }
+  function avatar(a, clase) {
+    var caja = el('span', 'rv-av ' + (clase || ''));
+    var url = fotoUrl(a.avatarUrl || a.imageUrl);
+    var ini = el('span', 'rv-av-ini', iniciales(a.nombre));
+    caja.appendChild(ini);
+    if (url) {
+      var img = el('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', function () { img.remove(); });
+      img.src = url;
+      caja.appendChild(img);
+    }
+    return caja;
+  }
+
+  // ── Datos ─────────────────────────────────────────────────────────
+  function pedir(params) {
+    var q = new URLSearchParams(Object.assign({ limit: '500' }, params)).toString();
+    return fetch('/api/ranking?' + q, { credentials: 'include' }).then(function (r) {
+      if (r.status === 401) { location.replace('/login.html'); throw new Error('sin sesión'); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  function lista(d) { return Array.isArray(d && d.ranking) ? d.ranking : []; }
+  function suma(arr, campo) { return arr.reduce(function (s, a) { return s + (+a[campo] || 0); }, 0); }
+  function clave(a) { return String(a.nombreNormalizado || a.username || a.nombre || '').toLowerCase(); }
+
+  function cargar(y, m) {
+    var yo = ++pedido;
+    var hoy = hoySv();
+    var enCurso = y === hoy.y && m === hoy.m;
+    var ant = mesAnterior(y, m);
+    var paramsAnt = { month: ym(ant.y, ant.m) };
+    if (enCurso) {
+      // Mes en curso: el anterior solo del 1 al mismo día de hoy.
+      var dia = Math.min(hoy.d, diasDelMes(ant.y, ant.m));
+      paramsAnt.hasta = ym(ant.y, ant.m) + '-' + String(dia).padStart(2, '0');
+    }
+    $('rv').setAttribute('aria-busy', 'true');
+    $('rv-error').hidden = true;
+
+    Promise.all([
+      pedir({ month: ym(y, m) }),
+      pedir(paramsAnt).catch(function () { return null; }),
+      pedir({ month: ym(y, m), mercado: 'ICON' }).catch(function () { return null; }),
+      pedir({ month: ym(y, m), mercado: 'BAMO' }).catch(function () { return null; }),
+    ]).then(function (r) {
+      if (yo !== pedido) return;
+      ultimo = { y: y, m: m, enCurso: enCurso, hoy: hoy, act: r[0], ant: r[1], icon: r[2], bamo: r[3] };
+      pintar(ultimo);
+    }).catch(function () {
+      if (yo !== pedido) return;
+      $('rv-error').textContent = 'No se pudo cargar el ranking. Revisa tu conexión y vuelve a intentarlo.';
+      $('rv-error').hidden = false;
+    }).then(function () { if (yo === pedido) $('rv').setAttribute('aria-busy', 'false'); });
+  }
+
+  // ── Pintado ───────────────────────────────────────────────────────
+  function pintar(d) {
+    var agentes = lista(d.act).slice().sort(function (a, b) {
+      return (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0);
+    });
+    var previos = {};
+    lista(d.ant).forEach(function (a) { previos[clave(a)] = a; });
+
+    var ventas = suma(agentes, 'ventas');
+    var puntos = suma(agentes, 'puntos');
+    var ventasAnt = d.ant ? suma(lista(d.ant), 'ventas') : 0;
+    var puntosAnt = d.ant ? suma(lista(d.ant), 'puntos') : 0;
+    var conVentas = agentes.filter(function (a) { return (a.ventas || 0) > 0; }).length;
+    var meta = META_AGENTE * conVentas;
+    var avance = meta > 0 ? puntos / meta * 100 : 0;
+    var enMeta = agentes.filter(function (a) { return (a.puntos || 0) >= META_AGENTE; }).length;
+
+    // Tarjetas
+    $('k-ventas').textContent = num(ventas);
+    pintarDelta($('k-ventas-d'), delta(ventas, ventasAnt));
+    $('k-meta').textContent = num(meta);
+    $('k-meta-p').textContent = pct(avance);
+    $('k-meta-b').style.setProperty('--ancho', Math.min(avance, 100) + '%');
+    $('k-meta-n').textContent = conVentas ? META_AGENTE + ' pts × ' + conVentas + ' agentes · llevan ' + num(puntos) + ' pts' : 'Sin ventas este mes';
+    $('k-puntos').textContent = num(puntos);
+    pintarDelta($('k-puntos-d'), delta(puntos, puntosAnt));
+    $('k-enmeta').textContent = enMeta;
+    $('k-enmeta-de').textContent = 'de ' + agentes.length;
+
+    var dias = d.enCurso ? d.hoy.d : diasDelMes(d.y, d.m);
+    var porDia = (d.act && d.act.meta && d.act.meta.porDia) || {};
+    var serieV = [], serieP = [], acum = 0;
+    for (var i = 1; i <= dias; i++) {
+      var dd = porDia[ym(d.y, d.m) + '-' + String(i).padStart(2, '0')] || { ventas: 0, puntos: 0 };
+      serieV.push(dd.ventas);
+      acum += dd.puntos;
+      serieP.push(acum);
+    }
+    barras($('k-ventas-g'), serieV);
+    linea($('k-puntos-g'), serieP);
+    barras($('k-enmeta-g'), agentes.slice().reverse().map(function (a) { return Math.min(a.puntos || 0, META_AGENTE * 2); }));
+
+    podio(agentes);
+    tabla(agentes, previos);
+    estado(agentes, ventas);
+    mercado(d, ventas);
+    insights(d, puntos, puntosAnt, meta, avance);
+  }
+
+  function barras(nodo, valores) {
+    nodo.textContent = '';
+    var max = Math.max.apply(null, valores.concat([1]));
+    valores.forEach(function (v) {
+      var b = el('span');
+      b.style.setProperty('--alto', Math.max(v / max * 100, 6) + '%');
+      if (!v) b.className = 'rv-cero';
+      nodo.appendChild(b);
+    });
+  }
+
+  function linea(nodo, valores) {
+    nodo.textContent = '';
+    var W = 260, H = 40, n = valores.length;
+    if (n < 2) return;
+    var max = Math.max.apply(null, valores.concat([1]));
+    var pts = valores.map(function (v, i) { return [(i / (n - 1) * W).toFixed(1), (H - 3 - v / max * (H - 6)).toFixed(1)]; });
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    var area = document.createElementNS(ns, 'path');
+    area.setAttribute('d', 'M0 ' + H + ' L' + pts.map(function (p) { return p.join(' '); }).join(' L') + ' L' + W + ' ' + H + ' Z');
+    area.setAttribute('class', 'rv-linea-area');
+    var l = document.createElementNS(ns, 'polyline');
+    l.setAttribute('points', pts.map(function (p) { return p.join(','); }).join(' '));
+    l.setAttribute('class', 'rv-linea');
+    svg.appendChild(area);
+    svg.appendChild(l);
+    nodo.appendChild(svg);
+  }
+
+  function chipMeta(a) {
+    var p = (a.puntos || 0) / META_AGENTE * 100;
+    var c = el('span', 'rv-chip' + (p >= 100 ? ' rv-chip-ok' : ''), pct(p) + ' de meta');
+    return c;
+  }
+
+  function podio(agentes) {
+    var caja = $('rv-podio');
+    caja.textContent = '';
+    if (!agentes.length) { caja.appendChild(el('p', 'rv-vacio', 'Todavía no hay ventas este mes.')); return; }
+    // Confeti decorativo
+    for (var c = 0; c < 8; c++) {
+      var s = el('span', 'rv-confeti rv-confeti-' + c);
+      s.setAttribute('aria-hidden', 'true');
+      caja.appendChild(s);
+    }
+    [[1, 'rv-p2'], [0, 'rv-p1'], [2, 'rv-p3']].forEach(function (par) {
+      var a = agentes[par[0]];
+      var col = el('div', 'rv-pod ' + par[1]);
+      if (!a) { col.classList.add('rv-pod-vacio'); caja.appendChild(col); return; }
+      var foto = el('div', 'rv-pod-foto');
+      if (par[0] === 0) foto.appendChild(el('span', 'rv-corona', '👑'));
+      foto.appendChild(avatar(a, 'rv-av-xl'));
+      col.appendChild(foto);
+      var bloque = el('div', 'rv-pod-bloque');
+      bloque.appendChild(el('span', 'rv-pod-n', String(par[0] + 1)));
+      bloque.appendChild(el('span', 'rv-pod-nom', a.nombre || '—'));
+      var pts = el('span', 'rv-pod-pts', num(a.puntos));
+      pts.appendChild(el('small', null, ' pts'));
+      bloque.appendChild(pts);
+      bloque.appendChild(el('span', 'rv-pod-ventas', num(a.ventas) + (a.ventas === 1 ? ' venta' : ' ventas')));
+      bloque.appendChild(chipMeta(a));
+      col.appendChild(bloque);
+      col.setAttribute('aria-label', (par[0] + 1) + '.º lugar: ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos');
+      caja.appendChild(col);
+    });
+  }
+
+  function tabla(agentes, previos) {
+    var tb = $('rv-filas');
+    tb.textContent = '';
+    var resto = agentes.slice(3);
+    var mostrar = verTodos ? resto : resto.slice(0, FILAS_INICIALES);
+    if (!resto.length) {
+      var tr0 = el('tr'), td0 = el('td', 'rv-vacio', agentes.length ? 'Solo hay ' + agentes.length + ' agentes con ventas este mes.' : 'Sin datos.');
+      td0.colSpan = 6; tr0.appendChild(td0); tb.appendChild(tr0);
+    }
+    mostrar.forEach(function (a, i) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'rv-pos', String(i + 4)));
+      var tdN = el('td');
+      var quien = el('div', 'rv-quien');
+      quien.appendChild(avatar(a));
+      var nom = el('div');
+      nom.appendChild(el('b', null, a.nombre || '—'));
+      if (a.team) nom.appendChild(el('small', null, a.team));
+      quien.appendChild(nom);
+      tdN.appendChild(quien);
+      tr.appendChild(tdN);
+      tr.appendChild(el('td', 'rv-num', num(a.puntos)));
+      tr.appendChild(el('td', 'rv-num', num(a.ventas)));
+      var p = (a.puntos || 0) / META_AGENTE * 100;
+      var tdM = el('td');
+      var m = el('div', 'rv-mini');
+      m.appendChild(el('span', 'rv-mini-p', pct(p)));
+      var pista = el('span', 'rv-mini-pista');
+      var barra = el('span', p >= 100 ? 'rv-ok' : '');
+      barra.style.setProperty('--ancho', Math.min(p, 100) + '%');
+      pista.appendChild(barra);
+      m.appendChild(pista);
+      tdM.appendChild(m);
+      tr.appendChild(tdM);
+      var tdE = el('td');
+      var prev = previos[clave(a)];
+      var dlt = prev ? delta(a.puntos || 0, prev.puntos || 0) : null;
+      if (dlt == null) tdE.appendChild(el('span', 'rv-delta rv-nuevo', prev ? '—' : 'Nuevo'));
+      else { var sp = el('span'); pintarDelta(sp, dlt); tdE.appendChild(sp); }
+      tr.appendChild(tdE);
+      tb.appendChild(tr);
+    });
+    var btn = $('rv-ver-todos');
+    btn.hidden = resto.length <= FILAS_INICIALES;
+    btn.setAttribute('aria-expanded', String(verTodos));
+    btn.firstChild.textContent = verTodos ? 'Ver menos ' : 'Ver todos ';
+  }
+
+  function leyenda(ul, items) {
+    ul.textContent = '';
+    items.forEach(function (it) {
+      var li = el('li');
+      var punto = el('span', 'rv-punto ' + it.clase);
+      li.appendChild(punto);
+      li.appendChild(el('span', 'rv-ley-t', it.t));
+      li.appendChild(el('b', null, it.v));
+      ul.appendChild(li);
+    });
+  }
+
+  function estado(agentes, ventas) {
+    var activas = suma(agentes, 'activas');
+    var pend = Math.max(ventas - activas, 0);
+    var pa = ventas ? activas / ventas * 100 : 0;
+    $('rv-dona-n').textContent = num(ventas);
+    $('rv-dona').style.setProperty('--p', pa.toFixed(1));
+    leyenda($('rv-dona-l'), [
+      { clase: 'rv-azul-b', t: 'Activas', v: pct(pa) },
+      { clase: 'rv-verde-b', t: 'Pendientes', v: pct(ventas ? 100 - pa : 0) },
+    ]);
+    $('rv-dona').setAttribute('aria-label', num(activas) + ' activas y ' + num(pend) + ' pendientes');
+  }
+
+  function mercado(d, ventas) {
+    var vi = d.icon ? suma(lista(d.icon), 'ventas') : 0;
+    var vb = d.bamo ? suma(lista(d.bamo), 'ventas') : 0;
+    var tot = vi + vb;
+    var pi = tot ? vi / tot * 100 : 0;
+    var barra = $('rv-dist');
+    barra.children[0].style.setProperty('--ancho', pi + '%');
+    barra.children[1].style.setProperty('--ancho', (tot ? 100 - pi : 0) + '%');
+    var items = [
+      { clase: 'rv-azul-b', t: 'ICON', v: pct(pi) },
+      { clase: 'rv-verde-b', t: 'BAMO', v: pct(tot ? 100 - pi : 0) },
+    ];
+    var otros = ventas - tot;
+    if (otros > 0 && ventas) items.push({ clase: 'rv-gris-b', t: 'Otros', v: num(otros) });
+    leyenda($('rv-dist-l'), items);
+  }
+
+  function insights(d, puntos, puntosAnt, meta, avance) {
+    var dl = delta(puntos, puntosAnt);
+    var ico2 = $('rv-ins-ico');
+    if (dl == null) {
+      ico2.className = 'rv-ins-ico';
+      $('rv-ins-t1').textContent = puntos ? '¡Arrancamos el mes!' : 'Sin ventas todavía';
+      $('rv-ins-t2').textContent = 'No hay datos del mes anterior para comparar.';
+    } else if (dl >= 0) {
+      ico2.className = 'rv-ins-ico';
+      $('rv-ins-t1').textContent = '¡Excelente desempeño!';
+      $('rv-ins-t2').textContent = 'Los puntos del equipo van ' + nf.format(Math.round(dl * 10) / 10) + '% arriba respecto al mismo periodo del mes anterior.';
+    } else {
+      ico2.className = 'rv-ins-ico rv-ins-baja';
+      $('rv-ins-t1').textContent = '¡A recuperar el ritmo!';
+      $('rv-ins-t2').textContent = 'Los puntos del equipo van ' + nf.format(Math.round(-dl * 10) / 10) + '% abajo respecto al mismo periodo del mes anterior.';
+    }
+    ico2.firstChild.className = dl != null && dl < 0 ? 'ph ph-trend-up rv-voltear' : 'ph ph-trend-up';
+    var falta = Math.max(meta - puntos, 0);
+    $('rv-ins-meta').textContent = !meta ? 'La meta se calcula con los agentes que tengan ventas.'
+      : falta <= 0 ? '¡Meta mensual del equipo alcanzada! 🎉'
+      : d.enCurso ? 'Faltan ' + num(falta) + ' pts (' + pct(100 - avance) + ') para alcanzar la meta mensual.'
+      : 'El equipo cerró el mes al ' + pct(avance) + ' de la meta.';
+  }
+
+  // ── Inicio ────────────────────────────────────────────────────────
+  function init() {
+    var hoy = hoySv();
+    var sel = $('rv-mes');
+    var y = hoy.y, m = hoy.m;
+    for (var i = 0; i < 12; i++) {
+      var o = el('option', null, i === 0 ? 'Este mes' : MESES[m - 1] + ' ' + y);
+      o.value = ym(y, m);
+      sel.appendChild(o);
+      var a = mesAnterior(y, m); y = a.y; m = a.m;
+    }
+    sel.addEventListener('change', function () {
+      verTodos = false;
+      cargar(+sel.value.slice(0, 4), +sel.value.slice(5, 7));
+    });
+    $('rv-ver-todos').addEventListener('click', function () {
+      verTodos = !verTodos;
+      if (ultimo) pintar(ultimo);
+    });
+    cargar(hoy.y, hoy.m);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
