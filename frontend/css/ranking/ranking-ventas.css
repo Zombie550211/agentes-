@@ -67,7 +67,7 @@
 }
 .rv-link:hover { color: #1e40af; text-decoration: underline; text-underline-offset: 3px; }
 
-.rv-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.rv-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr); gap: 16px; }
 .rv-kpi { display: flex; flex-direction: column; gap: 4px; min-height: 128px; }
 .rv-kpi-t { font-weight: 600; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--rv-gris); }
 .rv-kpi-v { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
@@ -98,14 +98,19 @@
 }
 .rv-gm-col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .rv-gm-v { font-size: 10px; line-height: 12px; font-weight: 600; color: var(--rv-tinta-2); white-space: nowrap; }
-.rv-gm-pista { width: 100%; height: 34px; display: flex; align-items: flex-end; }
+.rv-gm-pista { width: 100%; height: 34px; padding: 6px 5px 0 0; display: flex; align-items: flex-end; }
+/* Barra en 3D: el frente es el span; ::before es la cara superior y ::after el costado. */
 .rv-gm-b {
-  display: block; width: 100%; height: var(--alto, 0%); min-height: 2px;
-  border-radius: 2px 2px 0 0; background: #c3d3f3; transition: height .5s ease;
+  --c: #c3d3f3; --c-tapa: #dde7f9; --c-lado: #a5bbe6;
+  position: relative; display: block; width: 100%; height: var(--alto, 0%); min-height: 2px;
+  background: var(--c); transition: height .5s ease;
 }
-.rv-gm-b.rv-cero { background: var(--rv-pista); }
+.rv-gm-b::before, .rv-gm-b::after { content: ""; position: absolute; }
+.rv-gm-b::before { left: 0; right: 0; top: -5px; height: 5px; background: var(--c-tapa); transform: skewX(-45deg); transform-origin: bottom left; }
+.rv-gm-b::after { top: 0; bottom: 0; right: -5px; width: 5px; background: var(--c-lado); transform: skewY(-45deg); transform-origin: top left; }
+.rv-gm-b.rv-cero { --c: var(--rv-pista); --c-tapa: #f4f6f9; --c-lado: #e2e7ee; }
+.rv-gm-actual .rv-gm-b { --c: var(--rv-primario); --c-tapa: #4f7be6; --c-lado: #1e3a8a; }
 .rv-gm-n { font-size: 10px; line-height: 12px; color: var(--rv-gris); white-space: nowrap; }
-.rv-gm-actual .rv-gm-b { background: var(--rv-primario); }
 .rv-gm-actual .rv-gm-v { color: var(--rv-tinta); font-weight: 700; }
 .rv-gm-actual .rv-gm-n { color: var(--rv-tinta); font-weight: 600; }
 
@@ -182,8 +187,12 @@
 
 /* ── Panel lateral ────────────────────────────────────── */
 .rv-est-svg { width: 100%; height: auto; display: block; overflow: visible; }
-.rv-est-act { fill: #c3d3f3; }
-.rv-est-act.rv-est-actual { fill: var(--rv-primario); }
+.rv-3d-frente { fill: #c3d3f3; }
+.rv-3d-tapa { fill: #dde7f9; }
+.rv-3d-lado { fill: #a5bbe6; }
+.rv-est-actual .rv-3d-frente { fill: var(--rv-primario); }
+.rv-est-actual .rv-3d-tapa { fill: #4f7be6; }
+.rv-est-actual .rv-3d-lado { fill: #1e3a8a; }
 .rv-est-eje { stroke: var(--rv-linea); stroke-width: 1; }
 .rv-est-tend { stroke: var(--rv-tinta); stroke-width: 1.5; stroke-dasharray: 5 3; }
 .rv-est-v, .rv-est-n { font-family: inherit; font-size: 10px; text-anchor: middle; fill: var(--rv-gris); }
@@ -206,17 +215,16 @@
 .rv-dist span:first-child { background: var(--rv-primario); }
 .rv-dist span:last-child { background: var(--rv-acento); }
 
-.rv-ins { display: flex; gap: 12px; align-items: flex-start; }
-.rv-ins-ico { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--rv-sube-fondo); color: var(--rv-sube); font-size: 18px; }
-.rv-ins-ico.rv-ins-baja { background: var(--rv-baja-fondo); color: var(--rv-baja); }
-.rv-ins b { font-size: 14px; font-weight: 600; }
-.rv-ins p { margin: 3px 0 0; color: var(--rv-gris); line-height: 1.5; font-size: 13px; }
-.rv-ins-meta { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--rv-linea); color: var(--rv-tinta-2); font-size: 12.5px; }
-.rv-ins-meta i { color: var(--rv-primario); font-size: 16px; flex: none; }
+/* Tarjeta «Resumen» (fila de arriba) */
+.rv-kpi-res { gap: 3px; }
+.rv-res-t { font-size: 14px; font-weight: 600; margin-top: 4px; color: var(--rv-tinta); }
+.rv-res-sube { color: var(--rv-sube); }
+.rv-res-baja { color: var(--rv-baja); }
+.rv-res-p { margin: 0; color: var(--rv-gris); font-size: 12px; line-height: 1.45; }
+.rv-res-meta { margin: auto 0 0; padding-top: 8px; border-top: 1px solid var(--rv-linea); color: var(--rv-tinta-2); font-size: 12px; line-height: 1.4; }
 
 .rv-error { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--rv-baja-fondo); border: 1px solid #fecaca; color: var(--rv-baja); font-weight: 500; }
 .rv[aria-busy="true"] .rv-kpis, .rv[aria-busy="true"] .rv-cuerpo { opacity: .6; transition: opacity .2s; }
-.rv-voltear { display: inline-block; transform: scaleY(-1); }
 
 @keyframes rv-aparece { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -227,6 +235,7 @@
 /* El panel derecho va siempre en una columna; en pantallas angostas baja debajo. */
 @media (max-width: 1000px) {
   .rv-cuerpo { grid-template-columns: 1fr; }
+  .rv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .rv-kpis { grid-template-columns: 1fr; }

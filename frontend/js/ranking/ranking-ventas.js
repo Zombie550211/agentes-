@@ -341,8 +341,8 @@
       if (txt != null) e.textContent = txt;
       return e;
     }
-    var W = 288, H = 170, ARR = 22, ABA = 18, n = serie.length;
-    var alto = H - ARR - ABA, paso = W / n, ancho = Math.min(paso * 0.56, 30);
+    var W = 288, H = 170, ARR = 26, ABA = 18, n = serie.length;
+    var alto = H - ARR - ABA, paso = W / n, ancho = Math.min(paso * 0.5, 28);
     var vals = serie.map(function (s) { return s.r ? s.r.activas : null; });
     var max = Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1]));
     var y = function (v) { return ARR + alto - (v || 0) / max * alto; };
@@ -352,8 +352,16 @@
     var desc = [], encima = [];
     serie.forEach(function (s, i) {
       var v = vals[i];
-      if (v) svg.appendChild(nodo('rect', { x: cx(i) - ancho / 2, width: ancho, y: y(v), height: v / max * alto, class: 'rv-est-act' + (s.actual ? ' rv-est-actual' : '') }));
-      encima.push(nodo('text', { x: cx(i), y: y(v) - 5, class: 'rv-est-v' + (s.actual ? ' rv-est-fuerte' : '') }, v == null ? '—' : num(v)));
+      if (v) {
+        // Barra en 3D: frente, cara superior y costado derecho (profundidad P).
+        var x0 = cx(i) - ancho / 2, x1 = x0 + ancho, y0 = y(v), base = ARR + alto, P = 6;
+        var g = nodo('g', { class: 'rv-est-barra' + (s.actual ? ' rv-est-actual' : '') });
+        g.appendChild(nodo('polygon', { points: [x1, base, x1 + P, base - P, x1 + P, y0 - P, x1, y0].join(' '), class: 'rv-3d-lado' }));
+        g.appendChild(nodo('polygon', { points: [x0, y0, x0 + P, y0 - P, x1 + P, y0 - P, x1, y0].join(' '), class: 'rv-3d-tapa' }));
+        g.appendChild(nodo('rect', { x: x0, width: ancho, y: y0, height: base - y0, class: 'rv-3d-frente' }));
+        svg.appendChild(g);
+      }
+      encima.push(nodo('text', { x: cx(i) + 3, y: y(v) - 10, class: 'rv-est-v' + (s.actual ? ' rv-est-fuerte' : '') }, v == null ? '—' : num(v)));
       var mes = MESES_CORTO[s.m - 1] + (s.m === 1 || i === 0 ? ' ' + String(s.y).slice(2) : '');
       svg.appendChild(nodo('text', { x: cx(i), y: H - 4, class: 'rv-est-n' + (s.actual ? ' rv-est-fuerte' : '') }, mes));
       desc.push(MESES[s.m - 1] + ' ' + s.y + ': ' + (v == null ? 'sin datos' : num(v) + ' activas') + (s.enCurso ? ' (en curso)' : ''));
@@ -401,24 +409,23 @@
 
   function insights(d, puntos, puntosAnt, meta, avance) {
     var dl = delta(puntos, puntosAnt);
-    var ico2 = $('rv-ins-ico');
+    var t1 = $('rv-ins-t1');
     if (dl == null) {
-      ico2.className = 'rv-ins-ico';
-      $('rv-ins-t1').textContent = puntos ? '¡Arrancamos el mes!' : 'Sin ventas todavía';
+      t1.className = 'rv-res-t';
+      t1.textContent = puntos ? 'Inicio de mes' : 'Sin ventas todavía';
       $('rv-ins-t2').textContent = 'No hay datos del mes anterior para comparar.';
     } else if (dl >= 0) {
-      ico2.className = 'rv-ins-ico';
-      $('rv-ins-t1').textContent = '¡Excelente desempeño!';
+      t1.className = 'rv-res-t rv-res-sube';
+      t1.textContent = 'Buen desempeño';
       $('rv-ins-t2').textContent = 'Los puntos del equipo van ' + nf.format(Math.round(dl * 10) / 10) + '% arriba respecto al mismo periodo del mes anterior.';
     } else {
-      ico2.className = 'rv-ins-ico rv-ins-baja';
-      $('rv-ins-t1').textContent = '¡A recuperar el ritmo!';
+      t1.className = 'rv-res-t rv-res-baja';
+      t1.textContent = 'Por debajo del mes anterior';
       $('rv-ins-t2').textContent = 'Los puntos del equipo van ' + nf.format(Math.round(-dl * 10) / 10) + '% abajo respecto al mismo periodo del mes anterior.';
     }
-    ico2.firstChild.className = dl != null && dl < 0 ? 'ph ph-trend-up rv-voltear' : 'ph ph-trend-up';
     var falta = Math.max(meta - puntos, 0);
     $('rv-ins-meta').textContent = !meta ? 'La meta se calcula con los agentes que tengan ventas.'
-      : falta <= 0 ? '¡Meta mensual del equipo alcanzada! 🎉'
+      : falta <= 0 ? 'Meta mensual del equipo alcanzada.'
       : d.enCurso ? 'Faltan ' + num(falta) + ' pts (' + pct(100 - avance) + ') para alcanzar la meta mensual.'
       : 'El equipo cerró el mes al ' + pct(avance) + ' de la meta.';
   }
