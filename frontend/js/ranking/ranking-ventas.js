@@ -188,7 +188,7 @@
 
     podio(agentes);
     tabla(agentes, previos);
-    estado(d.serie);
+    comparativa(d.serie);
     mercado(d, ventas);
     insights(d, puntos, puntosAnt, meta, avance);
   }
@@ -327,10 +327,10 @@
     });
   }
 
-  // Barras apiladas por mes (activas abajo, pendientes arriba) con el total encima, y una
-  // línea de tendencia (mínimos cuadrados sobre el total). El mes en curso va incompleto:
-  // no entra en el cálculo de la tendencia, solo se prolonga la línea hasta él.
-  function estado(serie) {
+  // «Gráfica comparativa»: ventas activas del mes elegido y de los 5 anteriores, una barra
+  // por mes con su valor encima. La línea de tendencia une el valor real de cada mes, para
+  // leer de un vistazo si las activas suben o bajan. El mes en curso va hasta hoy.
+  function comparativa(serie) {
     var caja = $('rv-est');
     caja.textContent = '';
     var ns = 'http://www.w3.org/2000/svg';
@@ -340,41 +340,31 @@
       if (txt != null) e.textContent = txt;
       return e;
     }
-    var W = 288, H = 170, ARR = 18, ABA = 18, n = serie.length;
+    var W = 288, H = 170, ARR = 22, ABA = 18, n = serie.length;
     var alto = H - ARR - ABA, paso = W / n, ancho = Math.min(paso * 0.56, 30);
-    var tot = serie.map(function (s) { return s.r ? s.r.ventas : 0; });
-    var max = Math.max.apply(null, tot.concat([1]));
-    var y = function (v) { return ARR + alto - v / max * alto; };
+    var vals = serie.map(function (s) { return s.r ? s.r.activas : null; });
+    var max = Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1]));
+    var y = function (v) { return ARR + alto - (v || 0) / max * alto; };
     var cx = function (i) { return paso * i + paso / 2; };
     var svg = nodo('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'rv-est-svg' });
     svg.appendChild(nodo('line', { x1: 0, x2: W, y1: ARR + alto, y2: ARR + alto, class: 'rv-est-eje' }));
-    var desc = [], textos = [];
+    var desc = [], puntos = [], encima = [];
     serie.forEach(function (s, i) {
-      var v = tot[i], act = s.r ? Math.min(s.r.activas, v) : 0, x = cx(i) - ancho / 2;
-      if (v) {
-        svg.appendChild(nodo('rect', { x: x, width: ancho, y: y(v), height: (v - act) / max * alto, class: 'rv-est-pend' }));
-        svg.appendChild(nodo('rect', { x: x, width: ancho, y: y(act), height: act / max * alto, class: 'rv-est-act' }));
+      var v = vals[i];
+      if (v) svg.appendChild(nodo('rect', { x: cx(i) - ancho / 2, width: ancho, y: y(v), height: v / max * alto, class: 'rv-est-act' + (s.actual ? ' rv-est-actual' : '') }));
+      if (v != null) {
+        puntos.push(cx(i).toFixed(1) + ',' + y(v).toFixed(1));
+        encima.push(nodo('circle', { cx: cx(i), cy: y(v), r: 2.5, class: 'rv-est-punto' }));
       }
-      textos.push(nodo('text', { x: cx(i), y: y(v) - 4, class: 'rv-est-v' + (s.actual ? ' rv-est-fuerte' : '') }, s.r ? num(v) : '—'));
+      encima.push(nodo('text', { x: cx(i), y: y(v) - 7, class: 'rv-est-v' + (s.actual ? ' rv-est-fuerte' : '') }, v == null ? '—' : num(v)));
       var mes = MESES_CORTO[s.m - 1] + (s.m === 1 || i === 0 ? ' ' + String(s.y).slice(2) : '');
       svg.appendChild(nodo('text', { x: cx(i), y: H - 4, class: 'rv-est-n' + (s.actual ? ' rv-est-fuerte' : '') }, mes));
-      desc.push(MESES[s.m - 1] + ': ' + (s.r ? num(v) + ' ventas, ' + num(act) + ' activas' : 'sin datos'));
+      desc.push(MESES[s.m - 1] + ' ' + s.y + ': ' + (v == null ? 'sin datos' : num(v) + ' activas') + (s.enCurso ? ' (en curso)' : ''));
     });
-    // Tendencia
-    var xs = [], ys = [];
-    serie.forEach(function (s, i) { if (s.r && !s.enCurso) { xs.push(i); ys.push(tot[i]); } });
-    if (xs.length >= 2) {
-      var mx = xs.reduce(function (a, b) { return a + b; }, 0) / xs.length;
-      var my = ys.reduce(function (a, b) { return a + b; }, 0) / ys.length;
-      var sxy = 0, sxx = 0;
-      xs.forEach(function (x, k) { sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); });
-      var m = sxx ? sxy / sxx : 0, b = my - m * mx;
-      var f = function (i) { return Math.max(0, Math.min(max, m * i + b)); };
-      svg.appendChild(nodo('line', { x1: cx(0), y1: y(f(0)), x2: cx(n - 1), y2: y(f(n - 1)), class: 'rv-est-tend' }));
-    }
-    textos.forEach(function (t) { svg.appendChild(t); });   // los valores, por encima de la línea
+    if (puntos.length >= 2) svg.appendChild(nodo('polyline', { points: puntos.join(' '), class: 'rv-est-tend' }));
+    encima.forEach(function (t) { svg.appendChild(t); });
     caja.appendChild(svg);
-    caja.setAttribute('aria-label', 'Ventas por mes, activas y pendientes. ' + desc.join('; '));
+    caja.setAttribute('aria-label', 'Ventas activas por mes. ' + desc.join('; '));
   }
 
   function mercado(d, ventas) {

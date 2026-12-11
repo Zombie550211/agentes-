@@ -182,14 +182,15 @@
 
 /* ── Panel lateral ────────────────────────────────────── */
 .rv-est-svg { width: 100%; height: auto; display: block; overflow: visible; }
-.rv-est-act { fill: var(--rv-primario); }
-.rv-est-pend { fill: var(--rv-acento); }
+.rv-est-act { fill: #c3d3f3; }
+.rv-est-act.rv-est-actual { fill: var(--rv-primario); }
+.rv-est-punto { fill: #fff; stroke: var(--rv-tinta); stroke-width: 1.5; }
 .rv-est-eje { stroke: var(--rv-linea); stroke-width: 1; }
-.rv-est-tend { stroke: var(--rv-tinta-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.rv-est-tend { fill: none; stroke: var(--rv-tinta); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .rv-est-v, .rv-est-n { font-family: inherit; font-size: 10px; text-anchor: middle; fill: var(--rv-gris); }
 .rv-est-v { font-weight: 600; fill: var(--rv-tinta-2); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 .rv-est-fuerte { fill: var(--rv-tinta); font-weight: 700; }
-.rv-ley-linea { width: 14px; border-top: 2px dashed var(--rv-tinta-2); flex: none; }
+.rv-ley-linea { width: 14px; border-top: 2px solid var(--rv-tinta); flex: none; }
 .rv-leyenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; flex: 1; }
 .rv-leyenda li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .rv-leyenda b { font-weight: 600; }
