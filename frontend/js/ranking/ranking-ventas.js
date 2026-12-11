@@ -210,40 +210,51 @@
     nodo.appendChild(svg);
   }
 
-  function chipMeta(a) {
-    var p = (a.puntos || 0) / META_AGENTE * 100;
-    var c = el('span', 'rv-chip' + (p >= 100 ? ' rv-chip-ok' : ''), pct(p) + ' de meta');
-    return c;
-  }
-
   function podio(agentes) {
     var caja = $('rv-podio');
     caja.textContent = '';
     if (!agentes.length) { caja.appendChild(el('p', 'rv-vacio', 'Todavía no hay ventas este mes.')); return; }
-    // Confeti decorativo
-    for (var c = 0; c < 8; c++) {
-      var s = el('span', 'rv-confeti rv-confeti-' + c);
-      s.setAttribute('aria-hidden', 'true');
-      caja.appendChild(s);
-    }
+    var LUGAR = ['1.er lugar', '2.º lugar', '3.er lugar'];
     [[1, 'rv-p2'], [0, 'rv-p1'], [2, 'rv-p3']].forEach(function (par) {
-      var a = agentes[par[0]];
-      var col = el('div', 'rv-pod ' + par[1]);
+      var i = par[0], a = agentes[i];
+      var col = el('article', 'rv-pod ' + par[1]);
       if (!a) { col.classList.add('rv-pod-vacio'); caja.appendChild(col); return; }
-      var foto = el('div', 'rv-pod-foto');
-      if (par[0] === 0) foto.appendChild(el('span', 'rv-corona', '👑'));
-      foto.appendChild(avatar(a, 'rv-av-xl'));
-      col.appendChild(foto);
-      var bloque = el('div', 'rv-pod-bloque');
-      bloque.appendChild(el('span', 'rv-pod-n', String(par[0] + 1)));
-      bloque.appendChild(el('span', 'rv-pod-nom', a.nombre || '—'));
-      var pts = el('span', 'rv-pod-pts', num(a.puntos));
-      pts.appendChild(el('small', null, ' pts'));
-      bloque.appendChild(pts);
-      bloque.appendChild(el('span', 'rv-pod-ventas', num(a.ventas) + (a.ventas === 1 ? ' venta' : ' ventas')));
-      bloque.appendChild(chipMeta(a));
-      col.appendChild(bloque);
-      col.setAttribute('aria-label', (par[0] + 1) + '.º lugar: ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos');
+
+      var cab = el('div', 'rv-pod-cab');
+      var ins = el('span', 'rv-pod-ins', String(i + 1));
+      ins.setAttribute('aria-hidden', 'true');
+      cab.appendChild(ins);
+      cab.appendChild(el('span', 'rv-pod-lugar', LUGAR[i]));
+      if (i === 0) cab.appendChild(ico('ph ph-trophy rv-pod-trofeo'));
+      col.appendChild(cab);
+
+      col.appendChild(avatar(a, 'rv-av-xl'));
+      col.appendChild(el('h3', 'rv-pod-nom', a.nombre || '—'));
+      col.appendChild(el('span', 'rv-pod-team', a.team || ' '));
+
+      var met = el('dl', 'rv-pod-met');
+      [['Puntos', num(a.puntos)], ['Ventas', num(a.ventas)]].forEach(function (m) {
+        var d = el('div');
+        d.appendChild(el('dt', null, m[0]));
+        d.appendChild(el('dd', null, m[1]));
+        met.appendChild(d);
+      });
+      col.appendChild(met);
+
+      var p = (a.puntos || 0) / META_AGENTE * 100;
+      var meta = el('div', 'rv-pod-meta');
+      var fila = el('div', 'rv-pod-meta-t');
+      fila.appendChild(el('span', null, 'Meta (' + META_AGENTE + ' pts)'));
+      fila.appendChild(el('b', p >= 100 ? 'rv-ok-t' : null, pct(p)));
+      meta.appendChild(fila);
+      var pista = el('span', 'rv-mini-pista');
+      var barra = el('span', p >= 100 ? 'rv-ok' : '');
+      barra.style.setProperty('--ancho', Math.min(p, 100) + '%');
+      pista.appendChild(barra);
+      meta.appendChild(pista);
+      col.appendChild(meta);
+
+      col.setAttribute('aria-label', LUGAR[i] + ': ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos');
       caja.appendChild(col);
     });
   }
