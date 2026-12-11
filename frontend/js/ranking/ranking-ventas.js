@@ -183,18 +183,28 @@
 
   // ── Ranking (insignia + filas) ────────────────────────────────────
   // Filas ordenadas por puntos. La flecha compara el lugar de hoy con el que tenía el agente en
-  // el mismo periodo del mes anterior (▲ subió, ▼ bajó). Las filas se achican hacia abajo,
-  // como en perspectiva; las primeras FILAS_RANKING se muestran.
-  var FILAS_RANKING = 7;
+  // el mismo periodo del mes anterior (▲ subió, ▼ bajó). El 1.er lugar va en el listón de la
+  // insignia; las filas empiezan en el 2.º y se achican hacia abajo, como en perspectiva.
+  var FILAS_RANKING = 7;            // del 2.º al 8.º
   function ranking(agentes, anteriores) {
     var ol = $('rv-gan-filas');
     ol.textContent = '';
     var antes = {};
     anteriores.slice().sort(function (a, b) { return (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0); })
       .forEach(function (a, i) { antes[clave(a)] = i + 1; });
-    if (!agentes.length) { ol.appendChild(el('li', 'rv-vacio', 'Todavía no hay ventas este mes.')); return; }
-    agentes.slice(0, FILAS_RANKING).forEach(function (a, i) {
-      var pos = i + 1, prev = antes[clave(a)];
+    var liston = $('rv-gan-liston'), gan = agentes[0];
+    liston.textContent = gan ? (gan.nombre || '—') : 'Sin ganador aún';
+    // Nombres largos: letra más chica para que no se salgan del listón.
+    var largo = liston.textContent.length;
+    liston.style.fontSize = (largo <= 8 ? 20 : largo <= 11 ? 16.5 : largo <= 14 ? 14 : largo <= 18 ? 12 : 10.5) + 'px';
+    liston.title = gan ? '1.er lugar: ' + (gan.nombre || '') + ' · ' + num(gan.puntos) + ' pts' : '';
+    $('rv-gan-t').textContent = gan ? 'Ranking del mes. 1.er lugar: ' + (gan.nombre || '') + ', ' + num(gan.puntos) + ' puntos' : 'Ranking del mes';
+    if (agentes.length < 2) {
+      ol.appendChild(el('li', 'rv-vacio', agentes.length ? 'Solo hay un agente con ventas este mes.' : 'Todavía no hay ventas este mes.'));
+      return;
+    }
+    agentes.slice(1, 1 + FILAS_RANKING).forEach(function (a, i) {
+      var pos = i + 2, prev = antes[clave(a)];
       var li = el('li', 'rv-gan-fila rv-gan-f' + pos);
       var fl = el('span', 'rv-gan-flecha');
       if (!prev) { fl.classList.add('rv-gan-igual'); fl.title = 'Sin lugar el mes anterior'; }

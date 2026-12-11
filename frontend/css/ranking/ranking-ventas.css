@@ -122,7 +122,8 @@
 /* Texto sobre el listón del GIF (franja de abajo, ~81 % de alto) */
 .rv-gan-liston {
   position: absolute; left: 50%; top: 80.5%; transform: translate(-50%, -50%);
-  font-weight: 800; font-size: 20px; letter-spacing: .14em; color: #1e3a8a; white-space: nowrap;
+  max-width: 60%; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  font-weight: 800; font-size: 20px; letter-spacing: .03em; text-transform: uppercase; color: #1e3a8a; white-space: nowrap;
   text-shadow: 0 1px 0 rgb(255 255 255 / .8);
 }
 
@@ -149,27 +150,16 @@
 .rv-gan-baja { border-top: 9px solid #dc2626; }
 .rv-gan-igual { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #cbd5e1; }
 
-/* 1.er lugar: barra azul, la más ancha, pegada a la insignia */
-.rv-gan-f1 {
-  --w: 100%; --h: 66px; --fs: 18px;
-  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); border-color: #1e40af;
-  box-shadow: 0 10px 26px rgb(29 78 216 / .35), inset 0 1px 0 rgb(255 255 255 / .35);
-}
-.rv-gan-f1 .rv-gan-pos, .rv-gan-f1 .rv-gan-nom b, .rv-gan-f1 .rv-gan-pts b { color: #fff; }
-.rv-gan-f1 .rv-gan-nom small, .rv-gan-f1 .rv-gan-pts small { color: rgb(255 255 255 / .75); }
-.rv-gan-f1 .rv-gan-pos, .rv-gan-f1 .rv-gan-pts { border-color: rgb(255 255 255 / .3); }
-.rv-gan-f1 .rv-gan-sube { border-bottom-color: #4ade80; }
-.rv-gan-f1 .rv-gan-baja { border-top-color: #fca5a5; }
-.rv-gan-f1 .rv-gan-igual { background: rgb(255 255 255 / .6); }
-/* Perspectiva: cada fila un poco más angosta, baja y tenue */
-.rv-gan-f2 { --w: 90%; --h: 58px; --fs: 16.5px; }
-.rv-gan-f3 { --w: 84%; --h: 56px; --fs: 16px; }
-.rv-gan-f4 { --w: 79%; --h: 50px; --fs: 15px; }
-.rv-gan-f5 { --w: 75%; --h: 46px; --fs: 14px; opacity: .9; }
-.rv-gan-f6 { --w: 72%; --h: 44px; --fs: 13.5px; opacity: .78; }
-.rv-gan-f7 { --w: 69%; --h: 42px; --fs: 13px; opacity: .65; }
-.rv-gan-f2 { animation-delay: .05s; } .rv-gan-f3 { animation-delay: .1s; } .rv-gan-f4 { animation-delay: .15s; }
-.rv-gan-f5 { animation-delay: .2s; } .rv-gan-f6 { animation-delay: .25s; } .rv-gan-f7 { animation-delay: .3s; }
+/* Perspectiva (del 2.º al 8.º): cada fila un poco más angosta, baja y tenue */
+.rv-gan-f2 { --w: 92%; --h: 60px; --fs: 17px; }
+.rv-gan-f3 { --w: 86%; --h: 56px; --fs: 16px; }
+.rv-gan-f4 { --w: 81%; --h: 52px; --fs: 15.5px; }
+.rv-gan-f5 { --w: 77%; --h: 48px; --fs: 14.5px; }
+.rv-gan-f6 { --w: 74%; --h: 46px; --fs: 14px; opacity: .9; }
+.rv-gan-f7 { --w: 71%; --h: 44px; --fs: 13.5px; opacity: .78; }
+.rv-gan-f8 { --w: 68%; --h: 42px; --fs: 13px; opacity: .65; }
+.rv-gan-f3 { animation-delay: .05s; } .rv-gan-f4 { animation-delay: .1s; } .rv-gan-f5 { animation-delay: .15s; }
+.rv-gan-f6 { animation-delay: .2s; } .rv-gan-f7 { animation-delay: .25s; } .rv-gan-f8 { animation-delay: .3s; }
 
 /* ── Panel lateral ────────────────────────────────────── */
 .rv-est-svg { width: 100%; height: auto; display: block; overflow: visible; }
