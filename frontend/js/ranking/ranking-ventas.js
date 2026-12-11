@@ -14,13 +14,11 @@
 
   var META_AGENTE = 17;
   var TZ = 'America/El_Salvador';
-  var MESES_GRAFICA = 6;            // barras de las tarjetas: el mes elegido y los 5 anteriores
   var MESES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
   var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
   var $ = function (id) { return document.getElementById(id); };
   var pedido = 0;                   // descarta respuestas de un mes que ya no está elegido
-  var historico = {};               // 'YYYY-MM' → promesa del resumen de un mes ya cerrado
 
   function el(tag, clase, texto) {
     var e = document.createElement(tag);
@@ -45,9 +43,10 @@
   function delta(act, ant) { return ant > 0 ? (act - ant) / ant * 100 : null; }
 
   // ── Datos ─────────────────────────────────────────────────────────
-  function pedir(params) {
-    var q = new URLSearchParams(Object.assign({ limit: '500' }, params)).toString();
-    return fetch('/api/ranking?' + q, { credentials: 'include' }).then(function (r) {
+  // Una sola llamada trae todo el tablero: el mes, el mes anterior (para las flechas) y los
+  // 6 meses de las gráficas (routers/ranking/ranking.py → /api/ranking/tablero).
+  function pedirTablero(mes) {
+    return fetch('/api/ranking/tablero?month=' + encodeURIComponent(mes), { credentials: 'include' }).then(function (r) {
       if (r.status === 401) { location.replace('/login.html'); throw new Error('sin sesión'); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -57,55 +56,16 @@
   function clave(a) { return String(a.nombreNormalizado || a.username || a.nombre || '').toLowerCase(); }
   function suma(arr, campo) { return arr.reduce(function (s, a) { return s + (+a[campo] || 0); }, 0); }
 
-  // Totales de un mes: lo que muestran las barras de las tarjetas.
-  function resumen(d) {
-    var ag = lista(d);
-    return {
-      ventas: suma(ag, 'ventas'),
-      activas: suma(ag, 'activas'),
-      puntos: suma(ag, 'puntos'),
-      enMeta: ag.filter(function (a) { return (a.puntos || 0) >= META_AGENTE; }).length,
-    };
-  }
-
-  // Meses anteriores (completos): no cambian, se piden una sola vez por visita.
-  function resumenMes(y, m) {
-    var k = ym(y, m);
-    if (!historico[k]) {
-      historico[k] = pedir({ month: k }).then(resumen, function () { delete historico[k]; return null; });
-    }
-    return historico[k];
-  }
-
-  function cargar(y, m) {
+  function cargar(y, m, promesa) {
     var yo = ++pedido;
-    var hoy = hoySv();
-    var enCurso = y === hoy.y && m === hoy.m;
-    var ant = mesAnterior(y, m);
-    var paramsAnt = { month: ym(ant.y, ant.m) };
-    if (enCurso) {
-      // Mes en curso: el anterior solo del 1 al mismo día de hoy.
-      var dia = Math.min(hoy.d, diasDelMes(ant.y, ant.m));
-      paramsAnt.hasta = ym(ant.y, ant.m) + '-' + String(dia).padStart(2, '0');
-    }
     $('rv').setAttribute('aria-busy', 'true');
     $('rv-error').hidden = true;
-
-    var meses = [];                   // del más antiguo al anterior al elegido
-    var p = { y: y, m: m };
-    for (var i = 1; i < MESES_GRAFICA; i++) { p = mesAnterior(p.y, p.m); meses.unshift(p); }
-
-    Promise.all([
-      pedir({ month: ym(y, m) }),
-      pedir(paramsAnt).catch(function () { return null; }),
-      pedir({ month: ym(y, m), mercado: 'ICON' }).catch(function () { return null; }),
-      pedir({ month: ym(y, m), mercado: 'BAMO' }).catch(function () { return null; }),
-      Promise.all(meses.map(function (x) { return resumenMes(x.y, x.m); })),
-    ]).then(function (r) {
+    (promesa || pedirTablero(ym(y, m))).then(function (t) {
       if (yo !== pedido) return;
-      var serie = meses.map(function (x, i) { return { y: x.y, m: x.m, r: r[4][i] }; });
-      serie.push({ y: y, m: m, r: resumen(r[0]), actual: true, enCurso: enCurso });
-      pintar({ y: y, m: m, enCurso: enCurso, hoy: hoy, act: r[0], ant: r[1], icon: r[2], bamo: r[3], serie: serie });
+      var serie = (t.serie || []).map(function (x) {
+        return { y: +x.month.slice(0, 4), m: +x.month.slice(5, 7), r: x, actual: !!x.actual, enCurso: !!x.enCurso };
+      });
+      pintar({ y: y, m: m, enCurso: !!t.enCurso, act: t.actual, ant: { ranking: t.anterior || [] }, serie: serie });
     }).catch(function () {
       if (yo !== pedido) return;
       $('rv-error').textContent = 'No se pudo cargar el ranking. Revisa tu conexión y vuelve a intentarlo.';
@@ -413,12 +373,29 @@
       c.fill();
       c.restore();
     }
-    // pista gris (lo que aún no se llena) y canto, de abajo hacia arriba
-    for (var d = CANTO; d >= 1; d--) {
-      anillo(d, 0, Math.PI * 2, '#dde3ec');
-      tramos.forEach(function (t) { anillo(d, t[0], t[1], oscurecer(t[2], 0.72)); });
+    // Canto como paredes lisas: la de afuera se ve adelante (ángulos 0..π) y la de adentro,
+    // por el hueco, atrás. Ángulos en el rango -π/2..3π/2 (se empieza arriba).
+    var PI = Math.PI;
+    function pared(rad, a0, a1, color) {
+      var vis = rad === R ? [[0, PI]] : [[-PI / 2, 0], [PI, 1.5 * PI]];
+      vis.forEach(function (v) {
+        var b0 = Math.max(a0, v[0]), b1 = Math.min(a1, v[1]);
+        if (b1 <= b0) return;
+        var n = Math.max(2, Math.ceil((b1 - b0) * 40)), k, a;
+        c.beginPath();
+        for (k = 0; k <= n; k++) { a = b0 + (b1 - b0) * k / n; c.lineTo(cx + rad * Math.cos(a), cy + INCLINA * rad * Math.sin(a)); }
+        for (k = n; k >= 0; k--) { a = b0 + (b1 - b0) * k / n; c.lineTo(cx + rad * Math.cos(a), cy + CANTO + INCLINA * rad * Math.sin(a)); }
+        c.closePath();
+        c.fillStyle = color;
+        c.fill();
+      });
     }
-    anillo(0, 0, Math.PI * 2, '#eef1f6');
+    [r, R].forEach(function (rad) {
+      var f = rad === R ? 0.72 : 0.6;                 // la pared de adentro, más en sombra
+      pared(rad, -PI / 2, 1.5 * PI, rad === R ? '#d5dce7' : '#c9d1dd');
+      tramos.forEach(function (t) { pared(rad, t[0], t[1], oscurecer(t[2], f)); });
+    });
+    anillo(0, -PI / 2, 1.5 * PI, '#eef1f6');
     tramos.forEach(function (t) { anillo(0, t[0], t[1], t[2]); });
   }
 
@@ -464,8 +441,8 @@
   }
 
   function mercado(d, ventas) {
-    var vi = d.icon ? suma(lista(d.icon), 'ventas') : 0;
-    var vb = d.bamo ? suma(lista(d.bamo), 'ventas') : 0;
+    var pm = (d.act && d.act.meta && d.act.meta.porMercado) || {};
+    var vi = +pm.ICON || 0, vb = +pm.BAMO || 0;
     var tot = vi + vb;
     var pi = tot ? vi / tot * 100 : 0;
     var barra = $('rv-dist');
@@ -609,13 +586,18 @@
   }
 
   // ── Inicio ────────────────────────────────────────────────────────
+  // Los datos del mes se piden apenas corre el script, sin esperar a que termine de armarse
+  // la página; init() solo espera la respuesta.
+  var HOY = hoySv();
+  var primera = pedirTablero(ym(HOY.y, HOY.m));
+  primera.catch(function () {});     // el error se muestra en cargar()
+
   function init() {
-    var hoy = hoySv();
     controlesLista();
-    selectorMes(hoy, function (valor) {
+    selectorMes(HOY, function (valor) {
       cargar(+valor.slice(0, 4), +valor.slice(5, 7));
     });
-    cargar(hoy.y, hoy.m);
+    cargar(HOY.y, HOY.m, primera);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
