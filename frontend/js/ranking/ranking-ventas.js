@@ -108,6 +108,7 @@
     var ag = lista(d);
     return {
       ventas: suma(ag, 'ventas'),
+      activas: suma(ag, 'activas'),
       puntos: suma(ag, 'puntos'),
       enMeta: ag.filter(function (a) { return (a.puntos || 0) >= META_AGENTE; }).length,
     };
@@ -169,7 +170,6 @@
 
     var ventas = suma(agentes, 'ventas');
     var puntos = suma(agentes, 'puntos');
-    var ventasAnt = d.ant ? suma(lista(d.ant), 'ventas') : 0;
     var puntosAnt = d.ant ? suma(lista(d.ant), 'puntos') : 0;
     var conVentas = agentes.filter(function (a) { return (a.ventas || 0) > 0; }).length;
     var meta = META_AGENTE * conVentas;
@@ -178,9 +178,7 @@
 
     // Tarjetas
     $('k-puntos').textContent = num(puntos);
-    pintarDelta($('k-puntos-d'), delta(puntos, puntosAnt));
     $('k-ventas').textContent = num(ventas);
-    pintarDelta($('k-ventas-d'), delta(ventas, ventasAnt));
     $('k-enmeta').textContent = enMeta;
     $('k-enmeta-de').textContent = 'de ' + agentes.length;
 
@@ -190,7 +188,7 @@
 
     podio(agentes);
     tabla(agentes, previos);
-    estado(agentes, ventas);
+    estado(d.serie);
     mercado(d, ventas);
     insights(d, puntos, puntosAnt, meta, avance);
   }
@@ -329,17 +327,54 @@
     });
   }
 
-  function estado(agentes, ventas) {
-    var activas = suma(agentes, 'activas');
-    var pend = Math.max(ventas - activas, 0);
-    var pa = ventas ? activas / ventas * 100 : 0;
-    $('rv-dona-n').textContent = num(ventas);
-    $('rv-dona').style.setProperty('--p', pa.toFixed(1));
-    leyenda($('rv-dona-l'), [
-      { clase: 'rv-azul-b', t: 'Activas', v: pct(pa) },
-      { clase: 'rv-verde-b', t: 'Pendientes', v: pct(ventas ? 100 - pa : 0) },
-    ]);
-    $('rv-dona').setAttribute('aria-label', num(activas) + ' activas y ' + num(pend) + ' pendientes');
+  // Barras apiladas por mes (activas abajo, pendientes arriba) con el total encima, y una
+  // línea de tendencia (mínimos cuadrados sobre el total). El mes en curso va incompleto:
+  // no entra en el cálculo de la tendencia, solo se prolonga la línea hasta él.
+  function estado(serie) {
+    var caja = $('rv-est');
+    caja.textContent = '';
+    var ns = 'http://www.w3.org/2000/svg';
+    function nodo(tag, at, txt) {
+      var e = document.createElementNS(ns, tag);
+      Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); });
+      if (txt != null) e.textContent = txt;
+      return e;
+    }
+    var W = 288, H = 170, ARR = 18, ABA = 18, n = serie.length;
+    var alto = H - ARR - ABA, paso = W / n, ancho = Math.min(paso * 0.56, 30);
+    var tot = serie.map(function (s) { return s.r ? s.r.ventas : 0; });
+    var max = Math.max.apply(null, tot.concat([1]));
+    var y = function (v) { return ARR + alto - v / max * alto; };
+    var cx = function (i) { return paso * i + paso / 2; };
+    var svg = nodo('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'rv-est-svg' });
+    svg.appendChild(nodo('line', { x1: 0, x2: W, y1: ARR + alto, y2: ARR + alto, class: 'rv-est-eje' }));
+    var desc = [], textos = [];
+    serie.forEach(function (s, i) {
+      var v = tot[i], act = s.r ? Math.min(s.r.activas, v) : 0, x = cx(i) - ancho / 2;
+      if (v) {
+        svg.appendChild(nodo('rect', { x: x, width: ancho, y: y(v), height: (v - act) / max * alto, class: 'rv-est-pend' }));
+        svg.appendChild(nodo('rect', { x: x, width: ancho, y: y(act), height: act / max * alto, class: 'rv-est-act' }));
+      }
+      textos.push(nodo('text', { x: cx(i), y: y(v) - 4, class: 'rv-est-v' + (s.actual ? ' rv-est-fuerte' : '') }, s.r ? num(v) : '—'));
+      var mes = MESES_CORTO[s.m - 1] + (s.m === 1 || i === 0 ? ' ' + String(s.y).slice(2) : '');
+      svg.appendChild(nodo('text', { x: cx(i), y: H - 4, class: 'rv-est-n' + (s.actual ? ' rv-est-fuerte' : '') }, mes));
+      desc.push(MESES[s.m - 1] + ': ' + (s.r ? num(v) + ' ventas, ' + num(act) + ' activas' : 'sin datos'));
+    });
+    // Tendencia
+    var xs = [], ys = [];
+    serie.forEach(function (s, i) { if (s.r && !s.enCurso) { xs.push(i); ys.push(tot[i]); } });
+    if (xs.length >= 2) {
+      var mx = xs.reduce(function (a, b) { return a + b; }, 0) / xs.length;
+      var my = ys.reduce(function (a, b) { return a + b; }, 0) / ys.length;
+      var sxy = 0, sxx = 0;
+      xs.forEach(function (x, k) { sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); });
+      var m = sxx ? sxy / sxx : 0, b = my - m * mx;
+      var f = function (i) { return Math.max(0, Math.min(max, m * i + b)); };
+      svg.appendChild(nodo('line', { x1: cx(0), y1: y(f(0)), x2: cx(n - 1), y2: y(f(n - 1)), class: 'rv-est-tend' }));
+    }
+    textos.forEach(function (t) { svg.appendChild(t); });   // los valores, por encima de la línea
+    caja.appendChild(svg);
+    caja.setAttribute('aria-label', 'Ventas por mes, activas y pendientes. ' + desc.join('; '));
   }
 
   function mercado(d, ventas) {

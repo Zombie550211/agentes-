@@ -181,15 +181,15 @@
 .rv-vacio { color: var(--rv-gris); text-align: center; padding: 24px 0; }
 
 /* ── Panel lateral ────────────────────────────────────── */
-.rv-dona-caja { display: flex; align-items: center; gap: 20px; }
-.rv-dona {
-  --p: 0; position: relative; flex: none; width: 128px; height: 128px; border-radius: 50%;
-  background: conic-gradient(var(--rv-primario) calc(var(--p) * 1%), var(--rv-acento) 0);
-  display: grid; place-items: center;
-}
-.rv-dona-c { width: 100px; height: 100px; border-radius: 50%; background: #fff; display: grid; place-content: center; text-align: center; }
-.rv-dona-c b { font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
-.rv-dona-c span { font-size: 11.5px; color: var(--rv-gris); }
+.rv-est-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.rv-est-act { fill: var(--rv-primario); }
+.rv-est-pend { fill: var(--rv-acento); }
+.rv-est-eje { stroke: var(--rv-linea); stroke-width: 1; }
+.rv-est-tend { stroke: var(--rv-tinta-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.rv-est-v, .rv-est-n { font-family: inherit; font-size: 10px; text-anchor: middle; fill: var(--rv-gris); }
+.rv-est-v { font-weight: 600; fill: var(--rv-tinta-2); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.rv-est-fuerte { fill: var(--rv-tinta); font-weight: 700; }
+.rv-ley-linea { width: 14px; border-top: 2px dashed var(--rv-tinta-2); flex: none; }
 .rv-leyenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; flex: 1; }
 .rv-leyenda li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .rv-leyenda b { font-weight: 600; }
@@ -224,12 +224,9 @@
 }
 
 /* ── Responsive ───────────────────────────────────────── */
-@media (max-width: 1280px) {
-  .rv-cuerpo { grid-template-columns: 1fr; }
-  .rv-lado { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-}
+/* El panel derecho va siempre en una columna; en pantallas angostas baja debajo. */
 @media (max-width: 1000px) {
-  .rv-lado { grid-template-columns: 1fr; }
+  .rv-cuerpo { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
   .rv-kpis { grid-template-columns: 1fr; }
