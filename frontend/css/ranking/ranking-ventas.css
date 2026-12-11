@@ -127,30 +127,26 @@
   text-shadow: 0 1px 0 rgb(255 255 255 / .8);
 }
 
-/* Zona con scroll: todas las filas; abajo se desvanece mientras queden filas por ver. */
-.rv-gan-scroll {
-  position: relative; z-index: 1; max-height: 440px; overflow-y: auto; overflow-x: hidden;
-  padding: 10px 6px 18px; margin: 0 -6px;
-  scrollbar-width: thin; scrollbar-color: #c3d3f3 transparent;
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 46px), transparent);
-          mask-image: linear-gradient(180deg, #000 calc(100% - 46px), transparent);
-}
-.rv-gan-scroll.rv-fin { -webkit-mask-image: none; mask-image: none; }
-.rv-gan-scroll::-webkit-scrollbar { width: 6px; }
-.rv-gan-scroll::-webkit-scrollbar-thumb { background: #c3d3f3; border-radius: 999px; }
-.rv-gan-filas { list-style: none; margin: 0 auto; padding: 0; max-width: 680px; display: grid; justify-items: center; gap: 10px; }
+/* Lista por «puestos»: cada fila se ubica con --top/--w/--h/--fs (los pone el JS) y al
+   avanzar se desliza al puesto de arriba tomando su tamaño. */
+.rv-gan-scroll { position: relative; z-index: 1; padding: 12px 0 6px; outline: none; }
+.rv-gan-filas { list-style: none; margin: 0 auto; padding: 0; max-width: 680px; position: relative; }
 .rv-gan-fila {
-  --w: 68%; --h: 42px; --fs: 13px;
-  position: relative; width: var(--w); height: var(--h); display: grid; grid-template-columns: 22px 44px 1fr auto; align-items: center; gap: 12px;
+  --w: 68%; --h: 42px; --fs: 13px; --top: 0px;
+  position: absolute; left: 50%; top: var(--top); transform: translateX(-50%);
+  width: var(--w); height: var(--h); display: grid; grid-template-columns: 22px 44px 1fr auto; align-items: center; gap: 12px;
   padding: 0 22px; border-radius: 12px; font-size: var(--fs); cursor: default; outline: none;
   background: linear-gradient(180deg, #ffffff, #f4f7fc); border: 1px solid #dfe6f1;
   box-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 6px 16px rgb(15 23 42 / .06);
-  animation: rv-gan-entra .5s cubic-bezier(.2, .8, .2, 1) both;
-  transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease, border-color .2s ease;
+  transition: top .45s cubic-bezier(.2, .8, .2, 1), width .45s cubic-bezier(.2, .8, .2, 1), height .45s cubic-bezier(.2, .8, .2, 1),
+              font-size .45s cubic-bezier(.2, .8, .2, 1), opacity .35s ease, transform .2s cubic-bezier(.2, .8, .2, 1),
+              box-shadow .2s ease, border-color .2s ease;
 }
+.rv-gan-fila.rv-fuera { opacity: 0; pointer-events: none; }
+.rv-sin-transicion .rv-gan-fila { transition: none; }
 /* Al pasar el puntero (o con el teclado): la fila sobresale */
 .rv-gan-fila:hover, .rv-gan-fila:focus-visible {
-  z-index: 2; transform: translateY(-2px) scale(1.045);
+  z-index: 2; transform: translateX(-50%) translateY(-2px) scale(1.045);
   border-color: #93b4f5; background: linear-gradient(180deg, #ffffff, #eef4ff);
   box-shadow: 0 2px 4px rgb(15 23 42 / .06), 0 14px 30px rgb(29 78 216 / .20);
 }
@@ -162,7 +158,6 @@
   background-size: 250% 100%; background-position: 130% 0; opacity: 0;
 }
 .rv-gan-fila:hover::after { animation: rv-gan-brillo .7s ease-out; }
-@keyframes rv-gan-entra { from { opacity: 0; transform: translateY(16px) scale(.97); } }
 @keyframes rv-gan-brillo { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 0; background-position: -30% 0; } }
 .rv-gan-pos { font-weight: 700; color: var(--rv-tinta); letter-spacing: .02em; padding-right: 12px; border-right: 1px solid #dfe6f1; }
 .rv-gan-nom { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
@@ -178,13 +173,18 @@
 .rv-gan-baja { border-top: 9px solid #dc2626; }
 .rv-gan-igual { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #cbd5e1; }
 
-/* Perspectiva: del 2.º al 7.º cada fila un poco más angosta y baja; del 8.º en adelante, igual. */
-.rv-gan-f2 { --w: 92%; --h: 60px; --fs: 17px; }
-.rv-gan-f3 { --w: 86%; --h: 56px; --fs: 16px; }
-.rv-gan-f4 { --w: 81%; --h: 52px; --fs: 15.5px; }
-.rv-gan-f5 { --w: 77%; --h: 48px; --fs: 14.5px; }
-.rv-gan-f6 { --w: 74%; --h: 46px; --fs: 14px; }
-.rv-gan-f7 { --w: 71%; --h: 44px; --fs: 13.5px; }
+/* Botones para avanzar la lista de a un lugar */
+.rv-gan-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
+.rv-gan-nav[hidden] { display: none; }
+.rv-gan-btn {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; cursor: pointer;
+  background: #fff; border: 1px solid var(--rv-linea); color: var(--rv-tinta-2); font-size: 14px;
+  transition: border-color .15s ease, color .15s ease;
+}
+.rv-gan-btn:hover:not(:disabled) { border-color: #93b4f5; color: var(--rv-primario); }
+.rv-gan-btn:disabled { opacity: .4; cursor: default; }
+.rv-gan-btn:focus-visible { outline: 2px solid var(--rv-primario-2); outline-offset: 1px; }
+.rv-gan-cuenta { font-size: 12px; color: var(--rv-gris); min-width: 84px; text-align: center; }
 
 /* ── Panel lateral ────────────────────────────────────── */
 .rv-est-svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -252,7 +252,7 @@
   .rv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
-  .rv-gan-fila { --w: 100% !important; padding: 0 14px; }
+  .rv-gan-fila { width: 100% !important; padding: 0 14px; }
   .rv-gan-nom small { display: none; }
   .rv-kpis { grid-template-columns: 1fr; }
 }

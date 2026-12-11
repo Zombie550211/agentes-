@@ -182,13 +182,21 @@
   }
 
   // ── Ranking (insignia + filas) ────────────────────────────────────
-  // Filas ordenadas por puntos. La flecha compara el lugar de hoy con el que tenía el agente en
-  // el mismo periodo del mes anterior (▲ subió, ▼ bajó). El 1.er lugar va en el listón de la
-  // insignia; las filas van del 2.º al último (con scroll) y las primeras se achican hacia
-  // abajo, como en perspectiva.
+  // El 1.er lugar va en el listón de la insignia. Debajo, del 2.º al último, en «puestos» fijos
+  // que se achican hacia abajo (perspectiva). La lista avanza de a un lugar (rueda, flechas,
+  // deslizar o los botones): cada fila se mueve al puesto de arriba y toma su tamaño; la de
+  // arriba sale desvaneciéndose y por abajo entra la siguiente.
+  // La flecha compara el lugar de hoy con el del mismo periodo del mes anterior.
+  var PUESTOS = [                   // ancho %, alto px, letra px
+    [92, 60, 17], [86, 56, 16], [81, 52, 15.5], [77, 48, 14.5], [74, 46, 14], [71, 44, 13.5], [68, 42, 13],
+  ];
+  var SEP = 10;
+  var carrusel = { filas: [], ini: 0 };
+
   function ranking(agentes, anteriores) {
     var ol = $('rv-gan-filas');
     ol.textContent = '';
+    carrusel = { filas: [], ini: 0 };
     var antes = {};
     anteriores.slice().sort(function (a, b) { return (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0); })
       .forEach(function (a, i) { antes[clave(a)] = i + 1; });
@@ -200,14 +208,14 @@
     liston.title = gan ? '1.er lugar: ' + (gan.nombre || '') + ' · ' + num(gan.puntos) + ' pts' : '';
     $('rv-gan-t').textContent = gan ? 'Ranking del mes. 1.er lugar: ' + (gan.nombre || '') + ', ' + num(gan.puntos) + ' puntos' : 'Ranking del mes';
     if (agentes.length < 2) {
+      ol.style.height = '';
       ol.appendChild(el('li', 'rv-vacio', agentes.length ? 'Solo hay un agente con ventas este mes.' : 'Todavía no hay ventas este mes.'));
+      moverLista(0);
       return;
     }
     agentes.slice(1).forEach(function (a, i) {
       var pos = i + 2, prev = antes[clave(a)];
-      var li = el('li', 'rv-gan-fila rv-gan-f' + Math.min(pos, 8));
-      li.tabIndex = 0;
-      li.style.animationDelay = Math.min(i * 45, 700) + 'ms';   // entrada en cascada
+      var li = el('li', 'rv-gan-fila');
       var fl = el('span', 'rv-gan-flecha');
       if (!prev) { fl.classList.add('rv-gan-igual'); fl.title = 'Sin lugar el mes anterior'; }
       else if (pos < prev) { fl.classList.add('rv-gan-sube'); fl.title = 'Subió ' + (prev - pos) + (prev - pos === 1 ? ' lugar' : ' lugares'); }
@@ -226,15 +234,67 @@
       li.appendChild(pts);
       li.setAttribute('aria-label', 'Lugar ' + pos + ': ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos. ' + fl.title);
       ol.appendChild(li);
+      carrusel.filas.push(li);
     });
-    var sc = $('rv-gan-scroll');
-    sc.scrollTop = 0;
-    finScroll();
+    var n = Math.min(PUESTOS.length, carrusel.filas.length), alto = 0;
+    for (var k = 0; k < n; k++) alto += PUESTOS[k][1] + (k ? SEP : 0);
+    ol.style.height = alto + 'px';
+    ol.classList.add('rv-sin-transicion');           // primera colocación, sin animar
+    moverLista(0);
+    void ol.offsetHeight;
+    ol.classList.remove('rv-sin-transicion');
   }
-  // Quita el desvanecido de abajo cuando ya no hay más filas que ver.
-  function finScroll() {
-    var sc = $('rv-gan-scroll');
-    sc.classList.toggle('rv-fin', sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4);
+
+  // Coloca cada fila en su puesto según `ini` (la fila que va en el puesto de arriba).
+  function moverLista(ini) {
+    var filas = carrusel.filas, max = Math.max(0, filas.length - PUESTOS.length);
+    ini = Math.max(0, Math.min(ini, max));
+    carrusel.ini = ini;
+    var tops = [], t = 0;
+    PUESTOS.forEach(function (p, k) { tops.push(t); t += p[1] + SEP; });
+    filas.forEach(function (li, i) {
+      var s = i - ini, p = PUESTOS[Math.max(0, Math.min(s, PUESTOS.length - 1))], fuera = s < 0 || s >= PUESTOS.length;
+      li.style.setProperty('--w', p[0] + '%');
+      li.style.setProperty('--h', p[1] + 'px');
+      li.style.setProperty('--fs', p[2] + 'px');
+      li.style.setProperty('--top', (s < 0 ? -p[1] * 0.6 : s >= PUESTOS.length ? t - SEP - p[1] * 0.4 : tops[s]) + 'px');
+      li.classList.toggle('rv-fuera', fuera);
+      li.tabIndex = fuera ? -1 : 0;
+      li.setAttribute('aria-hidden', String(fuera));
+    });
+    var hay = filas.length > PUESTOS.length;
+    $('rv-gan-nav').hidden = !hay;
+    $('rv-gan-arriba').disabled = ini <= 0;
+    $('rv-gan-abajo').disabled = ini >= max;
+    if (hay) $('rv-gan-cuenta').textContent = (ini + 2) + '–' + (ini + 1 + PUESTOS.length) + ' de ' + (filas.length + 1);
+  }
+
+  function controlesLista() {
+    var caja = $('rv-gan-scroll'), acum = 0, ultimo = 0;
+    function paso(d) { moverLista(carrusel.ini + d); }
+    // Rueda: un lugar por «golpe»; si la lista ya no puede moverse, deja bajar la página.
+    caja.addEventListener('wheel', function (e) {
+      var max = Math.max(0, carrusel.filas.length - PUESTOS.length);
+      var d = e.deltaY > 0 ? 1 : -1;
+      if ((d > 0 && carrusel.ini >= max) || (d < 0 && carrusel.ini <= 0)) return;
+      e.preventDefault();
+      acum += e.deltaY;
+      var ahora = Date.now();
+      if (Math.abs(acum) >= 40 && ahora - ultimo > 140) { paso(d); acum = 0; ultimo = ahora; }
+    }, { passive: false });
+    var y0 = null;
+    caja.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+    caja.addEventListener('touchmove', function (e) {
+      if (y0 == null) return;
+      var dy = y0 - e.touches[0].clientY;
+      if (Math.abs(dy) > 34) { paso(dy > 0 ? 1 : -1); y0 = e.touches[0].clientY; }
+    }, { passive: true });
+    caja.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); paso(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); paso(-1); }
+    });
+    $('rv-gan-arriba').addEventListener('click', function () { paso(-1); });
+    $('rv-gan-abajo').addEventListener('click', function () { paso(1); });
   }
 
   // «Gráfica comparativa»: ventas activas del mes elegido y de los 5 anteriores, una barra
@@ -477,7 +537,7 @@
   // ── Inicio ────────────────────────────────────────────────────────
   function init() {
     var hoy = hoySv();
-    $('rv-gan-scroll').addEventListener('scroll', finScroll, { passive: true });
+    controlesLista();
     selectorMes(hoy, function (valor) {
       cargar(+valor.slice(0, 4), +valor.slice(5, 7));
     });
