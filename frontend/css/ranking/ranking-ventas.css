@@ -199,6 +199,19 @@
 .rv-est-v { font-weight: 600; fill: var(--rv-tinta-2); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 .rv-est-fuerte { fill: var(--rv-tinta); font-weight: 700; }
 .rv-ley-linea { width: 14px; border-top: 2px dashed var(--rv-tinta); flex: none; }
+/* Dona en 3D: disco inclinado; las capas de abajo (más oscuras) dan el canto. */
+.rv-dona { position: relative; height: 150px; display: grid; place-items: center; perspective: 700px; }
+.rv-dona-giro { position: relative; width: 176px; height: 176px; transform: rotateX(52deg); transform-style: preserve-3d; }
+.rv-dona-capa {
+  position: absolute; inset: 0; border-radius: 50%; transform: translateZ(var(--z, 0));
+  -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%); mask: radial-gradient(circle, transparent 46%, #000 47%);
+}
+.rv-dona-canto { filter: brightness(.72); }
+.rv-dona-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; transform: translateY(5px); }
+.rv-dona-c b { font-size: 18px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+.rv-dona-c span { font-size: 10px; color: var(--rv-gris); }
+.rv-leyenda-status { margin-top: 10px; gap: 7px; }
+.rv-ley-p { width: 38px; text-align: right; color: var(--rv-gris); font-size: 12px; }
 .rv-leyenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; flex: 1; }
 .rv-leyenda li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .rv-leyenda b { font-weight: 600; }

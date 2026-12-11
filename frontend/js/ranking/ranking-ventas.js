@@ -189,6 +189,7 @@
     podio(agentes);
     tabla(agentes, previos);
     comparativa(d.serie);
+    estadoVentas((d.act && d.act.meta && d.act.meta.porStatus) || {});
     mercado(d, ventas);
     insights(d, puntos, puntosAnt, meta, avance);
   }
@@ -388,6 +389,61 @@
     xs.forEach(function (x, k) { sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); });
     var m = sxx ? sxy / sxx : 0;
     return { m: m, b: my - m * mx };
+  }
+
+  // «Estado de las ventas»: ventas del mes según el STATUS de la venta (leads.status), que el
+  // servidor manda agrupado en meta.porStatus. El status de comisión no entra aquí.
+  var STATUS = [
+    ['active', 'Active', '#1d4ed8'],
+    ['pending', 'Pending', '#d97706'],
+    ['hold', 'Hold', '#7c3aed'],
+    ['oficina', 'Oficina', '#0e9f6e'],
+    ['reserva', 'Reserva', '#0891b2'],
+    ['repro', 'Repro', '#64748b'],
+    ['reprog_pend', 'Reprog. pendiente', '#a16207'],
+    ['reasignada', 'Reasignada', '#94a3b8'],
+    ['cancelled', 'Cancelled', '#b91c1c'],
+    ['otros', 'Otros', '#cbd5e1'],
+  ];
+  var CAPAS_DONA = 7;               // capas apiladas que dan el grosor en 3D
+
+  function estadoVentas(porStatus) {
+    var items = STATUS.map(function (s) { return { k: s[0], t: s[1], c: s[2], n: +porStatus[s[0]] || 0 }; })
+      .filter(function (it) { return it.n > 0; })
+      .sort(function (a, b) { return b.n - a.n; });
+    var total = items.reduce(function (a, it) { return a + it.n; }, 0);
+    $('rv-dona-n').textContent = num(total);
+
+    // conic-gradient con un tramo por status
+    var acum = 0, tramos = items.map(function (it) {
+      var de = acum / total * 100; acum += it.n;
+      return it.c + ' ' + de.toFixed(2) + '% ' + (acum / total * 100).toFixed(2) + '%';
+    });
+    var fondo = total ? 'conic-gradient(' + tramos.join(', ') + ')' : 'var(--rv-pista)';
+    var giro = $('rv-dona-giro');
+    giro.textContent = '';
+    for (var i = CAPAS_DONA; i >= 0; i--) {
+      var capa = el('span', 'rv-dona-capa' + (i ? ' rv-dona-canto' : ''));
+      capa.style.background = fondo;
+      capa.style.setProperty('--z', (-i * 1.5) + 'px');
+      giro.appendChild(capa);
+    }
+
+    var ul = $('rv-dona-l');
+    ul.textContent = '';
+    if (!total) ul.appendChild(el('li', 'rv-vacio', 'Sin ventas este mes.'));
+    items.forEach(function (it) {
+      var li = el('li');
+      var p = el('span', 'rv-punto');
+      p.style.background = it.c;
+      li.appendChild(p);
+      li.appendChild(el('span', 'rv-ley-t', it.t));
+      li.appendChild(el('b', null, num(it.n)));
+      li.appendChild(el('span', 'rv-ley-p', pct(it.n / total * 100)));
+      ul.appendChild(li);
+    });
+    $('rv-dona').setAttribute('aria-label', 'Ventas del mes por status: ' +
+      (items.map(function (it) { return it.t + ' ' + num(it.n); }).join(', ') || 'ninguna'));
   }
 
   function mercado(d, ventas) {

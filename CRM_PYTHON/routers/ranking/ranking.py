@@ -74,6 +74,30 @@ async def get_ranking(
     )
 
 
+def _status_venta(valor: str) -> str:
+    """Agrupa leads.status (status de la venta) como la lista de clientes (costumer-main.js)."""
+    s = (valor or "").strip().lower()
+    if s == "pending_rp":
+        return "reprog_pend"
+    if not s or "pend" in s:
+        return "pending"
+    if "reser" in s:
+        return "reserva"
+    if "cancel" in s:
+        return "cancelled"
+    if "hold" in s:
+        return "hold"
+    if "reasign" in s:
+        return "reasignada"
+    if "resched" in s or "reagend" in s or "repro" in s:
+        return "repro"
+    if "oficina" in s:
+        return "oficina"
+    if s in ("active", "activo", "activa") or "complet" in s or "cerrad" in s:
+        return "active"
+    return "otros"
+
+
 async def _get_ranking_core(
     fechaInicio=None, fechaFin=None, month=None, year=None, statuses=None,
     agente=None, mercado=None, servicio=None, limit=None, debug=None, user=None,
@@ -143,12 +167,13 @@ async def _get_ranking_core(
         "(dia_venta >= :s AND dia_venta < :end_excl)",
         "(agente_nombre IS NOT NULL AND agente_nombre != '') OR (agente IS NOT NULL AND agente != '')",
         "excluir_de_reporte = FALSE OR excluir_de_reporte IS NULL",
-        """UPPER(TRIM(COALESCE(status_grupo,''))) IN (
+    ]
+    # Filtro por status de comisión (grupo): solo el ranking; el conteo «porStatus» no lo lleva.
+    cond_comision = """UPPER(TRIM(COALESCE(status_grupo,''))) IN (
             'PENDING','PENDIENTE','PENDIENTES',
             'COMPLETED','ACTIVE','COMPLETADO','ACTIVO','ACTIVA','VENDIDO','CERRADO','CERRADA','VENTA CERRADA',
             'RESERVA'
-        )""",
-    ]
+        )"""
 
     if agente:
         where.append("(LOWER(agente_nombre) LIKE :ag OR LOWER(agente) LIKE :ag)")
@@ -163,7 +188,8 @@ async def _get_ranking_core(
         where.append("(UPPER(COALESCE(tipo_servicio,'')) LIKE :svc OR UPPER(COALESCE(servicios,'')) LIKE :svc)")
         params["svc"] = f"%{servicio.strip().upper()}%"
 
-    where_sql = " AND ".join(f"({w})" for w in where)
+    where_status_sql = " AND ".join(f"({w})" for w in where)   # sin el filtro de comisión
+    where_sql = " AND ".join(f"({w})" for w in where + [cond_comision])
 
     try:
         async with AsyncSessionLocal() as s:
@@ -180,17 +206,29 @@ async def _get_ranking_core(
                 ORDER BY dia_venta DESC, created_at DESC
             """), params)
             rows = r.mappings().all()
+            # «Estado de las ventas» (página Ranking de Ventas): ventas del mes por el STATUS de
+            # la venta (leads.status), no por el de comisión. Mismo mes, agentes y mercado.
+            r2 = await s.execute(text(f"""
+                SELECT LOWER(TRIM(COALESCE(status, ''))) AS st, COUNT(*) AS n
+                FROM leads
+                WHERE {where_status_sql}
+                GROUP BY LOWER(TRIM(COALESCE(status, '')))
+            """), params)
+            por_status: dict = {}
+            for st, n in r2.all():
+                k = _status_venta(st)
+                por_status[k] = por_status.get(k, 0) + int(n or 0)
     except Exception as exc:
         import logging
         logging.getLogger("ranking").error("query error: %s", exc)
         rows = []
+        por_status = {}
 
     # ── Aggregate in Python ────────────────────────────────────────
     # Agrupa por agente (username), separa ventas normales de colchón
     s_ym = start_date[:7]   # e.g. "2026-06"
 
     agg: dict = {}
-    por_dia: dict = {}   # «YYYY-MM-DD» → ventas y puntos del día (sin colchón ni canceladas)
     for row in rows:
         agente_key  = str(row["agente_key"] or "")
         agente_raw  = str(row["agente_fuente"] or agente_key)
@@ -236,12 +274,6 @@ async def _get_ranking_core(
                 "sigs": set(),
             }
         entry = agg[key]
-        if not is_colchon and not is_cancel:
-            dia = str(row["dia_venta"] or "")[:10]
-            if dia:
-                d = por_dia.setdefault(dia, {"ventas": 0, "puntos": 0.0})
-                d["ventas"] += 1
-                d["puntos"] += puntaje_val
         if is_colchon:
             entry["colchon"] += 1
             entry["sumPuntaje"] += puntaje_val
@@ -356,7 +388,7 @@ async def _get_ranking_core(
             "count":       len(ranking_data),
             "dateRange":   {"startDate": start_date, "endDate": end_date},
             "collectionUsed": "leads",
-            "porDia":      {k: {"ventas": v["ventas"], "puntos": round(v["puntos"], 2)} for k, v in sorted(por_dia.items())},
+            "porStatus":   por_status,
         },
     }
     _cache[cache_key] = {"ts": time.time(), "response": response}
