@@ -54,6 +54,7 @@
     });
   }
   function lista(d) { return Array.isArray(d && d.ranking) ? d.ranking : []; }
+  function clave(a) { return String(a.nombreNormalizado || a.username || a.nombre || '').toLowerCase(); }
   function suma(arr, campo) { return arr.reduce(function (s, a) { return s + (+a[campo] || 0); }, 0); }
 
   // Totales de un mes: lo que muestran las barras de las tarjetas.
@@ -136,6 +137,7 @@
     graficaMeses($('k-ventas-g'), d.serie, 'ventas', num, 'Ventas por mes');
     graficaMeses($('k-enmeta-g'), d.serie, 'enMeta', String, 'Agentes en meta por mes');
 
+    ranking(agentes, lista(d.ant));
     comparativa(d.serie);
     estadoVentas((d.act && d.act.meta && d.act.meta.porStatus) || {});
     mercado(d, ventas);
@@ -176,6 +178,42 @@
       li.appendChild(el('span', 'rv-ley-t', it.t));
       li.appendChild(el('b', null, it.v));
       ul.appendChild(li);
+    });
+  }
+
+  // ── Ranking (insignia + filas) ────────────────────────────────────
+  // Filas ordenadas por puntos. La flecha compara el lugar de hoy con el que tenía el agente en
+  // el mismo periodo del mes anterior (▲ subió, ▼ bajó). Las filas se achican hacia abajo,
+  // como en perspectiva; las primeras FILAS_RANKING se muestran.
+  var FILAS_RANKING = 7;
+  function ranking(agentes, anteriores) {
+    var ol = $('rv-gan-filas');
+    ol.textContent = '';
+    var antes = {};
+    anteriores.slice().sort(function (a, b) { return (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0); })
+      .forEach(function (a, i) { antes[clave(a)] = i + 1; });
+    if (!agentes.length) { ol.appendChild(el('li', 'rv-vacio', 'Todavía no hay ventas este mes.')); return; }
+    agentes.slice(0, FILAS_RANKING).forEach(function (a, i) {
+      var pos = i + 1, prev = antes[clave(a)];
+      var li = el('li', 'rv-gan-fila rv-gan-f' + pos);
+      var fl = el('span', 'rv-gan-flecha');
+      if (!prev) { fl.classList.add('rv-gan-igual'); fl.title = 'Sin lugar el mes anterior'; }
+      else if (pos < prev) { fl.classList.add('rv-gan-sube'); fl.title = 'Subió ' + (prev - pos) + (prev - pos === 1 ? ' lugar' : ' lugares'); }
+      else if (pos > prev) { fl.classList.add('rv-gan-baja'); fl.title = 'Bajó ' + (pos - prev) + (pos - prev === 1 ? ' lugar' : ' lugares'); }
+      else { fl.classList.add('rv-gan-igual'); fl.title = 'Mismo lugar que el mes anterior'; }
+      fl.setAttribute('aria-hidden', 'true');
+      li.appendChild(fl);
+      li.appendChild(el('span', 'rv-gan-pos', String(pos).padStart(2, '0')));
+      var quien = el('span', 'rv-gan-nom');
+      quien.appendChild(el('b', null, a.nombre || '—'));
+      if (a.team) quien.appendChild(el('small', null, a.team));
+      li.appendChild(quien);
+      var pts = el('span', 'rv-gan-pts');
+      pts.appendChild(el('b', null, num(a.puntos)));
+      pts.appendChild(el('small', null, 'pts'));
+      li.appendChild(pts);
+      li.setAttribute('aria-label', 'Lugar ' + pos + ': ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos. ' + fl.title);
+      ol.appendChild(li);
     });
   }
 

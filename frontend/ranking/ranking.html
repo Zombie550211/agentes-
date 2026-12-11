@@ -76,8 +76,16 @@
     </section>
 
     <div class="rv-cuerpo">
-      <div class="rv-col rv-libre">
-        <!-- Espacio libre (antes: podio y «Resto del ranking»); el panel derecho se queda en su lugar -->
+      <div class="rv-col">
+        <!-- Ranking: insignia del 1.er lugar (GIF del equipo) + filas en perspectiva -->
+        <section class="rv-card rv-gan" aria-labelledby="rv-gan-t">
+          <h2 class="rv-sr" id="rv-gan-t">Ranking del mes</h2>
+          <div class="rv-gan-insignia">
+            <img src="/images/ranking/insignia-1.png" alt="" width="313" height="303" decoding="async">
+            <span class="rv-gan-liston" id="rv-gan-liston">1.er LUGAR</span>
+          </div>
+          <ol class="rv-gan-filas" id="rv-gan-filas"></ol>
+        </section>
       </div>
 
       <aside class="rv-col rv-lado">
