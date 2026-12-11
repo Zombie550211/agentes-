@@ -680,6 +680,8 @@
 
       showAlert('alertLogin', 'alertLoginIcon', 'alertLoginText', '¡Acceso concedido! Redirigiendo…', 'success');
       sessionStorage.setItem('show_welcome', '1');
+      // Animación del aguinaldo (js/componentes/aviso-aguinaldo.js): una vez por inicio de sesión, solo el día del pago.
+      try { sessionStorage.setItem('crm_aguinaldo', '1'); } catch (_) {}
       // Marca de actividad fresca: una vieja (js/core/inactivity-manager.js) cerraría la sesión recién abierta.
       try { localStorage.setItem('crm_ultima_actividad', String(Date.now())); } catch (_) {}
       try { localStorage.setItem('crm_show_update_for_all', '1'); } catch (_) {}
