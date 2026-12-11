@@ -1,8 +1,9 @@
 /* ranking-ventas.js — página «Ranking de Ventas» (ranking/ranking.html).
  *
  * Datos: GET /api/ranking (routers/ranking/ranking.py). Por agente: ventas, activas, puntos,
- * team y foto; en meta.porDia, ventas y puntos de cada día.
+ * team y foto.
  *  - Mes elegido completo (o hasta hoy si es el mes en curso).
+ *  - Los 5 meses anteriores completos, para las barras comparativas de las tarjetas.
  *  - Mes anterior, cortado en el mismo día (`hasta`), para que la comparación sea justa.
  *  - El mismo mes por mercado (ICON / BAMO) para «Distribución por Mercado».
  * Meta: 17 puntos por agente (la de Comisiones). Meta del equipo = 17 × agentes con ventas.
@@ -14,12 +15,15 @@
   var META_AGENTE = 17;
   var TZ = 'America/El_Salvador';
   var FILAS_INICIALES = 7;          // del 4.º al 10.º; «Ver todos» muestra el resto
+  var MESES_GRAFICA = 6;            // barras de las tarjetas: el mes elegido y los 5 anteriores
+  var MESES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
   var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
   var $ = function (id) { return document.getElementById(id); };
   var verTodos = false;
   var ultimo = null;                // último resultado pintado (para «Ver todos»)
   var pedido = 0;                   // descarta respuestas de un mes que ya no está elegido
+  var historico = {};               // 'YYYY-MM' → promesa del resumen de un mes ya cerrado
 
   function el(tag, clase, texto) {
     var e = document.createElement(tag);
@@ -99,6 +103,29 @@
   function suma(arr, campo) { return arr.reduce(function (s, a) { return s + (+a[campo] || 0); }, 0); }
   function clave(a) { return String(a.nombreNormalizado || a.username || a.nombre || '').toLowerCase(); }
 
+  // Totales de un mes: lo que muestran las barras de las tarjetas.
+  function resumen(d) {
+    var ag = lista(d);
+    var puntos = suma(ag, 'puntos');
+    var conVentas = ag.filter(function (a) { return (a.ventas || 0) > 0; }).length;
+    var meta = META_AGENTE * conVentas;
+    return {
+      ventas: suma(ag, 'ventas'),
+      puntos: puntos,
+      avance: meta > 0 ? puntos / meta * 100 : 0,
+      enMeta: ag.filter(function (a) { return (a.puntos || 0) >= META_AGENTE; }).length,
+    };
+  }
+
+  // Meses anteriores (completos): no cambian, se piden una sola vez por visita.
+  function resumenMes(y, m) {
+    var k = ym(y, m);
+    if (!historico[k]) {
+      historico[k] = pedir({ month: k }).then(resumen, function () { delete historico[k]; return null; });
+    }
+    return historico[k];
+  }
+
   function cargar(y, m) {
     var yo = ++pedido;
     var hoy = hoySv();
@@ -113,14 +140,21 @@
     $('rv').setAttribute('aria-busy', 'true');
     $('rv-error').hidden = true;
 
+    var meses = [];                   // del más antiguo al anterior al elegido
+    var p = { y: y, m: m };
+    for (var i = 1; i < MESES_GRAFICA; i++) { p = mesAnterior(p.y, p.m); meses.unshift(p); }
+
     Promise.all([
       pedir({ month: ym(y, m) }),
       pedir(paramsAnt).catch(function () { return null; }),
       pedir({ month: ym(y, m), mercado: 'ICON' }).catch(function () { return null; }),
       pedir({ month: ym(y, m), mercado: 'BAMO' }).catch(function () { return null; }),
+      Promise.all(meses.map(function (x) { return resumenMes(x.y, x.m); })),
     ]).then(function (r) {
       if (yo !== pedido) return;
-      ultimo = { y: y, m: m, enCurso: enCurso, hoy: hoy, act: r[0], ant: r[1], icon: r[2], bamo: r[3] };
+      var serie = meses.map(function (x, i) { return { y: x.y, m: x.m, r: r[4][i] }; });
+      serie.push({ y: y, m: m, r: resumen(r[0]), actual: true, enCurso: enCurso });
+      ultimo = { y: y, m: m, enCurso: enCurso, hoy: hoy, act: r[0], ant: r[1], icon: r[2], bamo: r[3], serie: serie };
       pintar(ultimo);
     }).catch(function () {
       if (yo !== pedido) return;
@@ -147,29 +181,20 @@
     var enMeta = agentes.filter(function (a) { return (a.puntos || 0) >= META_AGENTE; }).length;
 
     // Tarjetas
-    $('k-ventas').textContent = num(ventas);
-    pintarDelta($('k-ventas-d'), delta(ventas, ventasAnt));
-    $('k-meta').textContent = num(meta);
-    $('k-meta-p').textContent = pct(avance);
-    $('k-meta-b').style.setProperty('--ancho', Math.min(avance, 100) + '%');
-    $('k-meta-n').textContent = conVentas ? META_AGENTE + ' pts × ' + conVentas + ' agentes · llevan ' + num(puntos) + ' pts' : 'Sin ventas este mes';
     $('k-puntos').textContent = num(puntos);
     pintarDelta($('k-puntos-d'), delta(puntos, puntosAnt));
+    $('k-meta').textContent = num(meta);
+    $('k-meta-p').textContent = meta ? '· ' + pct(avance) + ' alcanzado' : '';
+    $('k-meta-n').textContent = conVentas ? META_AGENTE + ' pts × ' + conVentas + ' agentes · llevan ' + num(puntos) + ' pts' : 'Sin ventas este mes';
+    $('k-ventas').textContent = num(ventas);
+    pintarDelta($('k-ventas-d'), delta(ventas, ventasAnt));
     $('k-enmeta').textContent = enMeta;
     $('k-enmeta-de').textContent = 'de ' + agentes.length;
 
-    var dias = d.enCurso ? d.hoy.d : diasDelMes(d.y, d.m);
-    var porDia = (d.act && d.act.meta && d.act.meta.porDia) || {};
-    var serieV = [], serieP = [], acum = 0;
-    for (var i = 1; i <= dias; i++) {
-      var dd = porDia[ym(d.y, d.m) + '-' + String(i).padStart(2, '0')] || { ventas: 0, puntos: 0 };
-      serieV.push(dd.ventas);
-      acum += dd.puntos;
-      serieP.push(acum);
-    }
-    barras($('k-ventas-g'), serieV);
-    linea($('k-puntos-g'), serieP);
-    barras($('k-enmeta-g'), agentes.slice().reverse().map(function (a) { return Math.min(a.puntos || 0, META_AGENTE * 2); }));
+    graficaMeses($('k-puntos-g'), d.serie, 'puntos', num, 'Puntos por mes');
+    graficaMeses($('k-meta-g'), d.serie, 'avance', pct, '% de la meta alcanzado por mes');
+    graficaMeses($('k-ventas-g'), d.serie, 'ventas', num, 'Ventas por mes');
+    graficaMeses($('k-enmeta-g'), d.serie, 'enMeta', String, 'Agentes en meta por mes');
 
     podio(agentes);
     tabla(agentes, previos);
@@ -178,36 +203,29 @@
     insights(d, puntos, puntosAnt, meta, avance);
   }
 
-  function barras(nodo, valores) {
+  // Barras verticales, una por mes, con el valor encima y el mes debajo.
+  // El mes elegido va en el color principal; los anteriores, en un tono suave.
+  function graficaMeses(nodo, serie, campo, fmt, titulo) {
     nodo.textContent = '';
-    var max = Math.max.apply(null, valores.concat([1]));
-    valores.forEach(function (v) {
-      var b = el('span');
-      b.style.setProperty('--alto', Math.max(v / max * 100, 6) + '%');
-      if (!v) b.className = 'rv-cero';
-      nodo.appendChild(b);
+    var vals = serie.map(function (s) { return s.r ? +s.r[campo] || 0 : null; });
+    var max = Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1]));
+    var desc = [];
+    serie.forEach(function (s, i) {
+      var v = vals[i];
+      var mes = MESES_CORTO[s.m - 1] + (s.m === 1 || i === 0 ? ' ' + String(s.y).slice(2) : '');
+      var col = el('div', 'rv-gm-col' + (s.actual ? ' rv-gm-actual' : ''));
+      col.appendChild(el('span', 'rv-gm-v', v == null ? '—' : fmt(v)));
+      var pista = el('div', 'rv-gm-pista');
+      var b = el('span', 'rv-gm-b' + (v ? '' : ' rv-cero'));
+      b.style.setProperty('--alto', (v ? Math.max(v / max * 100, 4) : 0) + '%');
+      pista.appendChild(b);
+      col.appendChild(pista);
+      col.appendChild(el('span', 'rv-gm-n', mes));
+      if (s.enCurso) col.title = 'Mes en curso (hasta hoy)';
+      nodo.appendChild(col);
+      desc.push(MESES[s.m - 1] + ' ' + s.y + ': ' + (v == null ? 'sin datos' : fmt(v)));
     });
-  }
-
-  function linea(nodo, valores) {
-    nodo.textContent = '';
-    var W = 260, H = 40, n = valores.length;
-    if (n < 2) return;
-    var max = Math.max.apply(null, valores.concat([1]));
-    var pts = valores.map(function (v, i) { return [(i / (n - 1) * W).toFixed(1), (H - 3 - v / max * (H - 6)).toFixed(1)]; });
-    var ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    svg.setAttribute('preserveAspectRatio', 'none');
-    var area = document.createElementNS(ns, 'path');
-    area.setAttribute('d', 'M0 ' + H + ' L' + pts.map(function (p) { return p.join(' '); }).join(' L') + ' L' + W + ' ' + H + ' Z');
-    area.setAttribute('class', 'rv-linea-area');
-    var l = document.createElementNS(ns, 'polyline');
-    l.setAttribute('points', pts.map(function (p) { return p.join(','); }).join(' '));
-    l.setAttribute('class', 'rv-linea');
-    svg.appendChild(area);
-    svg.appendChild(l);
-    nodo.appendChild(svg);
+    nodo.setAttribute('aria-label', titulo + '. ' + desc.join('; '));
   }
 
   function podio(agentes) {
