@@ -14,14 +14,11 @@
 
   var META_AGENTE = 17;
   var TZ = 'America/El_Salvador';
-  var FILAS_INICIALES = 7;          // del 4.º al 10.º; «Ver todos» muestra el resto
   var MESES_GRAFICA = 6;            // barras de las tarjetas: el mes elegido y los 5 anteriores
   var MESES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
   var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
   var $ = function (id) { return document.getElementById(id); };
-  var verTodos = false;
-  var ultimo = null;                // último resultado pintado (para «Ver todos»)
   var pedido = 0;                   // descarta respuestas de un mes que ya no está elegido
   var historico = {};               // 'YYYY-MM' → promesa del resumen de un mes ya cerrado
 
@@ -31,7 +28,6 @@
     if (texto != null) e.textContent = texto;
     return e;
   }
-  function ico(clase) { var i = el('i', clase); i.setAttribute('aria-hidden', 'true'); return i; }
 
   // ── Fechas (hora de El Salvador) ──────────────────────────────────
   function hoySv() {
@@ -48,48 +44,6 @@
   function pct(n) { return Math.round(n) + '%'; }
   function delta(act, ant) { return ant > 0 ? (act - ant) / ant * 100 : null; }
 
-  function pintarDelta(nodo, d) {
-    if (d == null || !isFinite(d)) { nodo.hidden = true; return; }
-    nodo.hidden = false;
-    nodo.className = 'rv-delta ' + (d >= 0 ? 'rv-sube' : 'rv-baja');
-    nodo.textContent = '';
-    nodo.appendChild(ico(d >= 0 ? 'ph ph-caret-up' : 'ph ph-caret-down'));
-    nodo.appendChild(document.createTextNode((d >= 0 ? '+' : '') + nf.format(Math.round(d * 10) / 10) + '%'));
-    nodo.title = 'Contra el mismo periodo del mes anterior';
-  }
-
-  // ── Fotos ─────────────────────────────────────────────────────────
-  // Igual que ranking-page.js: Cloudinary pasa por /api/media/proxy (la CSP no lo admite directo).
-  function fotoUrl(raw) {
-    var url = String(raw || '').trim();
-    if (!url) return '';
-    if (url.indexOf('//') === 0) url = location.protocol + url;
-    if (/^https?:\/\/res\.cloudinary\.com\//i.test(url)) return '/api/media/proxy?url=' + encodeURIComponent(url);
-    if (/^(https?:\/\/|\/|data:image\/)/i.test(url)) return url;
-    if (/^uploads\//i.test(url)) return '/' + url;
-    return '';
-  }
-  function iniciales(nombre) {
-    var p = String(nombre || '?').trim().split(/\s+/);
-    return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
-  }
-  function avatar(a, clase) {
-    var caja = el('span', 'rv-av ' + (clase || ''));
-    var url = fotoUrl(a.avatarUrl || a.imageUrl);
-    var ini = el('span', 'rv-av-ini', iniciales(a.nombre));
-    caja.appendChild(ini);
-    if (url) {
-      var img = el('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.addEventListener('error', function () { img.remove(); });
-      img.src = url;
-      caja.appendChild(img);
-    }
-    return caja;
-  }
-
   // ── Datos ─────────────────────────────────────────────────────────
   function pedir(params) {
     var q = new URLSearchParams(Object.assign({ limit: '500' }, params)).toString();
@@ -101,7 +55,6 @@
   }
   function lista(d) { return Array.isArray(d && d.ranking) ? d.ranking : []; }
   function suma(arr, campo) { return arr.reduce(function (s, a) { return s + (+a[campo] || 0); }, 0); }
-  function clave(a) { return String(a.nombreNormalizado || a.username || a.nombre || '').toLowerCase(); }
 
   // Totales de un mes: lo que muestran las barras de las tarjetas.
   function resumen(d) {
@@ -151,8 +104,7 @@
       if (yo !== pedido) return;
       var serie = meses.map(function (x, i) { return { y: x.y, m: x.m, r: r[4][i] }; });
       serie.push({ y: y, m: m, r: resumen(r[0]), actual: true, enCurso: enCurso });
-      ultimo = { y: y, m: m, enCurso: enCurso, hoy: hoy, act: r[0], ant: r[1], icon: r[2], bamo: r[3], serie: serie };
-      pintar(ultimo);
+      pintar({ y: y, m: m, enCurso: enCurso, hoy: hoy, act: r[0], ant: r[1], icon: r[2], bamo: r[3], serie: serie });
     }).catch(function () {
       if (yo !== pedido) return;
       $('rv-error').textContent = 'No se pudo cargar el ranking. Revisa tu conexión y vuelve a intentarlo.';
@@ -165,8 +117,6 @@
     var agentes = lista(d.act).slice().sort(function (a, b) {
       return (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0);
     });
-    var previos = {};
-    lista(d.ant).forEach(function (a) { previos[clave(a)] = a; });
 
     var ventas = suma(agentes, 'ventas');
     var puntos = suma(agentes, 'puntos');
@@ -186,8 +136,6 @@
     graficaMeses($('k-ventas-g'), d.serie, 'ventas', num, 'Ventas por mes');
     graficaMeses($('k-enmeta-g'), d.serie, 'enMeta', String, 'Agentes en meta por mes');
 
-    podio(agentes);
-    tabla(agentes, previos);
     comparativa(d.serie);
     estadoVentas((d.act && d.act.meta && d.act.meta.porStatus) || {});
     mercado(d, ventas);
@@ -217,103 +165,6 @@
       desc.push(MESES[s.m - 1] + ' ' + s.y + ': ' + (v == null ? 'sin datos' : fmt(v)));
     });
     nodo.setAttribute('aria-label', titulo + '. ' + desc.join('; '));
-  }
-
-  function podio(agentes) {
-    var caja = $('rv-podio');
-    caja.textContent = '';
-    if (!agentes.length) { caja.appendChild(el('p', 'rv-vacio', 'Todavía no hay ventas este mes.')); return; }
-    var LUGAR = ['1.er lugar', '2.º lugar', '3.er lugar'];
-    [[1, 'rv-p2'], [0, 'rv-p1'], [2, 'rv-p3']].forEach(function (par) {
-      var i = par[0], a = agentes[i];
-      var col = el('article', 'rv-pod ' + par[1]);
-      if (!a) { col.classList.add('rv-pod-vacio'); caja.appendChild(col); return; }
-
-      var cab = el('div', 'rv-pod-cab');
-      var ins = el('span', 'rv-pod-ins', String(i + 1));
-      ins.setAttribute('aria-hidden', 'true');
-      cab.appendChild(ins);
-      cab.appendChild(el('span', 'rv-pod-lugar', LUGAR[i]));
-      if (i === 0) cab.appendChild(ico('ph ph-trophy rv-pod-trofeo'));
-      col.appendChild(cab);
-
-      col.appendChild(avatar(a, 'rv-av-xl'));
-      col.appendChild(el('h3', 'rv-pod-nom', a.nombre || '—'));
-      col.appendChild(el('span', 'rv-pod-team', a.team || ' '));
-
-      var met = el('dl', 'rv-pod-met');
-      [['Puntos', num(a.puntos)], ['Ventas', num(a.ventas)]].forEach(function (m) {
-        var d = el('div');
-        d.appendChild(el('dt', null, m[0]));
-        d.appendChild(el('dd', null, m[1]));
-        met.appendChild(d);
-      });
-      col.appendChild(met);
-
-      var p = (a.puntos || 0) / META_AGENTE * 100;
-      var meta = el('div', 'rv-pod-meta');
-      var fila = el('div', 'rv-pod-meta-t');
-      fila.appendChild(el('span', null, 'Meta (' + META_AGENTE + ' pts)'));
-      fila.appendChild(el('b', p >= 100 ? 'rv-ok-t' : null, pct(p)));
-      meta.appendChild(fila);
-      var pista = el('span', 'rv-mini-pista');
-      var barra = el('span', p >= 100 ? 'rv-ok' : '');
-      barra.style.setProperty('--ancho', Math.min(p, 100) + '%');
-      pista.appendChild(barra);
-      meta.appendChild(pista);
-      col.appendChild(meta);
-
-      col.setAttribute('aria-label', LUGAR[i] + ': ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos');
-      caja.appendChild(col);
-    });
-  }
-
-  function tabla(agentes, previos) {
-    var tb = $('rv-filas');
-    tb.textContent = '';
-    var resto = agentes.slice(3);
-    var mostrar = verTodos ? resto : resto.slice(0, FILAS_INICIALES);
-    if (!resto.length) {
-      var tr0 = el('tr'), td0 = el('td', 'rv-vacio', agentes.length ? 'Solo hay ' + agentes.length + ' agentes con ventas este mes.' : 'Sin datos.');
-      td0.colSpan = 6; tr0.appendChild(td0); tb.appendChild(tr0);
-    }
-    mostrar.forEach(function (a, i) {
-      var tr = el('tr');
-      tr.appendChild(el('td', 'rv-pos', String(i + 4)));
-      var tdN = el('td');
-      var quien = el('div', 'rv-quien');
-      quien.appendChild(avatar(a));
-      var nom = el('div');
-      nom.appendChild(el('b', null, a.nombre || '—'));
-      if (a.team) nom.appendChild(el('small', null, a.team));
-      quien.appendChild(nom);
-      tdN.appendChild(quien);
-      tr.appendChild(tdN);
-      tr.appendChild(el('td', 'rv-num', num(a.puntos)));
-      tr.appendChild(el('td', 'rv-num', num(a.ventas)));
-      var p = (a.puntos || 0) / META_AGENTE * 100;
-      var tdM = el('td');
-      var m = el('div', 'rv-mini');
-      m.appendChild(el('span', 'rv-mini-p', pct(p)));
-      var pista = el('span', 'rv-mini-pista');
-      var barra = el('span', p >= 100 ? 'rv-ok' : '');
-      barra.style.setProperty('--ancho', Math.min(p, 100) + '%');
-      pista.appendChild(barra);
-      m.appendChild(pista);
-      tdM.appendChild(m);
-      tr.appendChild(tdM);
-      var tdE = el('td');
-      var prev = previos[clave(a)];
-      var dlt = prev ? delta(a.puntos || 0, prev.puntos || 0) : null;
-      if (dlt == null) tdE.appendChild(el('span', 'rv-delta rv-nuevo', prev ? '—' : 'Nuevo'));
-      else { var sp = el('span'); pintarDelta(sp, dlt); tdE.appendChild(sp); }
-      tr.appendChild(tdE);
-      tb.appendChild(tr);
-    });
-    var btn = $('rv-ver-todos');
-    btn.hidden = resto.length <= FILAS_INICIALES;
-    btn.setAttribute('aria-expanded', String(verTodos));
-    btn.firstChild.textContent = verTodos ? 'Ver menos ' : 'Ver todos ';
   }
 
   function leyenda(ul, items) {
@@ -569,12 +420,7 @@
   function init() {
     var hoy = hoySv();
     selectorMes(hoy, function (valor) {
-      verTodos = false;
       cargar(+valor.slice(0, 4), +valor.slice(5, 7));
-    });
-    $('rv-ver-todos').addEventListener('click', function () {
-      verTodos = !verTodos;
-      if (ultimo) pintar(ultimo);
     });
     cargar(hoy.y, hoy.m);
   }

@@ -10,9 +10,6 @@
   --rv-sube-fondo: #ecfdf5;
   --rv-baja: #b91c1c;
   --rv-baja-fondo: #fef2f2;
-  --rv-oro: #c99a2e;
-  --rv-plata: #94a3b8;
-  --rv-bronce: #b87333;
   --rv-tinta: #0f172a;
   --rv-tinta-2: #334155;
   --rv-gris: #64748b;
@@ -83,21 +80,6 @@
 .rv-kpi-u { color: var(--rv-gris); font-weight: 500; font-size: 13px; }
 .rv-kpi-nota { color: var(--rv-gris); font-size: 12px; }
 
-.rv-delta {
-  display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: 6px;
-  font-size: 12px; font-weight: 600; white-space: nowrap; align-self: center;
-}
-.rv-delta i { font-size: 11px; }
-.rv-sube { background: var(--rv-sube-fondo); color: var(--rv-sube); }
-.rv-baja { background: var(--rv-baja-fondo); color: var(--rv-baja); }
-.rv-nuevo { background: var(--rv-primario-suave); color: var(--rv-primario); }
-.rv-tabla .rv-delta { background: none; padding: 0; font-size: 13px; }
-.rv-tabla .rv-nuevo { color: var(--rv-gris); font-weight: 500; }
-
-.rv-mini-pista span {
-  display: block; height: 100%; width: var(--ancho, 0%); border-radius: inherit;
-  background: var(--rv-primario); transition: width .6s ease;
-}
 
 /* Comparativa de meses: barras con el valor encima y el mes debajo */
 .rv-gm {
@@ -125,72 +107,6 @@
 /* ── Cuerpo ───────────────────────────────────────────── */
 .rv-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
 .rv-col { display: grid; gap: 16px; }
-
-/* ── Podio ────────────────────────────────────────────── */
-.rv-podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; }
-.rv-pod {
-  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 16px 16px 18px; border: 1px solid var(--rv-linea); border-radius: 10px; background: #fcfdfe;
-  animation: rv-aparece .35s ease-out both;
-}
-.rv-pod::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; border-radius: 10px 10px 0 0; background: var(--rv-color); }
-.rv-p1 { --rv-color: var(--rv-oro); padding-top: 22px; padding-bottom: 24px; background: #fff; box-shadow: 0 4px 16px rgb(15 23 42 / .06); }
-.rv-p2 { --rv-color: var(--rv-plata); }
-.rv-p3 { --rv-color: var(--rv-bronce); }
-.rv-pod-cab { align-self: stretch; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-.rv-pod-ins {
-  width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
-  font-size: 12px; font-weight: 700; color: #fff; background: var(--rv-color);
-}
-.rv-pod-lugar { font-size: 11.5px; font-weight: 500; color: var(--rv-gris); text-transform: uppercase; letter-spacing: .06em; }
-.rv-pod-trofeo { margin-left: auto; color: var(--rv-oro); font-size: 16px; }
-.rv-pod-nom { margin-top: 16px; font-size: 15px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-p1 .rv-pod-nom { font-size: 16px; }
-.rv-pod-team { font-size: 12px; color: var(--rv-gris); min-height: 1.2em; }
-.rv-pod-met { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; margin: 14px 0 12px; border-top: 1px solid var(--rv-linea); border-bottom: 1px solid var(--rv-linea); }
-.rv-pod-met div { padding: 10px 4px; }
-.rv-pod-met div + div { border-left: 1px solid var(--rv-linea); }
-.rv-pod-met dt { font-size: 11.5px; color: var(--rv-gris); }
-.rv-pod-met dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
-.rv-p1 .rv-pod-met dd { font-size: 22px; }
-.rv-pod-meta { align-self: stretch; display: grid; gap: 6px; text-align: left; }
-.rv-pod-meta-t { display: flex; justify-content: space-between; font-size: 12px; color: var(--rv-gris); }
-.rv-pod-meta-t b { color: var(--rv-tinta-2); font-weight: 600; }
-.rv-pod-meta-t b.rv-ok-t { color: var(--rv-sube); }
-.rv-pod-vacio { visibility: hidden; }
-
-/* ── Avatares ─────────────────────────────────────────── */
-.rv-av {
-  position: relative; display: inline-grid; place-items: center; flex: none;
-  width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
-  background: #e8edf5; color: #475569; font-weight: 600; font-size: 13px;
-}
-.rv-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.rv-av-xl { width: 64px; height: 64px; font-size: 20px; overflow: visible; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--rv-color, var(--rv-linea)); }
-.rv-av-xl img { border-radius: 50%; }
-.rv-p1 .rv-av-xl { width: 76px; height: 76px; font-size: 24px; }
-
-/* ── Tabla ────────────────────────────────────────────── */
-.rv-tabla-scroll { overflow-x: auto; margin: 0 -20px -18px; }
-.rv-tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.rv-tabla th {
-  text-align: left; font-weight: 500; font-size: 11.5px; color: var(--rv-gris); text-transform: uppercase; letter-spacing: .05em;
-  padding: 10px 14px; background: #f8fafc; border-top: 1px solid var(--rv-linea); border-bottom: 1px solid var(--rv-linea); white-space: nowrap;
-}
-.rv-tabla th:first-child, .rv-tabla td:first-child { padding-left: 20px; }
-.rv-tabla th:last-child, .rv-tabla td:last-child { padding-right: 20px; }
-.rv-tabla td { padding: 10px 14px; border-bottom: 1px solid var(--rv-linea); vertical-align: middle; }
-.rv-tabla tbody tr:hover { background: #f8fafc; }
-.rv-tabla tbody tr:last-child td { border-bottom: 0; }
-.rv-pos { color: var(--rv-gris); font-weight: 500; width: 40px; }
-.rv-num { font-weight: 600; }
-.rv-quien { display: flex; align-items: center; gap: 12px; }
-.rv-quien b { display: block; font-weight: 500; font-size: 14px; }
-.rv-quien small { color: var(--rv-gris); font-size: 12px; }
-.rv-mini { display: flex; align-items: center; gap: 10px; min-width: 150px; }
-.rv-mini-p { font-weight: 500; width: 40px; color: var(--rv-tinta-2); }
-.rv-mini-pista { flex: 1; height: 6px; border-radius: 999px; background: var(--rv-pista); overflow: hidden; display: block; }
-.rv-mini-pista span.rv-ok { background: var(--rv-sube); }
 .rv-vacio { color: var(--rv-gris); text-align: center; padding: 24px 0; }
 
 /* ── Panel lateral ────────────────────────────────────── */
@@ -256,10 +172,9 @@
 /* El panel derecho va siempre en una columna; en pantallas angostas baja debajo. */
 @media (max-width: 1000px) {
   .rv-cuerpo { grid-template-columns: 1fr; }
+  .rv-libre { display: none; }
   .rv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .rv-kpis { grid-template-columns: 1fr; }
-  .rv-podio { grid-template-columns: 1fr; }
-  .rv-p1 { order: -1; }
 }
