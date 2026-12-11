@@ -185,7 +185,7 @@
     pintarDelta($('k-puntos-d'), delta(puntos, puntosAnt));
     $('k-meta').textContent = num(meta);
     $('k-meta-p').textContent = meta ? '· ' + pct(avance) + ' alcanzado' : '';
-    $('k-meta-n').textContent = conVentas ? META_AGENTE + ' pts × ' + conVentas + ' agentes · llevan ' + num(puntos) + ' pts' : 'Sin ventas este mes';
+    $('k-meta-c').title = conVentas ? META_AGENTE + ' pts × ' + conVentas + ' agentes · llevan ' + num(puntos) + ' pts' : 'Sin ventas este mes';
     $('k-ventas').textContent = num(ventas);
     pintarDelta($('k-ventas-d'), delta(ventas, ventasAnt));
     $('k-enmeta').textContent = enMeta;

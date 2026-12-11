@@ -68,7 +68,7 @@
 .rv-link:hover { color: #1e40af; text-decoration: underline; text-underline-offset: 3px; }
 
 .rv-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.rv-kpi { display: flex; flex-direction: column; gap: 4px; }
+.rv-kpi { display: flex; flex-direction: column; gap: 4px; min-height: 128px; }
 .rv-kpi-t { font-weight: 600; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--rv-gris); }
 .rv-kpi-v { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 .rv-kpi-v b { font-size: 28px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
@@ -93,18 +93,18 @@
 
 /* Comparativa de meses: barras con el valor encima y el mes debajo */
 .rv-gm {
-  margin-top: auto; padding-top: 12px; border-top: 1px solid var(--rv-linea);
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px;
+  margin-top: auto;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
 }
-.rv-gm-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.rv-gm-v { font-size: 11px; font-weight: 600; color: var(--rv-tinta-2); white-space: nowrap; }
-.rv-gm-pista { width: 100%; max-width: 30px; height: 64px; display: flex; align-items: flex-end; }
+.rv-gm-col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.rv-gm-v { font-size: 10px; line-height: 12px; font-weight: 600; color: var(--rv-tinta-2); white-space: nowrap; }
+.rv-gm-pista { width: 100%; height: 34px; display: flex; align-items: flex-end; }
 .rv-gm-b {
   display: block; width: 100%; height: var(--alto, 0%); min-height: 2px;
-  border-radius: 3px 3px 0 0; background: #c3d3f3; transition: height .5s ease;
+  border-radius: 2px 2px 0 0; background: #c3d3f3; transition: height .5s ease;
 }
 .rv-gm-b.rv-cero { background: var(--rv-pista); }
-.rv-gm-n { font-size: 11px; color: var(--rv-gris); white-space: nowrap; }
+.rv-gm-n { font-size: 10px; line-height: 12px; color: var(--rv-gris); white-space: nowrap; }
 .rv-gm-actual .rv-gm-b { background: var(--rv-primario); }
 .rv-gm-actual .rv-gm-v { color: var(--rv-tinta); font-weight: 700; }
 .rv-gm-actual .rv-gm-n { color: var(--rv-tinta); font-weight: 600; }
