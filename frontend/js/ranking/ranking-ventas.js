@@ -459,14 +459,24 @@
   // Una sola vez, cuando llegan los datos: quita «rv-cargando» y pone «rv-entrada» (las
   // animaciones están en el CSS, solo opacidad y transform). Se quita al terminar para que
   // cambiar de mes no vuelva a animar toda la página.
+  // Para que no se trabe al arrancar: espera a que la insignia (APNG de 16 cuadros) esté
+  // decodificada y deja pasar dos cuadros, así armar filas/gráficas no coincide con la animación.
   var entro = false;
   function entrada() {
     if (entro) return;
     entro = true;
-    var rv = $('rv');
-    rv.classList.remove('rv-cargando');
-    rv.classList.add('rv-entrada');
-    setTimeout(function () { rv.classList.remove('rv-entrada'); }, 3200);
+    var rv = $('rv'), img = document.querySelector('.rv-gan-insignia img');
+    var lista = img && img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+    var tope = new Promise(function (r) { setTimeout(r, 1500); });   // si tarda, no esperar más
+    Promise.race([lista, tope]).then(function () {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          rv.classList.remove('rv-cargando');
+          rv.classList.add('rv-entrada');
+          setTimeout(function () { rv.classList.remove('rv-entrada'); }, 3600);
+        });
+      });
+    });
   }
 
   // ── Selector de mes ───────────────────────────────────────────────
