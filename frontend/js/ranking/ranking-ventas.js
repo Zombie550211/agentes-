@@ -106,13 +106,9 @@
   // Totales de un mes: lo que muestran las barras de las tarjetas.
   function resumen(d) {
     var ag = lista(d);
-    var puntos = suma(ag, 'puntos');
-    var conVentas = ag.filter(function (a) { return (a.ventas || 0) > 0; }).length;
-    var meta = META_AGENTE * conVentas;
     return {
       ventas: suma(ag, 'ventas'),
-      puntos: puntos,
-      avance: meta > 0 ? puntos / meta * 100 : 0,
+      puntos: suma(ag, 'puntos'),
       enMeta: ag.filter(function (a) { return (a.puntos || 0) >= META_AGENTE; }).length,
     };
   }
@@ -183,16 +179,12 @@
     // Tarjetas
     $('k-puntos').textContent = num(puntos);
     pintarDelta($('k-puntos-d'), delta(puntos, puntosAnt));
-    $('k-meta').textContent = num(meta);
-    $('k-meta-p').textContent = meta ? '· ' + pct(avance) + ' alcanzado' : '';
-    $('k-meta-c').title = conVentas ? META_AGENTE + ' pts × ' + conVentas + ' agentes · llevan ' + num(puntos) + ' pts' : 'Sin ventas este mes';
     $('k-ventas').textContent = num(ventas);
     pintarDelta($('k-ventas-d'), delta(ventas, ventasAnt));
     $('k-enmeta').textContent = enMeta;
     $('k-enmeta-de').textContent = 'de ' + agentes.length;
 
     graficaMeses($('k-puntos-g'), d.serie, 'puntos', num, 'Puntos por mes');
-    graficaMeses($('k-meta-g'), d.serie, 'avance', pct, '% de la meta alcanzado por mes');
     graficaMeses($('k-ventas-g'), d.serie, 'ventas', num, 'Ventas por mes');
     graficaMeses($('k-enmeta-g'), d.serie, 'enMeta', String, 'Agentes en meta por mes');
 
