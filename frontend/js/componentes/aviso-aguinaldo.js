@@ -13,7 +13,7 @@
 
   var FECHA_PAGO = '2026-12-11';
   var CLAVE = 'crm_aguinaldo';
-  var DURACION_MS = 12000;
+  var DURACION_MS = 18000;
 
   function hoy() {
     var d = new Date();
@@ -117,7 +117,7 @@
       void frase.offsetWidth;
       frase.textContent = FRASES[fi];
       frase.classList.add('ag-frase-in');
-    }, 2600);
+    }, 4000);
 
     var btn = el('button', 'ag-btn', '¡A celebrar se ha dicho! 🎉');
     btn.type = 'button';
