@@ -466,7 +466,7 @@
     var rv = $('rv');
     rv.classList.remove('rv-cargando');
     rv.classList.add('rv-entrada');
-    setTimeout(function () { rv.classList.remove('rv-entrada'); }, 1800);
+    setTimeout(function () { rv.classList.remove('rv-entrada'); }, 3200);
   }
 
   // ── Selector de mes ───────────────────────────────────────────────

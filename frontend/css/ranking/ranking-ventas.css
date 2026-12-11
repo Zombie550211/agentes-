@@ -262,36 +262,36 @@
 @keyframes rv-fila { from { opacity: 0; transform: translateX(-50%) translateY(16px); } }
 @keyframes rv-dona { from { opacity: 0; transform: rotateX(52deg) rotateZ(-120deg) scale(.85); } }
 
-.rv-entrada .rv-cab { animation: rv-baja .45s cubic-bezier(.2, .8, .2, 1) both; }
-.rv-entrada .rv-kpi { animation: rv-sube .55s cubic-bezier(.2, .8, .2, 1) both; }
-.rv-entrada .rv-kpi:nth-child(2) { animation-delay: .06s; }
-.rv-entrada .rv-kpi:nth-child(3) { animation-delay: .12s; }
-.rv-entrada .rv-kpi:nth-child(4) { animation-delay: .18s; }
+.rv-entrada .rv-cab { animation: rv-baja 0.72s cubic-bezier(.2, .8, .2, 1) both; }
+.rv-entrada .rv-kpi { animation: rv-sube 0.88s cubic-bezier(.2, .8, .2, 1) both; }
+.rv-entrada .rv-kpi:nth-child(2) { animation-delay: 0.1s; }
+.rv-entrada .rv-kpi:nth-child(3) { animation-delay: 0.19s; }
+.rv-entrada .rv-kpi:nth-child(4) { animation-delay: 0.29s; }
 /* Barras de las tarjetas: crecen desde abajo */
-.rv-entrada .rv-gm-b { transform-origin: bottom; animation: rv-crece .6s cubic-bezier(.2, .8, .2, 1) .3s both; }
-.rv-entrada .rv-gm-col:nth-child(2) .rv-gm-b { animation-delay: .34s; }
-.rv-entrada .rv-gm-col:nth-child(3) .rv-gm-b { animation-delay: .38s; }
-.rv-entrada .rv-gm-col:nth-child(4) .rv-gm-b { animation-delay: .42s; }
-.rv-entrada .rv-gm-col:nth-child(5) .rv-gm-b { animation-delay: .46s; }
-.rv-entrada .rv-gm-col:nth-child(6) .rv-gm-b { animation-delay: .5s; }
+.rv-entrada .rv-gm-b { transform-origin: bottom; animation: rv-crece 0.96s cubic-bezier(.2, .8, .2, 1) 0.48s both; }
+.rv-entrada .rv-gm-col:nth-child(2) .rv-gm-b { animation-delay: 0.54s; }
+.rv-entrada .rv-gm-col:nth-child(3) .rv-gm-b { animation-delay: 0.61s; }
+.rv-entrada .rv-gm-col:nth-child(4) .rv-gm-b { animation-delay: 0.67s; }
+.rv-entrada .rv-gm-col:nth-child(5) .rv-gm-b { animation-delay: 0.74s; }
+.rv-entrada .rv-gm-col:nth-child(6) .rv-gm-b { animation-delay: 0.8s; }
 /* Ranking: resplandor, insignia y filas en cascada */
-.rv-entrada .rv-gan { animation: rv-brilla .8s ease .15s both; }
-.rv-entrada .rv-gan-insignia { animation: rv-insignia .7s cubic-bezier(.2, .8, .2, 1) .2s both; }
-.rv-entrada .rv-gan-fila { animation: rv-fila .55s cubic-bezier(.2, .8, .2, 1) .4s backwards; }
-.rv-entrada .rv-gan-fila:nth-child(2) { animation-delay: .46s; }
-.rv-entrada .rv-gan-fila:nth-child(3) { animation-delay: .52s; }
-.rv-entrada .rv-gan-fila:nth-child(4) { animation-delay: .58s; }
-.rv-entrada .rv-gan-fila:nth-child(5) { animation-delay: .64s; }
-.rv-entrada .rv-gan-fila:nth-child(6) { animation-delay: .7s; }
-.rv-entrada .rv-gan-fila:nth-child(n+7) { animation-delay: .76s; }
-.rv-entrada .rv-gan-nav { animation: rv-brilla .5s ease .85s both; }
+.rv-entrada .rv-gan { animation: rv-brilla 1.28s ease 0.24s both; }
+.rv-entrada .rv-gan-insignia { animation: rv-insignia 1.12s cubic-bezier(.2, .8, .2, 1) 0.32s both; }
+.rv-entrada .rv-gan-fila { animation: rv-fila 0.88s cubic-bezier(.2, .8, .2, 1) 0.64s backwards; }
+.rv-entrada .rv-gan-fila:nth-child(2) { animation-delay: 0.74s; }
+.rv-entrada .rv-gan-fila:nth-child(3) { animation-delay: 0.83s; }
+.rv-entrada .rv-gan-fila:nth-child(4) { animation-delay: 0.93s; }
+.rv-entrada .rv-gan-fila:nth-child(5) { animation-delay: 1.02s; }
+.rv-entrada .rv-gan-fila:nth-child(6) { animation-delay: 1.12s; }
+.rv-entrada .rv-gan-fila:nth-child(n+7) { animation-delay: 1.22s; }
+.rv-entrada .rv-gan-nav { animation: rv-brilla 0.8s ease 1.36s both; }
 /* Panel derecho: entra desde la derecha */
-.rv-entrada .rv-lado > .rv-card { animation: rv-lado .55s cubic-bezier(.2, .8, .2, 1) .22s both; }
-.rv-entrada .rv-lado > .rv-card:nth-child(2) { animation-delay: .3s; }
-.rv-entrada .rv-lado > .rv-card:nth-child(3) { animation-delay: .38s; }
-.rv-entrada .rv-est-barra { transform-box: fill-box; transform-origin: bottom; animation: rv-crece .6s cubic-bezier(.2, .8, .2, 1) .45s both; }
-.rv-entrada .rv-est-tend, .rv-entrada .rv-est-v { animation: rv-brilla .5s ease .9s both; }
-.rv-entrada .rv-dona-giro { animation: rv-dona .9s cubic-bezier(.2, .8, .2, 1) .4s both; }
+.rv-entrada .rv-lado > .rv-card { animation: rv-lado 0.88s cubic-bezier(.2, .8, .2, 1) 0.35s both; }
+.rv-entrada .rv-lado > .rv-card:nth-child(2) { animation-delay: 0.48s; }
+.rv-entrada .rv-lado > .rv-card:nth-child(3) { animation-delay: 0.61s; }
+.rv-entrada .rv-est-barra { transform-box: fill-box; transform-origin: bottom; animation: rv-crece 0.96s cubic-bezier(.2, .8, .2, 1) 0.72s both; }
+.rv-entrada .rv-est-tend, .rv-entrada .rv-est-v { animation: rv-brilla 0.8s ease 1.44s both; }
+.rv-entrada .rv-dona-giro { animation: rv-dona 1.44s cubic-bezier(.2, .8, .2, 1) 0.64s both; }
 @media (prefers-reduced-motion: reduce) {
   .rv *, .rv *::before, .rv *::after { animation: none !important; transition: none !important; }
 }
