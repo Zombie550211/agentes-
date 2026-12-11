@@ -32,16 +32,7 @@
 .rv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── Cabecera ─────────────────────────────────────────── */
-.rv-cab { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 4px 0; }
-.rv-atras {
-  width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center;
-  background: #fff; border: 1px solid var(--rv-linea); color: var(--rv-tinta-2); text-decoration: none; font-size: 16px;
-  transition: background .15s, border-color .15s;
-}
-.rv-atras:hover { background: #f8fafc; border-color: #cbd5e1; }
-.rv-cab-txt { flex: 1; min-width: 220px; }
-.rv-cab h1 { font-size: 22px; font-weight: 700; letter-spacing: -.015em; }
-.rv-cab p { margin: 2px 0 0; color: var(--rv-gris); font-size: 13.5px; }
+.rv-cab { display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 4px 0; }
 .rv-mes {
   position: relative; display: flex; align-items: center; gap: 8px;
   height: 36px; padding: 0 12px; background: #fff; border: 1px solid var(--rv-linea); border-radius: 8px;
