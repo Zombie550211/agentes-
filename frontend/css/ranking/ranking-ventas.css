@@ -112,7 +112,7 @@
 /* ── Ranking: insignia del 1.er lugar + filas en perspectiva ── */
 /* Sin recuadro: el ranking va directo sobre el fondo de la página, con un resplandor tras la insignia. */
 .rv-gan {
-  position: relative; padding: 4px 0 12px;
+  position: relative; padding: 4px 0 12px; margin-top: 36px;   /* el bloque va un poco más abajo */
   background: radial-gradient(42% 34% at 50% 20%, rgb(59 130 246 / .14), transparent 72%);
   border: 0; box-shadow: none;
 }
