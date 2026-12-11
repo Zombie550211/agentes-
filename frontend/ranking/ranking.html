@@ -39,12 +39,15 @@
 
     <div class="rv-cab">
       <h1 class="rv-sr">Ranking de Ventas</h1>
-      <label class="rv-mes">
-        <i class="ph ph-calendar-blank" aria-hidden="true"></i>
-        <span class="rv-sr">Mes del ranking</span>
-        <select id="rv-mes"></select>
-        <i class="ph ph-caret-down" aria-hidden="true"></i>
-      </label>
+      <div class="rv-mes" id="rv-mes-caja">
+        <span class="rv-sr" id="rv-mes-et">Mes del ranking</span>
+        <button type="button" class="rv-mes-btn" id="rv-mes" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rv-mes-et rv-mes-txt">
+          <i class="ph ph-calendar-blank" aria-hidden="true"></i>
+          <span id="rv-mes-txt">Este mes</span>
+          <i class="ph ph-caret-down rv-mes-flecha" aria-hidden="true"></i>
+        </button>
+        <ul class="rv-mes-lista" id="rv-mes-lista" role="listbox" aria-labelledby="rv-mes-et" tabindex="-1" hidden></ul>
+      </div>
     </div>
 
     <!-- Tarjetas -->

@@ -33,17 +33,34 @@
 
 /* ── Cabecera ─────────────────────────────────────────── */
 .rv-cab { display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 4px 0; }
-.rv-mes {
-  position: relative; display: flex; align-items: center; gap: 8px;
-  height: 36px; padding: 0 12px; background: #fff; border: 1px solid var(--rv-linea); border-radius: 8px;
-  color: var(--rv-tinta-2); cursor: pointer;
+.rv-mes { position: relative; }
+.rv-mes-btn {
+  display: flex; align-items: center; gap: 8px; height: 36px; min-width: 168px; padding: 0 12px;
+  background: #fff; border: 1px solid var(--rv-linea); border-radius: 8px; cursor: pointer;
+  font: 500 13.5px Inter, system-ui, sans-serif; color: var(--rv-tinta);
 }
-.rv-mes:hover { border-color: #cbd5e1; }
-.rv-mes select {
-  appearance: none; border: 0; background: none; font: 500 13.5px Inter, sans-serif; color: var(--rv-tinta);
-  padding-right: 2px; cursor: pointer; outline: none;
+.rv-mes-btn > i { color: var(--rv-gris); font-size: 15px; }
+.rv-mes-btn #rv-mes-txt { flex: 1; text-align: left; }
+.rv-mes-btn:hover { border-color: #cbd5e1; }
+.rv-mes-btn:focus-visible { outline: 2px solid var(--rv-primario-2); outline-offset: 1px; }
+.rv-mes-flecha { transition: transform .15s ease; }
+.rv-mes-btn[aria-expanded="true"] { border-color: var(--rv-primario-2); }
+.rv-mes-btn[aria-expanded="true"] .rv-mes-flecha { transform: rotate(180deg); }
+.rv-mes-lista {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 100%; min-width: 200px;
+  max-height: 320px; overflow-y: auto; margin: 0; padding: 6px; list-style: none;
+  background: #fff; border: 1px solid var(--rv-linea); border-radius: 10px;
+  box-shadow: 0 10px 24px rgb(15 23 42 / .10), 0 2px 6px rgb(15 23 42 / .06);
+  outline: none; animation: rv-aparece .12s ease;
 }
-.rv-mes:focus-within { outline: 2px solid var(--rv-primario-2); outline-offset: 1px; }
+.rv-mes-op {
+  display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 6px;
+  font-size: 13px; color: var(--rv-tinta-2); cursor: pointer;
+}
+.rv-mes-op.rv-activo { background: #f1f5f9; }
+.rv-mes-op[aria-selected="true"] { color: var(--rv-primario); font-weight: 600; }
+.rv-mes-op[aria-selected="true"]::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--rv-primario); }
+.rv-mes-op:first-child { border-bottom: 1px solid var(--rv-linea); border-radius: 6px 6px 0 0; margin-bottom: 4px; padding-bottom: 9px; }
 
 /* ── Tarjetas ─────────────────────────────────────────── */
 .rv-card {

@@ -486,20 +486,91 @@
       : 'El equipo cerró el mes al ' + pct(avance) + ' de la meta.';
   }
 
+  // ── Selector de mes ───────────────────────────────────────────────
+  // Lista desplegable propia (la de <select> no se puede estilizar): botón + listbox con
+  // teclado (flechas, Inicio/Fin, Enter/Espacio, Esc) y cierre al hacer clic fuera.
+  function selectorMes(hoy, alCambiar) {
+    var btn = $('rv-mes'), lista = $('rv-mes-lista'), txt = $('rv-mes-txt');
+    var y = hoy.y, m = hoy.m, elegido = 0, activo = 0, opciones = [];
+    for (var i = 0; i < 12; i++) {
+      var li = el('li', 'rv-mes-op', i === 0 ? 'Este mes' : MESES[m - 1] + ' ' + y);
+      li.id = 'rv-mes-op-' + i;
+      li.setAttribute('role', 'option');
+      li.dataset.valor = ym(y, m);
+      li.dataset.i = i;
+      lista.appendChild(li);
+      opciones.push(li);
+      var a = mesAnterior(y, m); y = a.y; m = a.m;
+    }
+    function marcar() {
+      opciones.forEach(function (o, k) {
+        o.setAttribute('aria-selected', String(k === elegido));
+        o.classList.toggle('rv-activo', k === activo);
+      });
+      lista.setAttribute('aria-activedescendant', opciones[activo].id);
+      // Desplaza solo la lista (scrollIntoView movería también la página).
+      var o = opciones[activo];
+      if (o.offsetTop < lista.scrollTop) lista.scrollTop = o.offsetTop;
+      else if (o.offsetTop + o.offsetHeight > lista.scrollTop + lista.clientHeight) lista.scrollTop = o.offsetTop + o.offsetHeight - lista.clientHeight;
+    }
+    function abrir() {
+      lista.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      activo = elegido;
+      marcar();
+      lista.focus({ preventScroll: true });
+    }
+    function cerrar(devolverFoco) {
+      if (lista.hidden) return;
+      lista.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      if (devolverFoco) btn.focus();
+    }
+    function elegir(k) {
+      cerrar(true);
+      if (k === elegido) return;
+      elegido = k;
+      txt.textContent = opciones[k].textContent;
+      marcar();
+      alCambiar(opciones[k].dataset.valor);
+    }
+    btn.addEventListener('click', function () { if (lista.hidden) abrir(); else cerrar(true); });
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); abrir(); }
+    });
+    lista.addEventListener('click', function (e) {
+      var li = e.target.closest('.rv-mes-op');
+      if (li) elegir(+li.dataset.i);
+    });
+    lista.addEventListener('mousemove', function (e) {
+      var li = e.target.closest('.rv-mes-op');
+      if (li && +li.dataset.i !== activo) { activo = +li.dataset.i; marcar(); }
+    });
+    lista.addEventListener('keydown', function (e) {
+      var n = opciones.length;
+      if (e.key === 'ArrowDown') activo = Math.min(activo + 1, n - 1);
+      else if (e.key === 'ArrowUp') activo = Math.max(activo - 1, 0);
+      else if (e.key === 'Home') activo = 0;
+      else if (e.key === 'End') activo = n - 1;
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(activo); return; }
+      else if (e.key === 'Escape') { e.preventDefault(); cerrar(true); return; }
+      else if (e.key === 'Tab') { cerrar(false); return; }
+      else return;
+      e.preventDefault();
+      marcar();
+    });
+    document.addEventListener('click', function (e) {
+      if (!$('rv-mes-caja').contains(e.target)) cerrar(false);
+    });
+    marcar();
+  }
+
   // ── Inicio ────────────────────────────────────────────────────────
   function init() {
     var hoy = hoySv();
-    var sel = $('rv-mes');
-    var y = hoy.y, m = hoy.m;
-    for (var i = 0; i < 12; i++) {
-      var o = el('option', null, i === 0 ? 'Este mes' : MESES[m - 1] + ' ' + y);
-      o.value = ym(y, m);
-      sel.appendChild(o);
-      var a = mesAnterior(y, m); y = a.y; m = a.m;
-    }
-    sel.addEventListener('change', function () {
+    selectorMes(hoy, function (valor) {
       verTodos = false;
-      cargar(+sel.value.slice(0, 4), +sel.value.slice(5, 7));
+      cargar(+valor.slice(0, 4), +valor.slice(5, 7));
     });
     $('rv-ver-todos').addEventListener('click', function () {
       verTodos = !verTodos;
