@@ -147,6 +147,17 @@ img { max-width: 100%; }
 .tn-item{padding:8px 10px;border-radius:0;color:var(--color-text);text-decoration:none;font-size:13px;white-space:nowrap}
 .tn-item:hover{background:rgb(0 112 152 / .07);color:var(--color-text)}
 .tn-item-activo{color:var(--color-accent-2-600);font-weight:600}
+/* Submenú a un lado (p. ej. Ranking de Ventas → Ranking Activaciones): se abre al pasar el
+   cursor o al enfocar con el teclado; el ::before tapa el hueco para que no se cierre al cruzar. */
+.tn-con-sub{position:relative;display:flex;flex-direction:column}
+.tn-item-sub{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.tn-item-sub::after{content:"";width:6px;height:6px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);opacity:.55;flex:none}
+.tn-submenu{display:none;position:absolute;left:100%;top:-7px;margin-left:6px;min-width:200px;padding:6px;flex-direction:column;z-index:51;
+  background:rgb(255 255 255 / .98);border:1px solid rgb(0 112 152 / .14);box-shadow:0 12px 32px rgb(0 112 152 / .18)}
+.tn-submenu::before{content:"";position:absolute;right:100%;top:0;bottom:0;width:8px}
+.tn-con-sub:hover>.tn-submenu,.tn-con-sub:focus-within>.tn-submenu{display:flex}
+.tn-con-sub:hover>.tn-item-sub,.tn-con-sub:focus-within>.tn-item-sub{background:rgb(0 112 152 / .07)}
+.tn-sub-activo>.tn-item-sub{color:var(--color-accent-2-600);font-weight:600}
 @media (prefers-reduced-motion:reduce){.tn-btn i{transition:none}}
 @media (max-width:1320px){
   .tn-btn{font-size:12px;padding:7px 5px;gap:4px}

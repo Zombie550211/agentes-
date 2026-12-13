@@ -53,6 +53,38 @@
     });
   }
   function lista(d) { return Array.isArray(d && d.ranking) ? d.ranking : []; }
+
+  // ── Vista: Ranking de Ventas o Ranking de Activaciones ─────────────
+  // La misma página sirve a las dos (menú: Ranking residencial → Ranking de Ventas →
+  // Ranking Activaciones, que abre ?vista=activaciones). En activaciones se ordena por
+  // ventas con status de la venta «Active» (el mismo grupo de «Estado de las ventas»:
+  // ventasActive de /api/ranking; empate: sus puntos, puntosActive) y cada fila muestra
+  // esas ventas en lugar de los puntos.
+  var ACT = /[?&]vista=activaciones(&|$)/.test(location.search);
+  var VAL = ACT ? 'ventasActive' : 'puntos', UNI = ACT ? 'activas' : 'pts', UNI_LARGA = ACT ? 'ventas activas' : 'puntos';
+  function orden(a, b) {
+    return ACT
+      ? (b.ventasActive || 0) - (a.ventasActive || 0) || (b.puntosActive || 0) - (a.puntosActive || 0)
+      : (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0);
+  }
+  if (ACT) {
+    document.title = 'Ranking de activaciones · Residencial';
+    document.documentElement.classList.add('rv-vista-act');   // filas con una columna más (puntos)
+    document.addEventListener('DOMContentLoaded', function () {
+      var h1 = document.querySelector('.rv h1');
+      if (h1) h1.textContent = 'Ranking de Activaciones';
+      [['k-ventas', 'Activas del mes'], ['k-puntos', 'Puntos activos del mes']].forEach(function (p) {
+        var k = $(p[0]), t = k && k.closest('.rv-kpi').querySelector('.rv-kpi-t');
+        if (t) t.textContent = p[1];
+      });
+      // Gráficas del panel derecho: por puntaje en lugar de cantidad de ventas.
+      $('rv-status-t').textContent = 'Puntaje según status de la venta';
+      var ley = document.querySelector('#rv-est + .rv-leyenda .rv-ley-t');
+      if (ley) ley.textContent = 'Puntos activos';
+      var centro = document.querySelector('.rv-dona-c span');
+      if (centro) centro.textContent = 'Puntos';
+    });
+  }
   function clave(a) { return String(a.nombreNormalizado || a.username || a.nombre || '').toLowerCase(); }
   function suma(arr, campo) { return arr.reduce(function (s, a) { return s + (+a[campo] || 0); }, 0); }
 
@@ -75,9 +107,7 @@
 
   // ── Pintado ───────────────────────────────────────────────────────
   function pintar(d) {
-    var agentes = lista(d.act).slice().sort(function (a, b) {
-      return (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0);
-    });
+    var agentes = lista(d.act).slice().sort(orden);
 
     var ventas = suma(agentes, 'ventas');
     var puntos = suma(agentes, 'puntos');
@@ -85,22 +115,23 @@
     var conVentas = agentes.filter(function (a) { return (a.ventas || 0) > 0; }).length;
     var meta = META_AGENTE * conVentas;
     var avance = meta > 0 ? puntos / meta * 100 : 0;
-    var enMeta = agentes.filter(function (a) { return (a.puntos || 0) >= META_AGENTE; }).length;
+    // En la vista de activaciones, la meta se mide con los puntos activos (ventas «Active»).
+    var enMeta = agentes.filter(function (a) { return (ACT ? a.puntosActive : a.puntos) >= META_AGENTE; }).length;
 
     // Tarjetas
-    $('k-puntos').textContent = num(puntos);
-    $('k-ventas').textContent = num(ventas);
+    $('k-puntos').textContent = num(ACT ? suma(agentes, 'puntosActive') : puntos);
+    $('k-ventas').textContent = num(ACT ? suma(agentes, 'ventasActive') : ventas);
     $('k-enmeta').textContent = enMeta;
     $('k-enmeta-de').textContent = 'de ' + agentes.length;
 
-    graficaMeses($('k-puntos-g'), d.serie, 'puntos', num, 'Puntos por mes');
-    graficaMeses($('k-ventas-g'), d.serie, 'ventas', num, 'Ventas por mes');
-    graficaMeses($('k-enmeta-g'), d.serie, 'enMeta', String, 'Agentes en meta por mes');
+    graficaMeses($('k-puntos-g'), d.serie, ACT ? 'puntosActive' : 'puntos', num, ACT ? 'Puntos activos por mes' : 'Puntos por mes');
+    graficaMeses($('k-ventas-g'), d.serie, ACT ? 'ventasActive' : 'ventas', num, ACT ? 'Ventas activas por mes' : 'Ventas por mes');
+    graficaMeses($('k-enmeta-g'), d.serie, ACT ? 'enMetaActive' : 'enMeta', String, 'Agentes en meta por mes');
 
     ranking(agentes, lista(d.ant));
     comparativa(d.serie);
-    estadoVentas((d.act && d.act.meta && d.act.meta.porStatus) || {});
-    mercado(d, ventas);
+    estadoVentas((d.act && d.act.meta && d.act.meta[ACT ? 'porStatusPuntos' : 'porStatus']) || {});
+    mercado(d);
     insights(d, puntos, puntosAnt, meta, avance);
   }
 
@@ -158,15 +189,16 @@
     ol.textContent = '';
     carrusel = { filas: [], ini: 0 };
     var antes = {};
-    anteriores.slice().sort(function (a, b) { return (b.puntos || 0) - (a.puntos || 0) || (b.ventas || 0) - (a.ventas || 0); })
+    anteriores.slice().sort(orden)
       .forEach(function (a, i) { antes[clave(a)] = i + 1; });
     var liston = $('rv-gan-liston'), gan = agentes[0];
     liston.textContent = gan ? (gan.nombre || '—') : 'Sin ganador aún';
     // Nombres largos: letra más chica para que no se salgan del listón.
     var largo = liston.textContent.length;
     liston.style.fontSize = (largo <= 8 ? 20 : largo <= 11 ? 16.5 : largo <= 14 ? 14 : largo <= 18 ? 12 : 10.5) + 'px';
-    liston.title = gan ? '1.er lugar: ' + (gan.nombre || '') + ' · ' + num(gan.puntos) + ' pts' : '';
-    $('rv-gan-t').textContent = gan ? 'Ranking del mes. 1.er lugar: ' + (gan.nombre || '') + ', ' + num(gan.puntos) + ' puntos' : 'Ranking del mes';
+    liston.title = gan ? '1.er lugar: ' + (gan.nombre || '') + ' · ' + num(gan[VAL]) + ' ' + UNI +
+      (ACT ? ' · ' + num(gan.puntosActive) + ' pts' : '') : '';
+    $('rv-gan-t').textContent = gan ? 'Ranking del mes. 1.er lugar: ' + (gan.nombre || '') + ', ' + num(gan[VAL]) + ' ' + UNI_LARGA : 'Ranking del mes';
     if (agentes.length < 2) {
       ol.style.height = '';
       ol.appendChild(el('li', 'rv-vacio', agentes.length ? 'Solo hay un agente con ventas este mes.' : 'Todavía no hay ventas este mes.'));
@@ -189,10 +221,19 @@
       if (a.team) quien.appendChild(el('small', null, a.team));
       li.appendChild(quien);
       var pts = el('span', 'rv-gan-pts');
-      pts.appendChild(el('b', null, num(a.puntos)));
-      pts.appendChild(el('small', null, 'pts'));
+      pts.appendChild(el('b', null, num(a[VAL])));
+      pts.appendChild(el('small', null, UNI));
       li.appendChild(pts);
-      li.setAttribute('aria-label', 'Lugar ' + pos + ': ' + (a.nombre || '') + ', ' + num(a.puntos) + ' puntos. ' + fl.title);
+      // Activaciones: también el puntaje de esas ventas activas.
+      var extra = '';
+      if (ACT) {
+        var pa = el('span', 'rv-gan-pts');
+        pa.appendChild(el('b', null, num(a.puntosActive)));
+        pa.appendChild(el('small', null, 'pts'));
+        li.appendChild(pa);
+        extra = ', ' + num(a.puntosActive) + ' puntos activos';
+      }
+      li.setAttribute('aria-label', 'Lugar ' + pos + ': ' + (a.nombre || '') + ', ' + num(a[VAL]) + ' ' + UNI_LARGA + extra + '. ' + fl.title);
       ol.appendChild(li);
       carrusel.filas.push(li);
     });
@@ -273,7 +314,9 @@
     }
     var W = 288, H = 170, ARR = 26, ABA = 18, n = serie.length;
     var alto = H - ARR - ABA, paso = W / n, ancho = Math.min(paso * 0.5, 28);
-    var vals = serie.map(function (s) { return s.r ? s.r.activas : null; });
+    // Activaciones: puntos de las ventas «Active» por mes; ventas: ventas activas por mes.
+    var vals = serie.map(function (s) { return s.r ? (ACT ? s.r.puntosActive : s.r.activas) : null; });
+    var unidad = ACT ? ' pts activos' : ' activas';
     var max = Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1]));
     var y = function (v) { return ARR + alto - (v || 0) / max * alto; };
     var cx = function (i) { return paso * i + paso / 2; };
@@ -294,17 +337,17 @@
       encima.push(nodo('text', { x: cx(i) + 3, y: y(v) - 10, class: 'rv-est-v' + (s.actual ? ' rv-est-fuerte' : '') }, v == null ? '—' : num(v)));
       var mes = MESES_CORTO[s.m - 1] + (s.m === 1 || i === 0 ? ' ' + String(s.y).slice(2) : '');
       svg.appendChild(nodo('text', { x: cx(i), y: H - 4, class: 'rv-est-n' + (s.actual ? ' rv-est-fuerte' : '') }, mes));
-      desc.push(MESES[s.m - 1] + ' ' + s.y + ': ' + (v == null ? 'sin datos' : num(v) + ' activas') + (s.enCurso ? ' (en curso)' : ''));
+      desc.push(MESES[s.m - 1] + ' ' + s.y + ': ' + (v == null ? 'sin datos' : num(v) + unidad) + (s.enCurso ? ' (en curso)' : ''));
     });
     var t = tendencia(serie, vals);
     if (t) {
       var f = function (i) { return Math.max(0, Math.min(max, t.m * i + t.b)); };
       svg.appendChild(nodo('line', { x1: cx(0), y1: y(f(0)), x2: cx(n - 1), y2: y(f(n - 1)), class: 'rv-est-tend' }));
-      caja.title = 'Tendencia: ' + (t.m >= 0 ? '+' : '') + num(t.m) + ' activas por mes (sin contar el mes en curso)';
+      caja.title = 'Tendencia: ' + (t.m >= 0 ? '+' : '') + num(t.m) + unidad + ' por mes (sin contar el mes en curso)';
     } else caja.removeAttribute('title');
     encima.forEach(function (t) { svg.appendChild(t); });
     caja.appendChild(svg);
-    caja.setAttribute('aria-label', 'Ventas activas por mes. ' + desc.join('; '));
+    caja.setAttribute('aria-label', (ACT ? 'Puntos activos por mes. ' : 'Ventas activas por mes. ') + desc.join('; '));
   }
 
   // Mínimos cuadrados sobre los meses cerrados con datos: valor ≈ m·índice + b.
@@ -401,14 +444,14 @@
 
   function barridoDona() {
     cancelAnimationFrame(dona.anim);
-    var t0 = null, DUR = 1300;
+    var t0 = null, DUR = 900;
     function paso(t) {
       if (t0 == null) t0 = t;
       var p = Math.min((t - t0) / DUR, 1);
       dibujarDona(1 - Math.pow(1 - p, 3));          // desacelera al final
       if (p < 1) dona.anim = requestAnimationFrame(paso);
     }
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) dibujarDona(1);
+    if (ligera || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) dibujarDona(1);
     else dona.anim = requestAnimationFrame(paso);
   }
 
@@ -436,25 +479,63 @@
       li.appendChild(el('span', 'rv-ley-p', pct(it.n / total * 100)));
       ul.appendChild(li);
     });
-    $('rv-dona').setAttribute('aria-label', 'Ventas del mes por status: ' +
+    $('rv-dona').setAttribute('aria-label', (ACT ? 'Puntaje del mes por status: ' : 'Ventas del mes por status: ') +
       (items.map(function (it) { return it.t + ' ' + num(it.n); }).join(', ') || 'ninguna'));
   }
 
-  function mercado(d, ventas) {
-    var pm = (d.act && d.act.meta && d.act.meta.porMercado) || {};
-    var vi = +pm.ICON || 0, vb = +pm.BAMO || 0;
-    var tot = vi + vb;
-    var pi = tot ? vi / tot * 100 : 0;
-    var barra = $('rv-dist');
-    barra.children[0].style.setProperty('--ancho', pi + '%');
-    barra.children[1].style.setProperty('--ancho', (tot ? 100 - pi : 0) + '%');
-    var items = [
-      { clase: 'rv-azul-b', t: 'ICON', v: pct(pi) },
-      { clase: 'rv-verde-b', t: 'BAMO', v: pct(tot ? 100 - pi : 0) },
-    ];
-    var otros = ventas - tot;
-    if (otros > 0 && ventas) items.push({ clase: 'rv-gris-b', t: 'Otros', v: num(otros) });
-    leyenda($('rv-dist-l'), items);
+  // «Distribución por mercado»: una fila por status de la venta (mismos status y colores que
+  // «Estado de las ventas»), cada una con su barra ICON / BAMO / otros. Lo manda el servidor
+  // en meta.porStatusMercado = {status: {ICON, BAMO, OTRO}}.
+  function mercado(d) {
+    var psm = (d.act && d.act.meta && d.act.meta[ACT ? 'porStatusMercadoPuntos' : 'porStatusMercado']) || {};
+    var MK = [['ICON', 'rv-azul-b'], ['BAMO', 'rv-verde-b'], ['OTRO', 'rv-gris-b']];
+    var tot = { ICON: 0, BAMO: 0, OTRO: 0 };
+    var filas = STATUS.map(function (s) {
+      var f = psm[s[0]] || {};
+      var n = { ICON: +f.ICON || 0, BAMO: +f.BAMO || 0, OTRO: +f.OTRO || 0 };
+      MK.forEach(function (m) { tot[m[0]] += n[m[0]]; });
+      return { t: s[1], c: s[2], n: n, total: n.ICON + n.BAMO + n.OTRO };
+    }).filter(function (f) { return f.total > 0; })
+      .sort(function (a, b) { return b.total - a.total; });
+
+    // Leyenda arriba: totales del mes por mercado (Otros solo si hay).
+    var gran = tot.ICON + tot.BAMO + tot.OTRO;
+    leyenda($('rv-dist-l'), MK.filter(function (m) { return m[0] !== 'OTRO' || tot.OTRO; })
+      .map(function (m) {
+        return { clase: m[1], t: m[0] === 'OTRO' ? 'Otros' : m[0], v: num(tot[m[0]]) + (gran ? ' · ' + pct(tot[m[0]] / gran * 100) : '') };
+      }));
+
+    var ul = $('rv-dist-filas');
+    ul.textContent = '';
+    if (!filas.length) { ul.appendChild(el('li', 'rv-vacio', 'Sin ventas este mes.')); return; }
+    filas.forEach(function (f) {
+      var li = el('li', 'rv-dist-fila');
+      var cab = el('div', 'rv-dist-cab');
+      var p = el('span', 'rv-punto');
+      p.style.background = f.c;
+      cab.appendChild(p);
+      cab.appendChild(el('span', 'rv-ley-t', f.t));
+      var cifras = el('span', 'rv-dist-n');
+      MK.forEach(function (m) {
+        if (m[0] === 'OTRO' && !f.n.OTRO) return;
+        var c = el('span', 'rv-dist-c');
+        c.appendChild(el('span', 'rv-punto ' + m[1]));
+        c.appendChild(el('b', null, num(f.n[m[0]])));
+        cifras.appendChild(c);
+      });
+      cab.appendChild(cifras);
+      li.appendChild(cab);
+      var barra = el('div', 'rv-dist');
+      MK.forEach(function (m) {
+        if (!f.n[m[0]]) return;
+        var sp = el('span', m[1]);
+        sp.style.setProperty('--ancho', (f.n[m[0]] / f.total * 100) + '%');
+        barra.appendChild(sp);
+      });
+      li.appendChild(barra);
+      li.setAttribute('aria-label', f.t + (ACT ? ' (puntos)' : '') + ': ICON ' + num(f.n.ICON) + ', BAMO ' + num(f.n.BAMO) + (f.n.OTRO ? ', otros ' + num(f.n.OTRO) : ''));
+      ul.appendChild(li);
+    });
   }
 
   function insights(d, puntos, puntosAnt, meta, avance) {
@@ -486,21 +567,91 @@
   // cambiar de mes no vuelva a animar toda la página.
   // Para que no se trabe al arrancar: espera a que la insignia (APNG de 16 cuadros) esté
   // decodificada y deja pasar dos cuadros, así armar filas/gráficas no coincide con la animación.
-  var entro = false, entradaHecha = false;
+  //
+  // Modo ligero (PCs modestas): mientras llegan los datos se mide cuánto tarda cada cuadro
+  // (el indicador de carga gira, así que el navegador está pintando). Si va por debajo de
+  // ~45 cuadros/s, o el equipo reporta pocos núcleos/poca memoria, la entrada es solo un
+  // fundido por bloques (.rv-ligera) y la dona se dibuja de una vez.
+  var medidor = { cuadros: [], ultimo: 0, id: 0 };
+  (function medir(t) {
+    if (medidor.ultimo) medidor.cuadros.push(t - medidor.ultimo);
+    medidor.ultimo = t;
+    if (medidor.cuadros.length < 40) medidor.id = requestAnimationFrame(medir);
+  })(0);
+  function pcLenta() {
+    cancelAnimationFrame(medidor.id);
+    var nav = navigator, c = medidor.cuadros.slice(2).sort(function (a, b) { return a - b; });
+    if ((nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) || (nav.deviceMemory && nav.deviceMemory <= 2)) return true;
+    if (c.length < 6) return false;                      // pestaña en segundo plano: sin datos
+    return c[Math.floor(c.length * 0.75)] > 22;           // 3 de cada 4 cuadros tardan más de 22 ms
+  }
+
+  // Títulos con letras que caen: cada letra en un <span> con su índice (--i) y el título con
+  // su retraso base (--d0), en sintonía con la tarjeta. El lector de pantalla lee el título
+  // completo (aria-label); las letras van ocultas para él. Al terminar se vuelve al texto
+  // plano, así no quedan cientos de <span> en la página.
+  function letrasCaen() {
+    var titulos = [];
+    document.querySelectorAll('.rv-kpi-t').forEach(function (t, i) { titulos.push([t, 0.08 + i * 0.06]); });
+    document.querySelectorAll('.rv-card-cab h2').forEach(function (t, i) { titulos.push([t, 0.22 + i * 0.07]); });
+    titulos.forEach(function (par) {
+      var t = par[0], texto = t.textContent.trim(), n = 0;
+      if (!texto) return;
+      t.setAttribute('aria-label', texto);
+      t.textContent = '';
+      texto.split(/\s+/).forEach(function (palabra, k) {
+        if (k) t.appendChild(document.createTextNode(' '));
+        var pw = el('span', 'rv-palabra');
+        pw.setAttribute('aria-hidden', 'true');
+        Array.from(palabra).forEach(function (ch) {
+          var l = el('span', 'rv-letra', ch);
+          l.style.setProperty('--i', n++);
+          pw.appendChild(l);
+        });
+        t.appendChild(pw);
+      });
+      t.style.setProperty('--d0', par[1] + 's');
+      t.dataset.texto = texto;
+    });
+    setTimeout(function () {
+      titulos.forEach(function (par) {
+        var t = par[0];
+        if (!t.dataset.texto) return;
+        t.textContent = t.dataset.texto;
+        t.removeAttribute('aria-label');
+        t.style.removeProperty('--d0');
+        delete t.dataset.texto;
+      });
+    }, 1700);
+  }
+
+  var entro = false, entradaHecha = false, ligera = false;
   function entrada() {
     if (entro) return;
     entro = true;
+    if (window.performance && performance.mark) performance.mark('rv-datos');   // para medir la espera
+    ligera = pcLenta();
     var rv = $('rv'), img = document.querySelector('.rv-gan-insignia img');
     var lista = img && img.decode ? img.decode().catch(function () {}) : Promise.resolve();
-    var tope = new Promise(function (r) { setTimeout(r, 1500); });   // si tarda, no esperar más
-    Promise.race([lista, tope]).then(function () {
+    // Las fuentes también: si la de los títulos (Chicken Pie, precargada en el HTML) llega a
+    // media animación, los títulos cambian de letra y saltan; eso se veía como una trabada.
+    var fuentes = document.fonts && document.fonts.load
+      ? Promise.all([document.fonts.load('16px "Chicken Pie"'), document.fonts.ready]).catch(function () {})
+      : Promise.resolve();
+    var tope = new Promise(function (r) { setTimeout(r, 800); });    // si tarda, no esperar más
+    Promise.race([Promise.all([lista, fuentes]), tope]).then(function () {
+      // Partir los títulos en letras ANTES de mostrar la página: ese trabajo y su maquetación
+      // quedan en un cuadro aparte y el primer cuadro de la animación sale liviano.
+      if (!ligera && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) letrasCaen();
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
+          if (ligera) rv.classList.add('rv-ligera');
           rv.classList.remove('rv-cargando');
           rv.classList.add('rv-entrada');
+          if (window.performance && performance.mark) performance.mark('rv-entrada');
           entradaHecha = true;
-          setTimeout(barridoDona, 640);
-          setTimeout(function () { rv.classList.remove('rv-entrada'); }, 3600);
+          if (ligera) dibujarDona(1); else setTimeout(barridoDona, 300);
+          setTimeout(function () { rv.classList.remove('rv-entrada'); }, 1600);
         });
       });
     });

@@ -67,7 +67,10 @@
       { label: 'Consolidado', href: '/estadisticas/consolidado.html', seccion: 'res' },
     ] },
     { label: 'Ranking residencial', items: [
-      { label: 'Ranking de Ventas', href: '/ranking/ranking.html', seccion: 'res' },
+      // sub: opciones que se abren a un lado al pasar el cursor (o al enfocar con el teclado).
+      { label: 'Ranking de Ventas', href: '/ranking/ranking.html', seccion: 'res', sub: [
+        { label: 'Ranking Activaciones', href: '/ranking/ranking.html?vista=activaciones', seccion: 'res' },
+      ] },
       { label: 'Reglas y Puntajes', href: '/ranking/reglas.html', seccion: 'res' },
       { label: 'Tabla de Puntaje', href: '/ranking/tabla-puntaje.html', seccion: 'res' },
       { label: 'Empleado del Mes', href: '/ranking/empleado-mes.html', seccion: 'res' },
@@ -127,6 +130,20 @@
     return gestion || esMercado(u.role) || it.seccion === 'comun' || it.seccion === seccionDe(u);
   }
 
+  // ¿El enlace es la página actual? Compara la ruta y, si el enlace lleva ?vista=..., también
+  // esa vista (Ranking de Ventas y Ranking Activaciones son la misma página con otra vista).
+  function esActual(href, ruta) {
+    var partes = String(href).split('?'), vista = /[?&]vista=([^&]*)/.exec(location.search);
+    if (normPath(partes[0]) !== ruta) return false;
+    var suya = /(?:^|&)vista=([^&]*)/.exec(partes[1] || '');
+    return (suya ? suya[1] : '') === (vista ? vista[1] : '');
+  }
+  function enlace(it, ruta, clase) {
+    var act = esActual(it.href, ruta);
+    return '<a href="' + esc(it.href) + '" class="' + clase + (act ? ' tn-item-activo' : '') + '"' +
+      (act ? ' aria-current="page"' : '') + '>' + esc(it.label) + '</a>';
+  }
+
   function render(nav, sesion) {
     var ruta = normPath(location.pathname);
     var u = sesion && sesion.user;                     // /api/auth/verify-server → { user: {...} }
@@ -134,15 +151,20 @@
     nav.innerHTML = GRUPOS.map(function (g) {
       var items = g.items.filter(function (it) { return visible(it, u); });
       if (!items.length) return '';
-      var activo = items.some(function (it) { return normPath(it.href) === ruta; });
+      var activo = items.some(function (it) { return normPath(it.href.split('?')[0]) === ruta; });
       var id = 'tn-menu-' + (n++);
       return '<div class="tn-grupo' + (activo ? ' tn-activo' : '') + '">' +
         '<button type="button" class="tn-btn" aria-expanded="false" aria-controls="' + id + '">' +
           esc(g.label) + '<i class="ph ph-caret-down" aria-hidden="true"></i></button>' +
         '<div class="tn-menu" id="' + id + '" hidden>' + items.map(function (it) {
-          var act = normPath(it.href) === ruta;
-          return '<a href="' + esc(it.href) + '" class="tn-item' + (act ? ' tn-item-activo' : '') + '"' +
-            (act ? ' aria-current="page"' : '') + '>' + esc(it.label) + '</a>';
+          var sub = (it.sub || []).filter(function (s) { return visible(s, u); });
+          if (!sub.length) return enlace(it, ruta, 'tn-item');
+          var subAct = sub.some(function (s) { return esActual(s.href, ruta); });
+          return '<div class="tn-con-sub' + (subAct ? ' tn-sub-activo' : '') + '">' +
+            enlace(it, ruta, 'tn-item tn-item-sub') +
+            '<div class="tn-submenu" role="group" aria-label="' + esc(it.label) + '">' +
+              sub.map(function (s) { return enlace(s, ruta, 'tn-item'); }).join('') +
+            '</div></div>';
         }).join('') + '</div></div>';
     }).join('');
   }

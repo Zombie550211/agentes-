@@ -211,21 +211,51 @@ async def _get_ranking_core(
             rows = r.mappings().all()
             # «Estado de las ventas» (página Ranking de Ventas): ventas del mes por el STATUS de
             # la venta (leads.status), no por el de comisión. Mismo mes, agentes y mercado.
+            # Va también por mercado para «Distribución por mercado» (una fila por status).
             r2 = await s.execute(text(f"""
-                SELECT LOWER(TRIM(COALESCE(status, ''))) AS st, COUNT(*) AS n
+                SELECT LOWER(TRIM(COALESCE(status, ''))) AS st,
+                       UPPER(TRIM(COALESCE(mercado, ''))) AS mk, COUNT(*) AS n,
+                       COALESCE(SUM(COALESCE(puntaje, 0)), 0) AS p
                 FROM leads
                 WHERE {where_status_sql}
-                GROUP BY LOWER(TRIM(COALESCE(status, '')))
+                GROUP BY LOWER(TRIM(COALESCE(status, ''))), UPPER(TRIM(COALESCE(mercado, '')))
             """), params)
+            # Ranking de Activaciones: ventas con status de la venta «Active» (mismo grupo que
+            # «Estado de las ventas»: active/completed/cerrada) y sus puntos, por agente.
+            r3 = await s.execute(text(f"""
+                SELECT agente AS agente_key, COALESCE(agente_nombre, agente) AS agente_fuente,
+                       LOWER(TRIM(COALESCE(status, ''))) AS st,
+                       COUNT(*) AS n, COALESCE(SUM(COALESCE(puntaje, 0)), 0) AS p
+                FROM leads
+                WHERE {where_status_sql}
+                GROUP BY agente, COALESCE(agente_nombre, agente), LOWER(TRIM(COALESCE(status, '')))
+            """), params)
+            filas_active = [f for f in r3.mappings().all() if _status_venta(f["st"]) == "active"]
             por_status: dict = {}
-            for st, n in r2.all():
+            por_status_mercado: dict = {}   # {status: {"ICON": n, "BAMO": n, "OTRO": n}}
+            # Lo mismo sumando el puntaje (vista Ranking de Activaciones)
+            por_status_puntos: dict = {}
+            por_status_mercado_puntos: dict = {}
+            for st, mk, n, p in r2.all():
                 k = _status_venta(st)
-                por_status[k] = por_status.get(k, 0) + int(n or 0)
+                n = int(n or 0)
+                p = float(p or 0)
+                por_status[k] = por_status.get(k, 0) + n
+                por_status_puntos[k] = por_status_puntos.get(k, 0) + p
+                mk = mk if mk in ("ICON", "BAMO") else "OTRO"
+                fila = por_status_mercado.setdefault(k, {})
+                fila[mk] = fila.get(mk, 0) + n
+                fila_p = por_status_mercado_puntos.setdefault(k, {})
+                fila_p[mk] = fila_p.get(mk, 0) + p
     except Exception as exc:
         import logging
         logging.getLogger("ranking").error("query error: %s", exc)
         rows = []
         por_status = {}
+        por_status_mercado = {}
+        por_status_puntos = {}
+        por_status_mercado_puntos = {}
+        filas_active = []
 
     # ── Aggregate in Python ────────────────────────────────────────
     # Agrupa por agente (username), separa ventas normales de colchón
@@ -275,6 +305,8 @@ async def _get_ranking_core(
                 "sumPuntaje": 0.0,
                 "sumPuntajeVentas": 0.0,
                 "sumPuntajeColchon": 0.0,
+                "ventasActive": 0,
+                "puntosActive": 0.0,
                 "sigs": set(),
             }
         entry = agg[key]
@@ -295,6 +327,15 @@ async def _get_ranking_core(
         # Preferir nombre de display más largo
         if len(agente_raw) > len(entry["nombreOriginal"]):
             entry["nombreOriginal"] = agente_raw
+
+    # Ventas con status «Active» por agente (Ranking de Activaciones). Solo a los agentes que
+    # ya están en el ranking: así la vista de ventas no cambia.
+    for f in filas_active:
+        ak = str(f["agente_key"] or "")
+        key = _norm_strip(ak) if ak else _norm_strip(str(f["agente_fuente"] or ""))
+        if key in agg:
+            agg[key]["ventasActive"] += int(f["n"] or 0)
+            agg[key]["puntosActive"] += float(f["p"] or 0)
 
     # ── Enrich with user data ──────────────────────────────────────
     try:
@@ -369,6 +410,8 @@ async def _get_ranking_core(
             "ventas":           ventas,
             "colchon":          colchon,
             "activas":          activas,
+            "ventasActive":     int(item["ventasActive"]),
+            "puntosActive":     round(float(item["puntosActive"]), 2),
             "total":            total,
             "puntos":           puntos,
             "puntos_ventas":    puntos_ventas,
@@ -396,6 +439,10 @@ async def _get_ranking_core(
             "collectionUsed": "leads",
             "porStatus":   por_status,
             "porMercado":  por_mercado,
+            "porStatusMercado": por_status_mercado,
+            "porStatusPuntos": {k: round(v, 2) for k, v in por_status_puntos.items()},
+            "porStatusMercadoPuntos": {k: {m: round(v, 2) for m, v in f.items()}
+                                       for k, f in por_status_mercado_puntos.items()},
         },
     }
     _cache[cache_key] = {"ts": time.time(), "response": response}
@@ -493,7 +540,11 @@ async def ranking_tablero(
             "ventas":  sum(int(a.get("ventas") or 0) for a in ag),
             "puntos":  round(sum(float(a.get("puntos") or 0) for a in ag), 2),
             "activas": sum(int(a.get("activas") or 0) for a in ag),
+            "ventasActive": sum(int(a.get("ventasActive") or 0) for a in ag),
+            "puntosActive": round(sum(float(a.get("puntosActive") or 0) for a in ag), 2),
             "enMeta":  sum(1 for a in ag if float(a.get("puntos") or 0) >= META_AGENTE),
+            # Ranking de Activaciones: en meta con los puntos de sus ventas «Active»
+            "enMetaActive": sum(1 for a in ag if float(a.get("puntosActive") or 0) >= META_AGENTE),
         }
 
     serie = [{"month": f"{yy}-{mm:02d}", **resumen(r)} for (yy, mm), r in zip(meses, previos)]
@@ -508,7 +559,10 @@ async def ranking_tablero(
         # Del mes anterior solo lo que usa la página (flechas y comparación de puntos).
         "anterior": [
             {"nombreNormalizado": a.get("nombreNormalizado"), "username": a.get("username"),
-             "nombre": a.get("nombre"), "puntos": a.get("puntos"), "ventas": a.get("ventas")}
+             "nombre": a.get("nombre"), "puntos": a.get("puntos"), "ventas": a.get("ventas"),
+             # vista Ranking de Activaciones (?vista=activaciones)
+             "activas": a.get("activas"), "ventasActive": a.get("ventasActive"),
+             "puntosActive": a.get("puntosActive")}
             for a in (anterior.get("ranking") or [])
         ],
         "serie": serie,
