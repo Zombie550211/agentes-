@@ -179,7 +179,8 @@
   // arriba sale desvaneciéndose y por abajo entra la siguiente.
   // La flecha compara el lugar de hoy con el del mismo periodo del mes anterior.
   var PUESTOS = [                   // ancho %, alto px, letra px
-    [92, 60, 17], [86, 56, 16], [81, 52, 15.5], [77, 48, 14.5], [74, 46, 14], [71, 44, 13.5], [68, 42, 13],
+    // Se angostan poco (de 96 % a 80 %) para que el nombre se lea también en las de abajo.
+    [96, 60, 17], [93, 56, 16], [90, 52, 15.5], [87, 48, 14.5], [85, 46, 14], [82, 44, 13.5], [80, 42, 13],
   ];
   var SEP = 10;
   var carrusel = { filas: [], ini: 0 };
@@ -198,6 +199,20 @@
     liston.style.fontSize = (largo <= 8 ? 20 : largo <= 11 ? 16.5 : largo <= 14 ? 14 : largo <= 18 ? 12 : 10.5) + 'px';
     liston.title = gan ? '1.er lugar: ' + (gan.nombre || '') + ' · ' + num(gan[VAL]) + ' ' + UNI +
       (ACT ? ' · ' + num(gan.puntosActive) + ' pts' : '') : '';
+    // Cifras del 1.er lugar bajo la insignia: ventas (o activas) y puntos (o puntos activos).
+    var datos = $('rv-gan-datos');
+    datos.textContent = '';
+    datos.hidden = !gan;
+    if (gan) {
+      var c1 = el('span'), c2 = el('span');
+      c1.appendChild(el('b', null, num(ACT ? gan.ventasActive : gan.ventas)));
+      c1.appendChild(document.createTextNode(' ' + (ACT ? 'activas' : 'ventas')));
+      c2.appendChild(el('b', null, num(ACT ? gan.puntosActive : gan.puntos)));
+      c2.appendChild(document.createTextNode(' pts'));
+      datos.appendChild(c1);
+      datos.appendChild(el('i', null, '·'));
+      datos.appendChild(c2);
+    }
     $('rv-gan-t').textContent = gan ? 'Ranking del mes. 1.er lugar: ' + (gan.nombre || '') + ', ' + num(gan[VAL]) + ' ' + UNI_LARGA : 'Ranking del mes';
     if (agentes.length < 2) {
       ol.style.height = '';
