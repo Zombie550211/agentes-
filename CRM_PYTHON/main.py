@@ -779,6 +779,12 @@ _MIGRATIONS: list[tuple[str, str]] = [
         ADD COLUMN mercado VARCHAR(10) NOT NULL DEFAULT 'ICON' AFTER fecha,
         DROP PRIMARY KEY,
         ADD PRIMARY KEY (team, fecha, mercado)"""),
+    # Status de comisión en Líneas (15-dic-2026): mismo catálogo que residencial
+    # (estado_comision.LISTA), por cliente y por línea ({"0": "ACTIVE", ...}).
+    # Solo informativo: no mueve KPIs ni ranking de Líneas.
+    ("0114_lineas_status_comision", """ALTER TABLE lineas_clientes
+        ADD COLUMN status_comision VARCHAR(40) NULL,
+        ADD COLUMN lineas_status_comision JSON NULL"""),
 ]
 
 # Subcadenas de error MySQL que significan "el objeto ya existe" → la migración

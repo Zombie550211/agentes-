@@ -369,7 +369,9 @@ def _fmt_lc(row) -> dict:
             except (ValueError, TypeError): d[col] = []
         elif v is None:
             d[col] = []
-    for col in ("lineas_status", "lines_data"):
+    for col in ("lineas_status", "lines_data", "lineas_status_comision"):
+        if col == "lineas_status_comision" and col not in d:
+            continue  # solo viene en la lista de clientes (GET /api/lineas-team)
         v = d.get(col)
         if isinstance(v, str):
             try: d[col] = json.loads(v)
@@ -1093,6 +1095,7 @@ async def lineas_team_list(
                    telefono_principal, numero_cuenta,
                    (pin_seguridad IS NOT NULL AND pin_seguridad <> '') AS tiene_pin, direccion,
                    telefonos, lineas_status, lines_data, servicios, imagen_url, autopago,
+                   status_comision, lineas_status_comision,
                    created_at
             FROM lineas_clientes
             {where_sql}
@@ -1177,6 +1180,60 @@ async def lineas_team_line_status(body: LineStatusBody, user: dict = Depends(cur
     _cache_invalidate()
     return {"success": True, "message": "Estado de línea actualizado",
             "lineIndex": idx, "status": new_status}
+
+
+# ── Status de comisión (por cliente y por línea) ─────────────────────
+# Mismo catálogo que residencial (estado_comision.LISTA). Lo cambian quienes gestionan
+# o supervisan Líneas, cada uno dentro de su alcance (_ensure_can_modify).
+
+class LineasStatusComisionBody(BaseModel):
+    id:              str
+    status_comision: str
+    lineIndex:       Optional[int] = None   # None = el del cliente; 0.. = el de esa línea
+
+
+def _puede_status_comision_lineas(user: dict) -> bool:
+    return _is_admin_bo_lineas(user) or rbac.tiene(user, "lineas.supervisar")
+
+
+@router.put("/api/lineas-team/status-comision")
+async def lineas_team_status_comision(body: LineasStatusComisionBody,
+                                      user: dict = Depends(current_user)):
+    from estado_comision import normalizar as normalizar_comision
+    if not _puede_status_comision_lineas(user):
+        raise HTTPException(403, "No autorizado")
+    nuevo = normalizar_comision(body.status_comision)
+    if not nuevo:
+        raise HTTPException(400, "Status de comisión no válido")
+    try:
+        mid = int(body.id)
+    except (ValueError, TypeError):
+        raise HTTPException(400, "ID inválido")
+    idx = body.lineIndex
+    if idx is not None and not (0 <= idx < 100):
+        raise HTTPException(400, "Línea inválida")
+
+    async with AsyncSessionLocal() as s:
+        await _ensure_can_modify(s, mid, user)
+        if idx is None:
+            r = await s.execute(text(
+                "UPDATE lineas_clientes SET status_comision = :sc, updated_at = :now WHERE id = :id"),
+                {"sc": nuevo, "now": _utcnow(), "id": mid})
+        else:
+            r = await s.execute(text("""
+                UPDATE lineas_clientes
+                SET lineas_status_comision = JSON_SET(COALESCE(lineas_status_comision, JSON_OBJECT()),
+                                                      CONCAT('$.\"', :idx, '\"'), :sc),
+                    updated_at = :now
+                WHERE id = :id
+            """), {"idx": str(idx), "sc": nuevo, "now": _utcnow(), "id": mid})
+        await s.commit()
+        if r.rowcount == 0:
+            raise HTTPException(404, "Registro no encontrado")
+
+    _cache_invalidate()
+    return {"success": True, "message": "Status de comisión actualizado",
+            "lineIndex": idx, "status_comision": nuevo}
 
 
 # ── LLAMADAS DE VERIFICACIÓN / SEGUIMIENTO (líneas) ─────────────────

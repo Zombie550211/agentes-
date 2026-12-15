@@ -389,3 +389,40 @@
   position: absolute; inset: 0; opacity: 0; cursor: pointer;
   background: transparent !important; border: 0 !important;
 }
+
+
+/* ── Status de comisión (por cliente y por línea) ──
+   Mismos colores que residencial (clases sis-* de css/ventas/clientes.css, que esta
+   página no carga). Píldora con el select invisible encima, como .fc-line-status. */
+.fc-com {
+  --sel-texto: #3c4043; --sel-fondo: #e8eaed; --sel-borde: #c8ccd1;
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  font-size: 12px; font-weight: 600; letter-spacing: .02em;
+  color: var(--sel-texto); background: var(--sel-fondo); border: 1px solid var(--sel-borde);
+}
+.fc-com.sis-verde     { --sel-texto:#11734b; --sel-fondo:#d4edbc; --sel-borde:#a9d68a; }
+.fc-com.sis-verde-osc { --sel-texto:#fff;    --sel-fondo:#11734b; --sel-borde:#11734b; }
+.fc-com.sis-rojo      { --sel-texto:#b10202; --sel-fondo:#ffcfc9; --sel-borde:#f5a59b; }
+.fc-com.sis-rojo-osc  { --sel-texto:#fff;    --sel-fondo:#b10202; --sel-borde:#b10202; }
+.fc-com.sis-amarillo  { --sel-texto:#473821; --sel-fondo:#ffe5a0; --sel-borde:#f0cc6a; }
+.fc-com.sis-azul      { --sel-texto:#0a53a8; --sel-fondo:#bfe1f6; --sel-borde:#8ec5ea; }
+.fc-com.sis-morado    { --sel-texto:#5a3286; --sel-fondo:#e6cff2; --sel-borde:#cfa8e4; }
+.fc-com.sis-naranja   { --sel-texto:#753800; --sel-fondo:#ffc8aa; --sel-borde:#f3a77d; }
+.fc-com.sis-oficina   { --sel-texto:#fff;    --sel-fondo:#14212a; --sel-borde:#14212a; }
+.fc-com.sis-nada      { --sel-texto:#8a9199; --sel-fondo:transparent; --sel-borde:#d5d9de; font-weight: 500; }
+.fc-com-edit { cursor: pointer; }
+.fc-com-edit::after {
+  content: ""; width: 6px; height: 6px; margin-left: 2px; flex: none;
+  border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); opacity: .7;
+}
+.fc .fc-row .fc-val .fc-com select.com-sel,
+.fc-com select.com-sel {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  opacity: 0 !important; cursor: pointer; padding: 0 !important; margin: 0 !important;
+  background: transparent !important; border: 0 !important;
+}
+.fc-com select.com-sel:disabled { cursor: progress; }
+.fc-com:focus-within { outline: 2px solid var(--sel-borde); outline-offset: 2px; }
+.lc-com { font-size: 11px; padding: 3px 9px; }

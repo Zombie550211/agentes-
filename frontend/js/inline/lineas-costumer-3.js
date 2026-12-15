@@ -353,6 +353,38 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
         const r = getUserRole();
         return r.includes('admin') || r.includes('administrador') || r.includes('backoffice') || r.includes('rol_icon');
       }
+      /* ── Status de comisión (por cliente y por línea) ──
+         Mismo catálogo y colores que residencial (js/ventas/costumer-main.js y
+         CRM_PYTHON/estado_comision.py). Lo cambian gestión y supervisores; el servidor
+         lo vuelve a comprobar (PUT /api/lineas-team/status-comision). */
+      const LISTA_COMISION=['ACTIVE','CANCEL','COLLECTION','HOLD','IL','FES','REC AUD','CHECK','CXNC','EDAB','ACTIVE BY SYSTEM','CHB ALERT','CUENTA SUSPENDIDA','CASO PTE','CHB','CANCEL BY SYSTEM','SNAR','NO SE PUEDE VALIDAR','ACTIVE BY FASTGM','NEXT PAY','PENDING','OFICINA','RESERVA','REPRO','CHARGEBACK'];
+      const COLOR_COMISION={
+        'ACTIVE':'verde','ACTIVE BY SYSTEM':'verde-osc','ACTIVE BY FASTGM':'verde-osc',
+        'CANCEL':'rojo','CANCEL BY SYSTEM':'rojo','CHARGEBACK':'rojo','NO SE PUEDE VALIDAR':'rojo-osc','CASO PTE':'rojo-osc',
+        'HOLD':'amarillo','COLLECTION':'amarillo','NEXT PAY':'amarillo',
+        'CXNC':'azul','PENDING':'azul','FES':'morado',
+        'CUENTA SUSPENDIDA':'naranja','CHB':'naranja','CHB ALERT':'naranja','OFICINA':'oficina'
+      };
+      function comisionCls(v){ return v ? 'sis-'+(COLOR_COMISION[v]||'gris') : 'sis-nada'; }
+      function canEditComision(){ return canEditStatus() || getUserRole().includes('supervisor'); }
+      // Valor guardado del cliente (lineIndex null) o de una línea.
+      function comisionDe(it, lineIndex){
+        const v = lineIndex==null ? it.status_comision : ((it.lineas_status_comision||{})[String(lineIndex)]);
+        const s = String(v||'').trim().toUpperCase();
+        return LISTA_COMISION.includes(s) ? s : '';
+      }
+      // Píldora con el color del status; si se puede editar, lleva el select encima.
+      function comisionHTML(docId, valor, lineIndex){
+        const txt = valor || 'Sin status';
+        const sel = canEditComision()
+          ? `<select class="com-sel" data-id="${escH(String(docId))}" data-line="${lineIndex==null?'':lineIndex}" aria-label="Status de comisión${lineIndex==null?'':' de la línea '+(lineIndex+1)}">
+               ${valor?'':'<option value="" selected>Sin status</option>'}
+               ${LISTA_COMISION.map(o=>`<option value="${o}" ${o===valor?'selected':''}>${o}</option>`).join('')}
+             </select>`
+          : '';
+        return `<span class="fc-com ${comisionCls(valor)}${sel?' fc-com-edit':''}"><span class="fc-com-txt">${escH(txt)}</span>${sel}</span>`;
+      }
+
       function canDelete(){
         const r = getUserRole();
         return r.includes('admin') || r.includes('administrador') || r.includes('backoffice') || r.includes('rol_icon');
@@ -880,6 +912,7 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
                 </div>
                 <div class="lc-actions">
                   ${_isColchon ? '<span class="lc-tag">🛏 Colchón</span>' : ''}
+                  <span class="fc-com lc-com ${comisionCls(comisionDe(it))}" data-com-cliente="${escH(String(docId))}" title="Status de comisión"><span class="fc-com-txt">${escH(comisionDe(it)||'Sin status')}</span></span>
                   <label class="lc-pill" style="--c:${fcColorEstadoPlano(statusLower)}">
                     <span>${escH(fcEtiquetaEstado(statusLower))}</span>
                     ${editable ? '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5l3 3 3-3"/></svg>' : ''}
@@ -965,6 +998,10 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
                             </select>
                             <svg class="fc-chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5l5 5-5 5"/></svg>
                           </div>
+                        </div>
+                        <div class="fc-row">
+                          <label>Status comisión</label>
+                          <div class="fc-val">${comisionHTML(docId, comisionDe(it), null)}</div>
                         </div>
                         <div class="fc-row">
                           <label>Líneas</label>
@@ -1103,6 +1140,10 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
                     </label>
                   </div>
 
+                  <div class="fc-row fc-line-view">
+                    <label>Status comisión</label>
+                    <div class="fc-val">${comisionHTML(docId, comisionDe(it, i), i)}</div>
+                  </div>
                   <div class="fc-row fc-line-view">
                     <label>Servicio</label>
                     <div class="fc-val"><span class="fc-fijo line-serv-display">${escH(servicio || 'N/A')}</span></div>
@@ -1648,6 +1689,49 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
               showNotification('Línea actualizada correctamente', 'success');
             } catch(err) {
               if (msgEl) { msgEl.textContent = 'Error: '+err.message; msgEl.style.color = '#dc2626'; }
+            }
+          });
+        });
+
+        // Status de comisión (cliente o línea): se guarda al elegirlo.
+        document.querySelectorAll('.com-sel').forEach(select => {
+          select.addEventListener('click', e => e.stopPropagation());
+          select.addEventListener('change', async function(e) {
+            e.stopPropagation();
+            const clientId = this.dataset.id;
+            const line = this.dataset.line === '' ? null : parseInt(this.dataset.line, 10);
+            const nuevo = this.value;
+            const item = allItems.find(x => String(x._id || x.id) === clientId);
+            const previo = item ? comisionDe(item, line) : '';
+            if (!nuevo) { this.value = previo; return; }
+            this.disabled = true;
+            try {
+              const r = await fetch('/api/lineas-team/status-comision', {
+                method: 'PUT', credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: clientId, status_comision: nuevo, lineIndex: line })
+              });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok || !j.success) throw new Error(j.detail || j.message || 'No se pudo guardar');
+              if (item) {
+                if (line == null) item.status_comision = nuevo;
+                else { item.lineas_status_comision = item.lineas_status_comision || {}; item.lineas_status_comision[String(line)] = nuevo; }
+              }
+              // Repintar la píldora (y la de la fila del cliente si es el del cliente)
+              const pintar = el => {
+                if (!el) return;
+                el.className = el.className.replace(/\bsis-[a-z-]+/g, '').trim() + ' ' + comisionCls(nuevo);
+                const t = el.querySelector('.fc-com-txt'); if (t) t.textContent = nuevo;
+              };
+              pintar(this.closest('.fc-com'));
+              if (line == null) pintar(document.querySelector('[data-com-cliente="' + CSS.escape(clientId) + '"]'));
+              const opVacia = this.querySelector('option[value=""]'); if (opVacia) opVacia.remove();
+              showNotification('Status de comisión ' + (line == null ? 'del cliente' : 'de la línea ' + (line + 1)) + ': ' + nuevo, 'success');
+            } catch (err) {
+              this.value = previo;
+              showNotification('Error al guardar el status de comisión: ' + err.message, 'error');
+            } finally {
+              this.disabled = false;
             }
           });
         });
