@@ -28,6 +28,17 @@ def test_venta_nueva_entra_pending_y_repro_entra_repro():
     assert ec.inicial_para("Repro") == "REPRO"
 
 
+@pytest.mark.parametrize("status, team, esperado", [
+    ("PENDING", "BACKOFFICE", "OFICINA"),
+    ("REPRO", " backoffice ", "OFICINA"),     # BACKOFFICE gana a Repro; sin importar mayúsculas
+    ("PENDING", "Gerson", ec.inicial_para("PENDING")),
+    ("REPRO", "", ec.inicial_para("REPRO")),
+])
+def test_team_backoffice_entra_en_oficina(status, team, esperado):
+    from routers.ventas.leads import comision_de_alta
+    assert comision_de_alta(status, team) == esperado
+
+
 def test_normalizar_solo_acepta_valores_de_lista():
     assert ec.normalizar(" active ") == "ACTIVE"
     assert ec.normalizar("INVENTADO") == ""

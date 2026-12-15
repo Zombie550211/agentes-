@@ -50,6 +50,11 @@
             });
           }
         }catch(e){}
+        // Team BACKOFFICE: el servidor registra estas ventas directo en status OFICINA.
+        if(!Array.from(supSel.options).some(o=>o.value.toUpperCase()==='BACKOFFICE')){
+          const bo = document.createElement('option'); bo.value = 'BACKOFFICE'; bo.textContent = 'BACKOFFICE';
+          supSel.appendChild(bo);
+        }
         // Auto-seleccionar el supervisor del usuario logueado
         try{
           const ud = JSON.parse(localStorage.getItem('user')||sessionStorage.getItem('user')||'{}');

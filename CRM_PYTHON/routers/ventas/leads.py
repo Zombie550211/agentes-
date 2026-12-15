@@ -597,6 +597,18 @@ async def _count_llamadas_vencidas(user: dict) -> int:
         return 0  # si la tabla/columnas aún no existen, no bloquear
 
 
+# Team del formulario residencial cuyas ventas entran con status de comisión OFICINA.
+TEAM_BACKOFFICE = "BACKOFFICE"
+
+
+def comision_de_alta(status, supervisor) -> str:
+    """Status de comisión con que entra una venta nueva: OFICINA si el team elegido
+    es BACKOFFICE; si no, el inicial según su status (estado_comision.inicial_para)."""
+    if str(supervisor or "").strip().upper() == TEAM_BACKOFFICE:
+        return "OFICINA"
+    return comision_inicial_para(status)
+
+
 @router.post("/api/leads")
 async def create_lead(body: LeadCreateBody, user: dict = Depends(current_user)):
     rbac.exigir_status_admin(user, body.status)
@@ -650,7 +662,9 @@ async def create_lead(body: LeadCreateBody, user: dict = Depends(current_user)):
     from casos import riesgo_por_status
     # Toda venta entra con el status de comisión inicial (REPRO si la mandan como Repro: no
     # cuenta como venta); `status` se guarda tal cual, solo informativo (estado_comision.py).
-    _sc_inicial = comision_inicial_para(body.status)
+    _sc_inicial = comision_de_alta(body.status, body.supervisor)
+    if _sc_inicial == "OFICINA":
+        body = body.model_copy(update={"supervisor": TEAM_BACKOFFICE})
     _rcx = riesgo_por_status(_sc_inicial)
 
     async with AsyncSessionLocal() as s:
