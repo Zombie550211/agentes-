@@ -818,6 +818,8 @@ async def lineas_team_update(body: LineasTeamUpdateBody, user: dict = Depends(cu
 
     if body.line_index is not None:
         li = int(body.line_index)
+        if li < 0 or li > 50:
+            raise HTTPException(400, "line_index fuera de rango")
         if body.line_telefono is not None:
             clean_tel = re.sub(r"\D+", "", str(body.line_telefono))
             params["ltel"] = clean_tel
@@ -827,6 +829,11 @@ async def lineas_team_update(body: LineasTeamUpdateBody, user: dict = Depends(cu
         if body.line_servicio is not None:
             params["lserv"] = body.line_servicio.strip().upper()
             params["lserv_path"] = f"$[{li}].servicio"
+            # La lista de clientes, las estadísticas y el consolidado leen el servicio de la
+            # columna `servicios` (un elemento por línea). Antes solo se cambiaba lines_data:
+            # se guardaba, pero la ficha seguía mostrando el servicio viejo al recargar.
+            params["lserv_path1"] = f"$[{li}]"
+            sets.append("servicios = JSON_SET(COALESCE(servicios, JSON_ARRAY()), :lserv_path1, :lserv)")
         if body.line_telefono is not None and body.line_servicio is not None:
             sets.append("lines_data = JSON_SET(JSON_SET(COALESCE(lines_data, JSON_ARRAY()), :ltel_path2, :ltel), :lserv_path, :lserv)")
         elif body.line_telefono is not None:

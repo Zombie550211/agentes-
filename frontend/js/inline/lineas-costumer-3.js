@@ -1672,6 +1672,10 @@ var _acc=CRMAcciones.attr, _accEL=CRMAcciones.EL, _accEV=CRMAcciones.EV, _accCHK
                 if (!item.lines_data[lineIndex]) item.lines_data[lineIndex] = {};
                 item.lines_data[lineIndex].telefono = telInput.value.trim();
                 item.lines_data[lineIndex].servicio = servInput.value.trim();
+                // La ficha pinta el servicio desde `servicios`: sin esto, al volver a
+                // pintarse la tabla regresaba el servicio anterior.
+                if (!Array.isArray(item.servicios)) item.servicios = [];
+                item.servicios[lineIndex] = servInput.value.trim().toUpperCase();
               }
               // Actualizar display de teléfono en la card
               const card = form.closest('.line-card');
