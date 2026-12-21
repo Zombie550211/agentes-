@@ -115,18 +115,13 @@
     var conVentas = agentes.filter(function (a) { return (a.ventas || 0) > 0; }).length;
     var meta = META_AGENTE * conVentas;
     var avance = meta > 0 ? puntos / meta * 100 : 0;
-    // En la vista de activaciones, la meta se mide con los puntos activos (ventas «Active»).
-    var enMeta = agentes.filter(function (a) { return (ACT ? a.puntosActive : a.puntos) >= META_AGENTE; }).length;
 
-    // Tarjetas
+    // Tarjetas (la tercera es la gráfica comparativa; ya no hay tarjeta «Agentes en meta»)
     $('k-puntos').textContent = num(ACT ? suma(agentes, 'puntosActive') : puntos);
     $('k-ventas').textContent = num(ACT ? suma(agentes, 'ventasActive') : ventas);
-    $('k-enmeta').textContent = enMeta;
-    $('k-enmeta-de').textContent = 'de ' + agentes.length;
 
     graficaMeses($('k-puntos-g'), d.serie, ACT ? 'puntosActive' : 'puntos', num, ACT ? 'Puntos activos por mes' : 'Puntos por mes');
     graficaMeses($('k-ventas-g'), d.serie, ACT ? 'ventasActive' : 'ventas', num, ACT ? 'Ventas activas por mes' : 'Ventas por mes');
-    graficaMeses($('k-enmeta-g'), d.serie, ACT ? 'enMetaActive' : 'enMeta', String, 'Agentes en meta por mes');
 
     ranking(agentes, lista(d.ant));
     comparativa(d.serie);
@@ -327,7 +322,8 @@
       if (txt != null) e.textContent = txt;
       return e;
     }
-    var W = 288, H = 170, ARR = 26, ABA = 18, n = serie.length;
+    // Va en la fila de tarjetas: más baja que cuando estaba en el panel derecho.
+    var W = 288, H = 124, ARR = 22, ABA = 16, n = serie.length;
     var alto = H - ARR - ABA, paso = W / n, ancho = Math.min(paso * 0.5, 28);
     // Activaciones: puntos de las ventas «Active» por mes; ventas: ventas activas por mes.
     var vals = serie.map(function (s) { return s.r ? (ACT ? s.r.puntosActive : s.r.activas) : null; });

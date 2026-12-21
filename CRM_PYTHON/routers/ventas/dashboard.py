@@ -35,6 +35,12 @@ async def dashboard_home(user: dict = Depends(current_user)):
     username = (user.get("name") or user.get("username") or "").strip().lower()
     is_adm_bo = rbac.tiene(user, "paneles.ver_todo")
 
+    # Clientes con nombre y teléfono (llamadas pendientes, actividad, mapa): administración y
+    # back office ven los de todos; los demás, solo los suyos. Antes iban los de todo el CRM a
+    # cualquier usuario con sesión, aunque ninguna pantalla los mostrara.
+    _yo = {"yo1": username, "yo2": (user.get("username") or "").strip().lower()}
+    _solo_suyos = "" if is_adm_bo else "AND LOWER(TRIM(COALESCE(agente_nombre,''))) IN (:yo1, :yo2)"
+
     start, _end = _month_range(_sv.year, _sv.month)
     # Usar el primer día del mes siguiente para capturar todas las horas del último día
     _nm = _sv.month + 1 if _sv.month < 12 else 1
@@ -148,7 +154,7 @@ async def dashboard_home(user: dict = Depends(current_user)):
             servs_rows = r4.mappings().all()
 
             # ── 5. Actividades recientes — ordenadas por última modificación ─
-            r5 = await s.execute(text("""
+            r5 = await s.execute(text(f"""
                 SELECT nombre_cliente, agente_nombre, servicios, created_at,
                        GREATEST(COALESCE(updated_at, created_at), created_at) AS actividad_at
                 FROM leads
@@ -156,9 +162,10 @@ async def dashboard_home(user: dict = Depends(current_user)):
                     'CANCELLED','CANCELADO','CANCELADA','CANCEL','HOLD','RESERVA'
                   )
                   AND GREATEST(COALESCE(updated_at, created_at), created_at) >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+                  {_solo_suyos}
                 ORDER BY actividad_at DESC
                 LIMIT 20
-            """))
+            """), _yo)
             act_rows = r5.mappings().all()
 
             # ── 6. Mapa de clientes — leads con coordenadas geocodificadas ──
@@ -184,23 +191,24 @@ async def dashboard_home(user: dict = Depends(current_user)):
             # ── 7. Llamadas pendientes — verificación/seguimiento (vista global) ──
             # Mismos criterios que routers/ventas/leads.py (_LLAMADAS_DUE_SQL) pero sin
             # filtrar por agente: aquí es una visualización general del dashboard.
-            r7 = await s.execute(text("""
+            r7 = await s.execute(text(f"""
                 SELECT id, nombre_cliente, telefono_principal, telefono, status_grupo AS status,
                        agente_nombre,
                        COALESCE(llamadas_realizadas,0) AS llamadas_realizadas,
                        fecha_completed, fecha_ultima_llamada, llamada_cliente
                 FROM leads
                 WHERE
-                    (LOWER(COALESCE(status_grupo,'')) LIKE '%cancel%'
+                   ((LOWER(COALESCE(status_grupo,'')) LIKE '%cancel%'
                      AND COALESCE(llamada_cliente,'') = 'Pendiente'
                      AND COALESCE(llamadas_realizadas,0) = 0)
                     OR
                     (LOWER(COALESCE(status_grupo,'')) LIKE '%complet%'
                      AND fecha_completed IS NOT NULL
-                     AND COALESCE(llamadas_realizadas,0) < 2)
+                     AND COALESCE(llamadas_realizadas,0) < 2))
+                  {_solo_suyos}
                 ORDER BY COALESCE(fecha_ultima_llamada, fecha_completed, created_at) ASC
                 LIMIT 200
-            """))
+            """), _yo)
             llamadas_rows = r7.mappings().all()
 
     except Exception as e:
@@ -423,7 +431,7 @@ async def dashboard_home(user: dict = Depends(current_user)):
         "top_productos":          top_productos,
         "actividades_recientes":  actividades,
         "llamadas_pendientes":    llamadas_pendientes,
-        "mapa_clientes": _build_map_pins(map_rows),
+        "mapa_clientes": _build_map_pins(map_rows) if is_adm_bo else [],
         "meta": {
             "mes":       _sv.month,
             "anio":      _sv.year,

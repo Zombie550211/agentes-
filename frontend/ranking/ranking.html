@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/css/componentes/transicion.css?v=20261008a">
   <link rel="preload" href="/images/ranking/insignia-1.png" as="image">
   <link rel="preload" href="/fonts/ChickenPie.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/css/ranking/ranking-ventas.css?v=20261213m">
+  <link rel="stylesheet" href="/css/ranking/ranking-ventas.css?v=20261214c">
   <!-- Transición entre páginas: en el <head> y sin defer, para que no parpadee. -->
   <script src="/js/layout/transicion.js?v=20261105a"></script>
   <script src="/js/core/fetch-interceptor.js" defer></script>
@@ -64,10 +64,14 @@
         <div class="rv-kpi-v"><b id="k-puntos">—</b><span class="rv-kpi-u">pts</span></div>
         <div class="rv-gm" id="k-puntos-g" role="img"></div>
       </article>
-      <article class="rv-card rv-kpi">
-        <div class="rv-kpi-t">Agentes en meta</div>
-        <div class="rv-kpi-v"><b id="k-enmeta">—</b><span class="rv-kpi-u" id="k-enmeta-de"></span></div>
-        <div class="rv-gm" id="k-enmeta-g" role="img"></div>
+      <!-- Gráfica comparativa (antes iba en el panel derecho; reemplaza a «Agentes en meta») -->
+      <article class="rv-card rv-kpi rv-kpi-comp" aria-labelledby="rv-estado-t">
+        <div class="rv-kpi-t" id="rv-estado-t">Gráfica comparativa</div>
+        <div class="rv-est" id="rv-est" role="img"></div>
+        <ul class="rv-leyenda rv-leyenda-fila" aria-hidden="true">
+          <li><span class="rv-punto rv-azul-b"></span><span class="rv-ley-t">Ventas activas</span></li>
+          <li><span class="rv-ley-linea"></span><span class="rv-ley-t">Tendencia</span></li>
+        </ul>
       </article>
       <article class="rv-card rv-kpi rv-kpi-res" aria-labelledby="rv-ins-t">
         <div class="rv-kpi-t" id="rv-ins-t">Resumen</div>
@@ -99,16 +103,6 @@
       </div>
 
       <aside class="rv-col rv-lado">
-        <!-- Gráfica comparativa -->
-        <section class="rv-card" aria-labelledby="rv-estado-t">
-          <div class="rv-card-cab"><h2 id="rv-estado-t">Gráfica comparativa</h2></div>
-          <div class="rv-est" id="rv-est" role="img"></div>
-          <ul class="rv-leyenda rv-leyenda-fila" aria-hidden="true">
-            <li><span class="rv-punto rv-azul-b"></span><span class="rv-ley-t">Ventas activas</span></li>
-            <li><span class="rv-ley-linea"></span><span class="rv-ley-t">Tendencia</span></li>
-          </ul>
-        </section>
-
         <!-- Estado de las ventas: por STATUS de la venta (no el de comisión) -->
         <section class="rv-card" aria-labelledby="rv-status-t">
           <div class="rv-card-cab"><h2 id="rv-status-t">Estado de las ventas</h2></div>
@@ -137,7 +131,7 @@
 <script src="/js/layout/topnav.js?v=20261213a" defer></script>
 <script src="/js/layout/topbar-acciones.js?v=20261106a" defer></script>
 <script src="/js/componentes/llamadas-bloqueo.js" defer></script>
-<script src="/js/ranking/ranking-ventas.js?v=20261213m" defer></script>
+<script src="/js/ranking/ranking-ventas.js?v=20261214a" defer></script>
 <script src="/js/core/crm-config.js?v=20261106a" defer></script>
 <script src="/js/core/inactivity-manager.js?v=20261106a" defer></script>
 <script src="/js/core/crm-init.js" defer></script>

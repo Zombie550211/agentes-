@@ -79,10 +79,6 @@ ACCIONES = [
     # ── Monitoreo ──
     ("monitoreo.gestionar_todos", "Monitoreo", "Marcar faltas de todos los equipos", "", [ADMIN, BO]),
     ("monitoreo.su_equipo", "Monitoreo", "Marcar faltas de su equipo", "", [SUP, SUP_LIN]),
-    # ── Llamadas y ventas por team ──
-    ("llamadas_ventas.ver", "Llamadas y ventas", "Ver Llamadas y Ventas por Team", "", [ADMIN, BO, SUP, SUP_LIN]),
-    ("llamadas_ventas.editar_todos", "Llamadas y ventas", "Editar Llamadas y Ventas de todos los equipos",
-     "Sin este permiso, solo las de su equipo.", [ADMIN, BO]),
     # ── Transferencias (ver) ──
     ("transferencias.ver_todas", "Transferencias", "Ver y cerrar las transferencias de todos", "", [ADMIN, BO]),
     ("transferencias.su_equipo", "Transferencias", "Ver las transferencias de su equipo", "", [SUP, SUP_LIN]),

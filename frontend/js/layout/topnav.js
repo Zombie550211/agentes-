@@ -16,7 +16,7 @@
  *    secciones. Lo de abajo es la regla anterior por rol, que queda de respaldo.
  *  - rol: algunas opciones solo para administración ('admin': Facturación y Permisos, cuyas
  *    APIs exigen ADMIN_ROLES), para administración y back office ('gestion': Tiempo
- *    laboral) o para ellos y los supervisores ('equipo': Llamadas y Ventas por Team).
+ *    laboral) o para ellos y los supervisores ('equipo', hoy sin opciones).
  * Un grupo sin opciones visibles no se muestra. Es solo navegación: cada página y su API
  * vuelven a comprobar el permiso.
  */
@@ -55,7 +55,6 @@
       { label: 'Lista de Clientes', href: '/ventas/costumer.html', seccion: 'res' },
       { label: 'Reporte de instalaciones', href: '/ventas/reporte-instalaciones.html', seccion: 'res', roles: 'admin', accion: 'ventas.status_administrador' },
       { label: 'Promociones activas', href: '/ventas/promociones-validas.html', seccion: 'res' },
-      { label: 'Llamadas y Ventas por Team', href: '/ventas/llamadas-ventas.html', seccion: 'res', roles: 'equipo', accion: 'llamadas_ventas.ver' },
     ] },
     { label: 'Estadísticas y productividad', items: [
       { label: 'Productividad B.O', href: '/estadisticas/productividad-bo.html', seccion: 'res' },
@@ -215,7 +214,7 @@
 
   // Decoración navideña de la barra del menú en todas las páginas (js/componentes/
   // guirnalda-navidad.js). Una sola vez aunque la página ya la cargue (Inicio).
-  var VER_NAVIDAD = '20261124a';
+  var VER_NAVIDAD = '20261214a';
   function cargarNavidad() {
     if (!document.querySelector('link[href*="guirnalda-navidad.css"]')) {
       var l = document.createElement('link');

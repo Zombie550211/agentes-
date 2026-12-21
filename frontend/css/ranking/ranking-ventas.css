@@ -147,6 +147,10 @@
   background: radial-gradient(closest-side, rgb(29 78 216 / .28), transparent); transform: translateY(14px);
 }
 .rv-gan-insignia img { display: block; width: 100%; height: auto; }
+/* La insignia (APNG animado) entra creciendo: su capa se crea ya mientras carga, así el
+   navegador la dibuja con el indicador girando y no en el primer cuadro de la animación
+   (ahí se veía un tirón de ~130 ms y la insignia quedaba congelada). Se suelta al terminar. */
+.rv-cargando .rv-gan-insignia, .rv-entrada .rv-gan-insignia { will-change: transform, opacity; }
 /* Texto sobre el listón del GIF (franja de abajo, ~81 % de alto) */
 .rv-gan-liston {
   position: absolute; left: 50%; top: 80.5%; transform: translate(-50%, -50%);
@@ -250,6 +254,10 @@
 .rv-gris-b { background: #cbd5e1; }
 .rv-leyenda-fila { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
 .rv-leyenda-fila li, .rv-leyenda-fila .rv-ley-t { flex: none; }
+/* Gráfica comparativa dentro de la fila de tarjetas (en lugar de «Agentes en meta») */
+.rv-kpi-comp .rv-est { margin-top: 6px; }
+.rv-kpi-comp .rv-leyenda-fila { flex: none; margin-top: 6px; gap: 4px 14px; }
+.rv-kpi-comp .rv-leyenda li { font-size: 11px; }
 
 /* «Distribución por mercado»: una fila por status con su barra ICON / BAMO / otros */
 .rv-dist-ley { margin: 0 0 12px; font-size: 12.5px; }

@@ -43,6 +43,17 @@
     return new URLSearchParams(window.location.search).get(name) || '';
   }
 
+  // ?redirect= solo puede llevar a una página del propio CRM («/ventas/…», «/app/…»).
+  // Antes aceptaba cualquier dirección: un enlace del CRM con ?redirect=https://otro-sitio
+  // mandaba al usuario, ya con su sesión iniciada, a una página falsa (redirección abierta).
+  function rutaInterna(destino) {
+    if (!destino || destino.charAt(0) !== '/' || destino.charAt(1) === '/' || destino.charAt(1) === '\\') return '';
+    try {
+      var u = new URL(destino, window.location.origin);
+      return u.origin === window.location.origin ? u.pathname + u.search + u.hash : '';
+    } catch (_) { return ''; }
+  }
+
   const ALERT_MAP = {
     success: ['alert-success', 'fa-circle-check'],
     danger:  ['alert-danger',  'fa-circle-xmark'],
@@ -619,7 +630,7 @@
     var username    = document.getElementById('username').value.trim();
     var password    = document.getElementById('password').value;
     var remember    = !!(cbRemember && cbRemember.checked);
-    var redirectUrl = getParam('redirect') || '/ventas/inicio.html';
+    var redirectUrl = rutaInterna(getParam('redirect')) || '/ventas/inicio.html';
 
     if (!username || !password) {
       showAlert('alertLogin', 'alertLoginIcon', 'alertLoginText',

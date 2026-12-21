@@ -1127,6 +1127,20 @@
     return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
   }
 
+  // La nieve son 3 capas de pantalla completa: dibujarlas al cargar coincidía con la entrada
+  // de la página (transición, ranking, insignia animada) y la trababa. Se pone cuando la
+  // página ya cargó y terminó de entrar (~1.8 s), en un momento libre, y aparece con un fundido.
+  function nevarDespues() {
+    function luego() {
+      setTimeout(function () {
+        if (window.requestIdleCallback) requestIdleCallback(nevar, { timeout: 1500 });
+        else nevar();
+      }, 1800);
+    }
+    if (document.readyState === 'complete') luego();
+    else window.addEventListener('load', luego, { once: true });
+  }
+
   function nevar() {
     if (quieto || document.documentElement.classList.contains('modo-ligero')) return;
     if (document.querySelector('.nv-nevada')) return;
@@ -1261,7 +1275,7 @@
       else dibujarRegalos(cont);
     });
     decorarTarjetas();
-    nevar();
+    nevarDespues();
     vigilarCabecera();
     cuentaNavidad();
     // Las tarjetas que llegan con los datos se decoran al aparecer.

@@ -53,7 +53,6 @@ from routers.lineas import lineas as lineas_router
 from routers.ranking import ranking as ranking_router
 from routers.estadisticas import equipo as equipo_router
 from routers.ventas import leads as leads_router
-from routers.ventas import llamadas_ventas as llamadas_ventas_router
 from routers.comun import init as init_router
 from routers.ventas import comentarios as comentarios_router
 from routers.comun import files as files_router
@@ -1241,7 +1240,6 @@ app.include_router(lineas_router.router)
 app.include_router(ranking_router.router)
 app.include_router(equipo_router.router)
 app.include_router(leads_router.router)
-app.include_router(llamadas_ventas_router.router)
 app.include_router(init_router.router)
 app.include_router(comentarios_router.router)
 app.include_router(files_router.router)
@@ -1410,6 +1408,40 @@ public_dir = FRONTEND_DIR / "public"
 if public_dir.exists():
     app.mount("/public", StaticFiles(directory=str(public_dir)), name="public")
 
+
+# ── App nueva (React, carpeta app/; `npm run build` deja el resultado en app/dist) ──
+# Los archivos de app/dist/assets llevan el hash del contenido en el nombre: se guardan en
+# caché un año sin volver a preguntar, porque un cambio siempre trae un nombre nuevo.
+# index.html, en cambio, nunca se guarda: así cada recarga pide los archivos del último build.
+class _AssetsInmutables(StaticFiles):
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code == 200:
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        return resp
+
+
+APP_DIST = BASE_DIR / "app" / "dist"
+if (APP_DIST / "assets").is_dir():
+    app.mount("/app/assets", _AssetsInmutables(directory=str(APP_DIST / "assets")), name="app-assets")
+
+
+@app.get("/app")
+@app.get("/app/{ruta:path}")
+async def app_react(ruta: str = ""):
+    """Todas las rutas de la app (/app, /app/formulario…) cargan el mismo index.html; el
+    enrutador de React decide qué pantalla mostrar. La sesión la comprueba la propia app
+    contra /api/auth/verify-server, igual que las páginas clásicas."""
+    indice = APP_DIST / "index.html"
+    if not indice.is_file():
+        return Response("La app no está compilada: corre `npm run build` en app/.", status_code=503,
+                        media_type="text/plain; charset=utf-8")
+    return FileResponse(str(indice), headers=_NO_CACHE_APP)
+
+
+_NO_CACHE_APP = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"}
+
 # ── HTML — sirve páginas del frontend ──────────────────────────
 # Directorios donde buscar HTML, en orden de prioridad
 HTML_DIRS = [
@@ -1567,11 +1599,23 @@ _MOVIDAS: dict[str, str] = {
 # para siempre y estorbaría al volver a activarlas). Los archivos siguen en frontend/.
 _PAGINAS_DESACTIVADAS: dict[str, str] = {
     "chat.html": "/ventas/inicio.html",   # 26-10-2026, ver js/layout/sidebar.js
+    "ventas/llamadas-ventas.html": "/ventas/inicio.html",   # 15-12-2026: página eliminada
 }
+
+# Pantallas ya migradas a la app React (app/): la página vieja redirige a la nueva. El login,
+# los menús viejos y los marcadores siguen enlazando a la página vieja; así todos llegan a la
+# nueva sin tocar cada enlace. El archivo viejo sigue en frontend/ hasta que se dé por buena:
+# para volver atrás basta con quitar su línea de aquí.
+# Vacío desde el 15-dic-2026: se volvió a las páginas de frontend/ (la app React quedó en pausa).
+_MIGRADAS_A_APP: dict[str, str] = {}
+
 
 @app.get("/{page:path}")
 async def serve_page(page: str, request: Request):
     page_lower = page.lower()
+    destino_app = _MIGRADAS_A_APP.get(page_lower.removesuffix(".html") + ".html")
+    if destino_app and (APP_DIST / "index.html").is_file():
+        return RedirectResponse(url=destino_app, status_code=302)
     if page_lower.removesuffix(".html") + ".html" in _PAGINAS_DESACTIVADAS:
         return RedirectResponse(url=_PAGINAS_DESACTIVADAS[page_lower.removesuffix(".html") + ".html"], status_code=302)
 
