@@ -120,3 +120,37 @@ def test_accion_inexistente_es_error_de_programacion():
 def test_claves_de_acciones_unicas():
     claves = [a[0] for a in rbac.ACCIONES]
     assert len(claves) == len(set(claves))
+
+
+# ── Riesgo: la lista de clientes lo manda en español al editar ──
+
+@pytest.mark.parametrize("valor, canon", [
+    ("Medio", "MEDIUM"), ("MEDIUM", "MEDIUM"), ("medium", "MEDIUM"),
+    ("Alto", "HIGH"), ("HIGH", "HIGH"), ("Bajo", "LOW"), ("low", "LOW"),
+    ("N/A", "N/A"), ("na", "N/A"), ("", ""), (None, ""),
+])
+def test_normalizar_riesgo(valor, canon):
+    assert scoring.normalizar_riesgo(valor) == canon
+
+
+class _Fila:
+    def __init__(self, fila): self._f = fila
+    def mappings(self): return self
+    def first(self): return self._f
+
+
+class _SesionFalsa:
+    """Responde a score_for con la fila de VIDEO DIRECTV VIA INTERNET del catálogo."""
+    async def execute(self, *_a, **_k):
+        br = scoring.SCORING_SEED["VIDEO DIRECTV VIA INTERNET"]["byRisk"]
+        return _Fila({"score_base": None, "score_low": br["LOW"], "score_medium": br["MEDIUM"],
+                      "score_high": br["HIGH"], "score_na": br["N/A"]})
+
+
+@pytest.mark.parametrize("riesgo, puntaje", [
+    ("Medio", 0.35), ("MEDIUM", 0.35), ("Alto", 0.35), ("Bajo", 1.0), ("N/A", 1.0),
+])
+def test_directv_internet_puntaje_por_riesgo_en_espanol(riesgo, puntaje):
+    import asyncio
+    val = asyncio.run(scoring.score_for(_SesionFalsa(), "VIDEO DIRECTV VIA INTERNET", riesgo, ""))
+    assert val == puntaje

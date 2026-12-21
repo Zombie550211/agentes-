@@ -161,6 +161,23 @@ def special_score(servicio: str, tipo_servicio: str):
     return REGLAS_ESPECIALES.get((tipo, svc))
 
 
+# El riesgo se guarda en inglés (LOW/MEDIUM/HIGH/N/A, catálogo `riesgo`), pero la lista de
+# clientes lo muestra y lo devuelve al editar en español (Alto/Medio/Bajo). Antes «Medio» no
+# coincidía con ninguna columna y caía en N/A: VIDEO DIRECTV VIA INTERNET valía 1.0 en vez de 0.35.
+_RIESGO_CANON = {
+    "low": "LOW", "bajo": "LOW", "l": "LOW",
+    "medium": "MEDIUM", "medio": "MEDIUM", "m": "MEDIUM",
+    "high": "HIGH", "alto": "HIGH", "h": "HIGH",
+    "n/a": "N/A", "na": "N/A",
+}
+
+
+def normalizar_riesgo(riesgo) -> str:
+    """Valor canónico del riesgo (LOW/MEDIUM/HIGH/N/A); lo desconocido se devuelve tal cual."""
+    s = str(riesgo or "").strip()
+    return _RIESGO_CANON.get(s.lower(), s)
+
+
 async def score_for(session, servicio: str, riesgo: str = "", tipo_servicio: str = "") -> float:
     """Puntaje autoritativo desde la BD (tabla productos) + reglas especiales.
     Fuente única: se usa tanto en el endpoint como al crear/editar leads."""
@@ -187,7 +204,7 @@ async def score_for(session, servicio: str, riesgo: str = "", tipo_servicio: str
         return 0.0
     if row["score_base"] is not None:
         return float(row["score_base"])
-    risk = str(riesgo or "").strip().upper()
+    risk = normalizar_riesgo(riesgo).upper()
     col = {"LOW": "score_low", "MEDIUM": "score_medium", "HIGH": "score_high", "N/A": "score_na"}.get(risk, "score_na")
     val = row[col] if row[col] is not None else row["score_na"]
     return float(val or 0)

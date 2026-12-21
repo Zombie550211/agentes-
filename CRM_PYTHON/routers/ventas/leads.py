@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Optional, Any
 import re, json, calendar, asyncio, os
 from geocoder import geocode_and_save
-from scoring import score_for
+from scoring import normalizar_riesgo, score_for
 from validators import ImagenUrl
 import realtime
 from tiempo_sv import ahora_sv
@@ -708,7 +708,7 @@ async def create_lead(body: LeadCreateBody, user: dict = Depends(current_user)):
             "sc":  _sc_inicial,
             "ap":  1 if str(body.autopago or "").lower() in ("si","sí","yes","true","1") else (0 if str(body.autopago or "").lower() in ("no","false","0") else None),
             "sis": body.sistema or None,
-            "rie": body.riesgo or None,
+            "rie": normalizar_riesgo(body.riesgo) or None,
             "pts": puntaje_val,
             "dv":  _parse_date_str(body.dia_venta),
             "di":  _parse_date_str(body.dia_instalacion),
@@ -1762,6 +1762,9 @@ async def update_lead(
         raise HTTPException(400, "Sin campos para actualizar")
     if "status" in data:
         rbac.exigir_status_admin(user, data["status"])
+    # La lista de clientes devuelve el riesgo en español (Medio): se guarda en inglés (MEDIUM).
+    if "riesgo" in data:
+        data["riesgo"] = normalizar_riesgo(data["riesgo"])
 
     sets = []
     params: dict = {"now": _utcnow(), "by": user.get("username", "system")}
